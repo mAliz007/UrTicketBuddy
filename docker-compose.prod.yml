@@ -260,6 +260,39 @@ services:
     networks:
       - urticketbuddy_network
 
+  realtime_2:
+    image: urticketbuddy/realtime:production
+    container_name: utb_realtime_2_prod
+    restart: unless-stopped
+    expose:
+      - "3001"
+    environment:
+      - NODE_ENV=production
+      - REALTIME_PORT=3001
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
+      - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+    depends_on:
+      realtime:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --spider http://127.0.0.1:3001/api/v1/health || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - urticketbuddy_network
+
   worker:
     build:
       context: .
@@ -334,6 +367,8 @@ services:
       api:
         condition: service_healthy
       realtime:
+        condition: service_healthy
+      realtime_2:
         condition: service_healthy
       web:
         condition: service_started
