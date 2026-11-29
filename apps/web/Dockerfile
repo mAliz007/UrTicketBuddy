@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM node:22-alpine AS builder
 RUN apk add --no-cache libc6-compat python3 make g++
 RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
@@ -9,7 +10,8 @@ COPY apps/realtime/package.json ./apps/realtime/
 COPY apps/worker/package.json ./apps/worker/
 COPY apps/tester/package.json ./apps/tester/
 COPY apps/web/ ./apps/web/
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+  pnpm install --frozen-lockfile
 RUN pnpm --filter @urticketbuddy/web build
 
 FROM nginx:alpine AS runner
