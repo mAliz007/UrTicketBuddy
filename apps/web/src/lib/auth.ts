@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
 } from "react";
 import {
   UserRole,
@@ -60,14 +61,27 @@ export function AuthProvider({
   const setAccessToken = useAuthStore((s) => s.setAccessToken);
   const clearSession = useAuthStore((s) => s.clearSession);
   const setLoading = useAuthStore((s) => s.setLoading);
+  const initializedRef = useRef(false);
+
+  if (!initializedRef.current && initialUser !== undefined) {
+    initializedRef.current = true;
+    useAuthStore.setState({
+      user: initialUser,
+      accessToken: initialUser ? (initialAccessToken ?? "test-token") : null,
+      isLoading: false,
+    });
+  }
 
   useEffect(() => {
     configureApiClient({
       getAccessToken: () => useAuthStore.getState().accessToken,
       setAccessToken: (token) => setAccessToken(token),
-      getCsrfHeaders: () => {
+      getCsrfHeaders: (): Record<string, string> => {
         const xsrf = readCookie("XSRF-TOKEN");
-        return xsrf ? { "X-XSRF-TOKEN": xsrf } : {};
+        if (xsrf) {
+          return { "X-XSRF-TOKEN": xsrf };
+        }
+        return {};
       },
       onUnauthorized: () => {
         clearSession();
@@ -103,24 +117,12 @@ export function AuthProvider({
 
   useEffect(() => {
     if (initialUser !== undefined) {
-      if (initialUser) {
-        setSession(initialUser, initialAccessToken ?? "test-token");
-      } else {
-        clearSession();
-      }
       return;
     }
 
     setLoading(true);
     void refreshSession();
-  }, [
-    initialUser,
-    initialAccessToken,
-    refreshSession,
-    setSession,
-    clearSession,
-    setLoading,
-  ]);
+  }, [initialUser, refreshSession, setLoading]);
 
   const login = useCallback(
     async (input: LoginRequest) => {
