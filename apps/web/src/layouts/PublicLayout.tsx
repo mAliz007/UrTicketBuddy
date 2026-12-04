@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, Outlet } from "react-router-dom";
-import { Moon, Sun, Ticket } from "lucide-react";
+import { Menu, Moon, Sun, Ticket, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useUiStore } from "@/stores/uiStore";
 import { Button } from "@/components/ui";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 export function PublicLayout() {
   const { theme, toggleTheme } = useUiStore();
   const { user, isAuthenticated, logout } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-content">
@@ -21,12 +22,33 @@ export function PublicLayout() {
             <span>UrTicketBuddy</span>
           </Link>
 
-          <nav aria-label="Primary" className="flex items-center gap-3 text-sm">
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-4 text-sm md:flex"
+          >
             <Link
               to="/events"
               className="focus-ring rounded px-2 py-1 hover:text-brand-500"
             >
               Events
+            </Link>
+            <Link
+              to="/about"
+              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
+            >
+              About
+            </Link>
+            <Link
+              to="/faq"
+              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
+            >
+              FAQ
+            </Link>
+            <Link
+              to="/partners"
+              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
+            >
+              Partners
             </Link>
             <Link
               to="/wallet"
@@ -39,18 +61,6 @@ export function PublicLayout() {
               className="focus-ring rounded px-2 py-1 hover:text-brand-500"
             >
               Organizer
-            </Link>
-            <Link
-              to="/gate"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              Gate
-            </Link>
-            <Link
-              to="/admin"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              Admin
             </Link>
           </nav>
 
@@ -83,16 +93,92 @@ export function PublicLayout() {
                 Sign in
               </Link>
             )}
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="focus-ring rounded-lg p-2 text-content-muted hover:bg-surface-muted md:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile"
+            className="flex flex-col gap-2 border-t border-border bg-surface-elevated px-4 py-3 text-sm md:hidden"
+          >
+            <Link
+              to="/events"
+              onClick={() => setMobileMenuOpen(false)}
+              className="focus-ring rounded px-2 py-1.5"
+            >
+              Events
+            </Link>
+            <Link
+              to="/about"
+              onClick={() => setMobileMenuOpen(false)}
+              className="focus-ring rounded px-2 py-1.5"
+            >
+              About
+            </Link>
+            <Link
+              to="/faq"
+              onClick={() => setMobileMenuOpen(false)}
+              className="focus-ring rounded px-2 py-1.5"
+            >
+              FAQ
+            </Link>
+            <Link
+              to="/partners"
+              onClick={() => setMobileMenuOpen(false)}
+              className="focus-ring rounded px-2 py-1.5"
+            >
+              Partners
+            </Link>
+            <Link
+              to="/wallet"
+              onClick={() => setMobileMenuOpen(false)}
+              className="focus-ring rounded px-2 py-1.5"
+            >
+              Wallet
+            </Link>
+            <Link
+              to="/organizer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="focus-ring rounded px-2 py-1.5"
+            >
+              Organizer
+            </Link>
+          </nav>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <Outlet />
       </main>
 
-      <footer className="border-t border-border bg-surface-elevated py-6 text-center text-xs text-content-muted">
-        UrTicketBuddy &copy; {new Date().getFullYear()}
+      <footer className="border-t border-border bg-surface-elevated py-6 text-xs text-content-muted">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8">
+          <p>UrTicketBuddy &copy; {new Date().getFullYear()}</p>
+          <div className="flex items-center gap-4">
+            <Link to="/about" className="hover:text-content">
+              About
+            </Link>
+            <Link to="/faq" className="hover:text-content">
+              FAQ
+            </Link>
+            <Link to="/partners" className="hover:text-content">
+              Venue Partners
+            </Link>
+          </div>
+        </div>
       </footer>
     </div>
   );
