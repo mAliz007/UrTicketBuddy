@@ -44,6 +44,18 @@ The web application is containerized using a two-stage Alpine Dockerfile ([`apps
 
 ## Directory Structure
 
-- `src/features/<feature>`: Feature modules (auth, events, seat-map, checkout, wallet, gate, etc.)
-- `src/components/ui`: Reusable UI components
-- `src/lib`: Client utilities, API fetch wrappers, and WebSocket connection helpers
+- `src/features/<feature>`: Feature modules (see [`src/features/README.md`](src/features/README.md))
+- `src/components/ui`: Accessible design-system component kit (`Button`, `Input`, `Select`, `Modal`, `Toast`, `Skeleton`, `Table`, `Badge`, `Spinner`, `ErrorBoundary`)
+- `src/layouts`: Route-group shells (`PublicLayout`, `CustomerLayout`, `OrganizerLayout`, `GateLayout`, `AdminLayout`)
+- `src/routes`: Lazy-loaded route tables per group (`public`, `customer`, `organizer`, `gate`, `admin`) + 404
+- `src/lib`: Zod-validated `env.ts`, `endpoints.ts`, `api.ts` (401 cookie-refresh retry + error envelope parser), `auth.ts`, `socket.ts`, `query.ts`, `format.ts`
+- `src/stores`: Client-only Zustand stores (see [`src/stores/README.md`](src/stores/README.md))
+- `src/mocks`: Typed MSW handlers for browser (`VITE_USE_MOCKS=true`) and Vitest (`setupServer`)
+
+## Commands
+
+- `pnpm --filter @urticketbuddy/web dev` — Start Vite dev server on port 5173
+- `pnpm --filter @urticketbuddy/web lint` — Run ESLint
+- `pnpm --filter @urticketbuddy/web typecheck` — Run `tsc --noEmit`
+- `pnpm --filter @urticketbuddy/web test` — Run Vitest + Testing Library unit tests
+- `pnpm --filter @urticketbuddy/web build` — Build production bundle into `dist/`
