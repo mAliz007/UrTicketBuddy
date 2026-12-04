@@ -10,7 +10,7 @@ COPY apps/worker/package.json ./apps/worker/
 COPY apps/tester/package.json ./apps/tester/
 COPY apps/web/ ./apps/web/
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @urticketbuddy/web build
+RUN pnpm --filter @urticketbuddy/web... build
 
 FROM nginx:alpine AS runner
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
