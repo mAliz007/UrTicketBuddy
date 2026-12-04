@@ -1,0 +1,130 @@
+import React from "react";
+import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { ErrorCode, UserRole, type AuthUser } from "@urticketbuddy/contracts";
+import { AppProviders } from "@/App";
+import { API_ENDPOINTS } from "@/lib/endpoints";
+import { env } from "@/lib/env";
+import { server } from "@/mocks/server";
+import { AppRoutes } from "@/routes";
+
+const apiUrl = (path: string) =>
+  `${env.VITE_API_BASE_URL.replace(/\/+$/, "")}${path}`;
+
+const customerUser: AuthUser = {
+  id: "00000000-0000-4000-8000-000000000001",
+  email: "customer@urticketbuddy.local",
+  firstName: "Demo",
+  lastName: "Customer",
+  role: UserRole.CUSTOMER,
+  organizerTenantId: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+
+function renderWithAuth(initialEntry: string, initialUser: AuthUser | null) {
+  return render(
+    <AppProviders initialUser={initialUser}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AppProviders>,
+  );
+}
+
+describe("Auth screens and ProtectedRoute", () => {
+  it("logs in successfully and navigates home", async () => {
+    const user = userEvent.setup();
+    renderWithAuth("/login", null);
+
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "customer@urticketbuddy.local",
+    );
+    await user.type(screen.getByLabelText("Password"), "secret1234");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "UrTicketBuddy" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows throttling guidance on 429 login response", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(apiUrl(API_ENDPOINTS.auth.login), () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: ErrorCode.TOO_MANY_REQUESTS,
+              message: "ThrottlerException: Too Many Requests",
+            },
+          },
+          { status: 429 },
+        ),
+      ),
+    );
+
+    renderWithAuth("/login", null);
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "customer@urticketbuddy.local",
+    );
+    await user.type(screen.getByLabelText("Password"), "wrongpass");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Too many login attempts/i,
+    );
+  });
+
+  it("renders RegisterPage without any role field and submits customer registration", async () => {
+    const user = userEvent.setup();
+    let capturedBody: Record<string, unknown> | null = null;
+    server.use(
+      http.post(apiUrl(API_ENDPOINTS.auth.register), async ({ request }) => {
+        capturedBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          { user: customerUser, accessToken: "tok" },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderWithAuth("/register", null);
+    expect(screen.queryByLabelText(/role/i)).not.toBeInTheDocument();
+
+    await user.type(await screen.findByLabelText("First name"), "Ada");
+    await user.type(screen.getByLabelText("Last name"), "Lovelace");
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Password"), "strongpass123");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "UrTicketBuddy" }),
+    ).toBeInTheDocument();
+    expect(capturedBody).toEqual({
+      firstName: "Ada",
+      lastName: "Lovelace",
+      email: "ada@example.com",
+      password: "strongpass123",
+    });
+  });
+
+  it("redirects unauthenticated users from protected routes to /login", async () => {
+    renderWithAuth("/wallet", null);
+    expect(
+      await screen.findByRole("heading", { name: "Sign in" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows 403 Forbidden screen when user has wrong role", async () => {
+    renderWithAuth("/admin", customerUser);
+    expect(
+      await screen.findByRole("heading", { name: "Access denied" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/403 Forbidden/i);
+  });
+});
