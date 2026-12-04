@@ -3,6 +3,12 @@ import type { RouteObject } from "react-router-dom";
 import { PublicLayout } from "@/layouts/PublicLayout";
 
 const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
+const HomePage = lazy(() => import("@/features/marketing/HomePage"));
+const AboutPage = lazy(() => import("@/features/marketing/AboutPage"));
+const FaqPage = lazy(() => import("@/features/marketing/FaqPage"));
+const PartnerLandingPage = lazy(
+  () => import("@/features/marketing/PartnerLandingPage"),
+);
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const RegisterPage = lazy(() => import("@/features/auth/RegisterPage"));
 const OAuthCallbackPage = lazy(
@@ -15,13 +21,19 @@ export const publicRoutes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: (
-          <ShellPlaceholderPage
-            title="UrTicketBuddy"
-            description="Public home shell ready. Marketing and 3D hero arrive in UTB-6."
-            ticket="UTB-4"
-          />
-        ),
+        element: <HomePage />,
+      },
+      {
+        path: "about",
+        element: <AboutPage />,
+      },
+      {
+        path: "faq",
+        element: <FaqPage />,
+      },
+      {
+        path: "partners",
+        element: <PartnerLandingPage />,
       },
       {
         path: "events",

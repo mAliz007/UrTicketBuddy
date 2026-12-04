@@ -28,7 +28,10 @@ function renderRoute(initialEntry: string) {
 
 describe("Web shell route groups", () => {
   it.each([
-    ["/", "UrTicketBuddy"],
+    ["/", "Live seats, zero double-bookings."],
+    ["/about", "About UrTicketBuddy"],
+    ["/faq", "Frequently Asked Questions"],
+    ["/partners", "Host your next event on UrTicketBuddy"],
     ["/events", "Browse Events"],
     ["/login", "Sign in"],
     ["/register", "Create account"],
