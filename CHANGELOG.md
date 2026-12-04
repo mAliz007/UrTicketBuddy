@@ -4,6 +4,18 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-27] - 2026-12-04
+
+**Branch:** `feat/UTB-27-public-events-browse` (sub-branch: `feat/UTB-27-public-events-browse--events-ui`) | **Jira:** `KAN-30`
+
+### Deliverables
+
+- **Public Events Browse (`apps/web/src/features/events`):** Added `eventsApi.ts` (`fetchPublicEvents`, `usePublicEvents`, `normalizeEventItem`) and `EventsPage.tsx` with search/date filters, pagination, loading/empty/error states, and links to `/search` and `/events/:eventId`.
+- **Live Featured Events (`apps/web/src/features/marketing/useFeaturedEvents.ts`):** Switched `useFeaturedEvents` from static mock return to TanStack Query backed by `GET /api/v1/events`, retaining `MOCK_FEATURED_EVENTS` for unit tests and MSW.
+- **Tests & Docs:** Added `events.spec.tsx`, `apps/web/src/features/events/README.md`, and MSW handler for `GET /api/v1/events`.
+
+---
+
 ## [UTB-6] - 2026-12-04
 
 **Branch:** `feat/UTB-6-static-3d-showcase` (sub-branches: `feat/UTB-6-static-3d-showcase--hero-3d`, `--pages`) | **Jira:** `KAN-9`
