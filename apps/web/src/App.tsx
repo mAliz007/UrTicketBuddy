@@ -1,13 +1,19 @@
 import React, { useEffect } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
+import type { AuthUser } from "@urticketbuddy/contracts";
 import { ErrorBoundary, ToastProvider } from "@/components/ui";
 import { AuthProvider } from "@/lib/auth";
 import { queryClient } from "@/lib/query";
 import { AppRoutes } from "@/routes";
 import { useUiStore } from "@/stores/uiStore";
 
-export function AppProviders({ children }: { children: React.ReactNode }) {
+export interface AppProvidersProps {
+  children: React.ReactNode;
+  initialUser?: AuthUser | null;
+}
+
+export function AppProviders({ children, initialUser }: AppProvidersProps) {
   const theme = useUiStore((s) => s.theme);
 
   useEffect(() => {
@@ -17,7 +23,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
+        <AuthProvider initialUser={initialUser}>
           <ToastProvider>{children}</ToastProvider>
         </AuthProvider>
       </QueryClientProvider>

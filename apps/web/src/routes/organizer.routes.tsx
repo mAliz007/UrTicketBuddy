@@ -1,13 +1,19 @@
 import React, { lazy } from "react";
 import type { RouteObject } from "react-router-dom";
+import { UserRole } from "@urticketbuddy/contracts";
 import { OrganizerLayout } from "@/layouts/OrganizerLayout";
+import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
 const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
 
 export const organizerRoutes: RouteObject[] = [
   {
     path: "organizer",
-    element: <OrganizerLayout />,
+    element: (
+      <ProtectedRoute allowedRoles={[UserRole.ORGANIZER, UserRole.ADMIN]}>
+        <OrganizerLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
