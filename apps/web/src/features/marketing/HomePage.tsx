@@ -95,7 +95,9 @@ export function HomePage() {
 
                 <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
                   <span className="text-sm font-semibold text-content">
-                    From {formatMoney(event.minPrice)}
+                    {event.minPrice !== undefined
+                      ? `From ${formatMoney(event.minPrice)}`
+                      : "View tiers"}
                   </span>
                   <Link
                     to={`/events/${event.id}`}

@@ -40,7 +40,9 @@ describe("Marketing static pages & 3D hero fallback", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("hero-static-fallback")).toBeInTheDocument();
-    expect(screen.getByText("Synthwave Arena Tour 2026")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Synthwave Arena Tour 2026"),
+    ).toBeInTheDocument();
 
     Object.defineProperty(window, "matchMedia", {
       writable: true,

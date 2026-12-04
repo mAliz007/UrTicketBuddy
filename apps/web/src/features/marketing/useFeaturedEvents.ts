@@ -1,5 +1,14 @@
+import { useQuery } from "@tanstack/react-query";
 import type { SearchEventItem } from "@urticketbuddy/contracts";
+import {
+  fetchPublicEvents,
+  type PublicEventItem,
+} from "@/features/events/eventsApi";
+import { queryKeys } from "@/lib/query";
 
+/**
+ * Test fixture retained for unit tests and MSW handlers.
+ */
 export const MOCK_FEATURED_EVENTS: SearchEventItem[] = [
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -48,18 +57,26 @@ export const MOCK_FEATURED_EVENTS: SearchEventItem[] = [
 ];
 
 export interface UseFeaturedEventsResult {
-  data: SearchEventItem[];
+  data: PublicEventItem[];
   isLoading: boolean;
   isError: boolean;
 }
 
 /**
- * Step 3 mock implementation; Step 4 (UTB-27) switches this hook to GET /api/v1/events.
+ * Live featured events hook backed by GET /api/v1/events (UTB-27).
  */
 export function useFeaturedEvents(): UseFeaturedEventsResult {
+  const query = useQuery({
+    queryKey: queryKeys.events.featured(),
+    queryFn: async () => {
+      const res = await fetchPublicEvents({ page: 1, pageSize: 3 });
+      return res.items;
+    },
+  });
+
   return {
-    data: MOCK_FEATURED_EVENTS,
-    isLoading: false,
-    isError: false,
+    data: query.data ?? [],
+    isLoading: query.isLoading,
+    isError: query.isError,
   };
 }
