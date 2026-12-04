@@ -4,6 +4,20 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-4] - 2026-12-04
+
+**Branch:** `feat/UTB-4-web-shell` (sub-branches: `feat/UTB-4-web-shell--design-system`, `--ui-kit`, `--api-auth-socket`, `--router-stores`, `--tests-docs`) | **Jira:** `KAN-7`
+
+### Deliverables
+
+- **Design System & Config (`apps/web`):** Configured Tailwind light/dark theme tokens, fixed `seat.*` color tokens, typography/spacing, `.env.example` `VITE_*` variables, zod-validated `src/lib/env.ts`, centralized `src/lib/endpoints.ts`, and `src/lib/format.ts` (`formatMoney`, `formatLocalDateTime`, `cn`).
+- **Accessible UI Component Kit (`apps/web/src/components/ui`):** Built `Button`, `Input`, `Select`, `Modal`, `Toast` (`ToastProvider` + `useToast`), `Skeleton`, `Table`, `Badge`, `Spinner`, and `ErrorBoundary` with ARIA attributes and keyboard/focus-ring support.
+- **API, Auth, Socket & MSW (`apps/web/src/lib`, `apps/web/src/mocks`):** Implemented `api.ts` (error envelope parser, single-flight 401 cookie-refresh retry, `Idempotency-Key` support, CSRF hook point), stable `useAuth()` contract + mock provider in `auth.ts`, typed `useSocket()` hook in `socket.ts`, and MSW v2 browser/test handlers.
+- **Router, Layouts, Query & Stores (`apps/web/src/routes`, `layouts`, `stores`):** Added lazy-loaded route groups (`public`, `customer`, `organizer`, `gate`, `admin`), layout shells, 404 page, TanStack Query `queryClient` + `queryKeys`, and documented Zustand `useUiStore`.
+- **Tests & Docs:** Added Vitest + Testing Library suites (`ui-kit.spec.tsx`, `api.spec.ts`, `routes.spec.tsx`), `apps/web/src/features/README.md`, `apps/web/src/stores/README.md`, and updated `apps/web/README.md`.
+
+---
+
 ## [UTB-11] - 2026-11-27
 
 **Branch:** `feat/UTB-11-elasticsearch-search` (Contracts commit `feat(contracts): add search-index job and search schemas [UTB-11]`)
