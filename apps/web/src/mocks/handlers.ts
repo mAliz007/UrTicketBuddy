@@ -17,12 +17,36 @@ const mockUser: AuthUser = {
 };
 
 export const handlers = [
+  http.post(apiUrl(API_ENDPOINTS.auth.login), () => {
+    return HttpResponse.json({
+      user: mockUser,
+      accessToken: "mock-access-token",
+    });
+  }),
+
+  http.post(apiUrl(API_ENDPOINTS.auth.register), () => {
+    return HttpResponse.json(
+      {
+        user: mockUser,
+        accessToken: "mock-access-token",
+      },
+      { status: 201 },
+    );
+  }),
+
+  http.post(apiUrl(API_ENDPOINTS.auth.logout), () => {
+    return HttpResponse.json({ success: true });
+  }),
+
   http.get(apiUrl(API_ENDPOINTS.auth.me), () => {
-    return HttpResponse.json(mockUser);
+    return HttpResponse.json({ user: mockUser });
   }),
 
   http.post(apiUrl(API_ENDPOINTS.auth.refresh), () => {
-    return new HttpResponse(null, { status: 204 });
+    return HttpResponse.json({
+      user: mockUser,
+      accessToken: "mock-refreshed-token",
+    });
   }),
 
   http.get(apiUrl(API_ENDPOINTS.orders.myOrders), () => {
