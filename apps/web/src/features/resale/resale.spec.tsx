@@ -8,8 +8,10 @@ import {
   ErrorCode,
   ResaleListingStatus,
   TicketStatus,
+  UserRole,
   maxResalePrice,
 } from "@urticketbuddy/contracts";
+import { AuthProvider } from "@/lib/auth";
 import { queryClient } from "@/lib/query";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { env } from "@/lib/env";
@@ -101,7 +103,19 @@ describe("Resale UI (UTB-15 web)", () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <ResaleMarketplacePage />
+        <AuthProvider
+          initialUser={{
+            id: "buyer-1",
+            email: "buyer@example.com",
+            firstName: "Buyer",
+            lastName: "One",
+            role: UserRole.CUSTOMER,
+            organizerTenantId: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+          }}
+        >
+          <ResaleMarketplacePage />
+        </AuthProvider>
       </QueryClientProvider>,
     );
 

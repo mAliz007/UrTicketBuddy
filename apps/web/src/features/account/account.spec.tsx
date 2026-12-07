@@ -5,7 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { OrderStatus } from "@urticketbuddy/contracts";
+import { OrderStatus, UserRole } from "@urticketbuddy/contracts";
+import { AuthProvider } from "@/lib/auth";
 import { queryClient } from "@/lib/query";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { env } from "@/lib/env";
@@ -53,9 +54,21 @@ describe("AccountPage (UTB-25)", () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <AccountPage />
-        </MemoryRouter>
+        <AuthProvider
+          initialUser={{
+            id: "u-1",
+            email: "amina@example.com",
+            firstName: "Amina",
+            lastName: "Khan",
+            role: UserRole.CUSTOMER,
+            organizerTenantId: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+          }}
+        >
+          <MemoryRouter>
+            <AccountPage />
+          </MemoryRouter>
+        </AuthProvider>
       </QueryClientProvider>,
     );
 
