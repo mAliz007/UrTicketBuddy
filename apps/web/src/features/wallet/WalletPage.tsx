@@ -10,6 +10,7 @@ import { API_ENDPOINTS } from "@/lib/endpoints";
 import { formatMoney } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
 import { Badge, Button, Skeleton } from "@/components/ui";
+import { ListResaleModal } from "@/features/resale/ListResaleModal";
 import { DynamicQrCard } from "./DynamicQrCard";
 
 export interface WalletPageProps {
@@ -18,6 +19,7 @@ export interface WalletPageProps {
 
 export function WalletPage({ onOpenResale }: WalletPageProps) {
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
+  const [resaleTicket, setResaleTicket] = useState<TicketResponse | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery<TicketResponse[]>({
     queryKey: queryKeys.tickets.myList(),
@@ -119,27 +121,34 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
                       {isExpanded ? "Hide QR Pass" : "Show Dynamic QR"}
                     </Button>
                   )}
-                  {onOpenResale && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={!isIssued}
-                      title={
-                        isIssued
-                          ? "List this ticket on the capped resale marketplace"
-                          : "Checked-in, void, or revoked tickets cannot be resold"
-                      }
-                      onClick={() => onOpenResale(ticket)}
-                    >
-                      List for Resale
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!isIssued}
+                    title={
+                      isIssued
+                        ? "List this ticket on the capped resale marketplace"
+                        : "Checked-in, void, or revoked tickets cannot be resold"
+                    }
+                    onClick={() =>
+                      onOpenResale
+                        ? onOpenResale(ticket)
+                        : setResaleTicket(ticket)
+                    }
+                  >
+                    List for Resale
+                  </Button>
                 </div>
               </article>
             );
           })}
         </div>
       )}
+
+      <ListResaleModal
+        ticket={resaleTicket}
+        onClose={() => setResaleTicket(null)}
+      />
     </div>
   );
 }
