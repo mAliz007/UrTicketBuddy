@@ -29,7 +29,7 @@ export function Spinner({
     >
       <Loader2
         aria-hidden="true"
-        className={cn("animate-spin text-brand-500", SIZE_CLASSES[size])}
+        className={cn("animate-spin text-accent", SIZE_CLASSES[size])}
       />
       <span className="sr-only">{label}</span>
     </span>
