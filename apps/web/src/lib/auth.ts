@@ -1,16 +1,23 @@
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import {
   UserRole,
+  type AuthResponse,
   type AuthUser,
   type LoginRequest,
   type RegisterRequest,
 } from "@urticketbuddy/contracts";
+import { api, configureApiClient } from "./api";
+import { API_ENDPOINTS } from "./endpoints";
+import { useAuthStore } from "@/stores/authStore";
 
 /**
  * Stable authentication contract for apps/web.
- *
- * IMPORTANT: Step 2 (UTB-3 web auth) replaces the mock implementation behind
- * AuthProvider without changing this exported interface.
  */
 export interface UseAuthResult {
   user: AuthUser | null;
@@ -21,85 +28,139 @@ export interface UseAuthResult {
   register: (input: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   hasRole: (...roles: UserRole[]) => boolean;
-  /**
-   * Available in the Step 1 mock provider to preview role-gated routes.
-   */
-  setMockRole?: (role: UserRole | null) => void;
+  refreshSession?: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<UseAuthResult | null>(null);
 
-const MOCK_USERS: Record<UserRole, AuthUser> = {
-  [UserRole.CUSTOMER]: {
-    id: "00000000-0000-4000-8000-000000000001",
-    email: "customer@urticketbuddy.local",
-    firstName: "Demo",
-    lastName: "Customer",
-    role: UserRole.CUSTOMER,
-    organizerTenantId: null,
-    createdAt: "2026-01-01T00:00:00.000Z",
-  },
-  [UserRole.ATTENDEE]: {
-    id: "00000000-0000-4000-8000-000000000005",
-    email: "attendee@urticketbuddy.local",
-    firstName: "Demo",
-    lastName: "Attendee",
-    role: UserRole.ATTENDEE,
-    organizerTenantId: null,
-    createdAt: "2026-01-01T00:00:00.000Z",
-  },
-  [UserRole.ORGANIZER]: {
-    id: "00000000-0000-4000-8000-000000000002",
-    email: "organizer@urticketbuddy.local",
-    firstName: "Demo",
-    lastName: "Organizer",
-    role: UserRole.ORGANIZER,
-    organizerTenantId: "00000000-0000-4000-8000-000000000099",
-    createdAt: "2026-01-01T00:00:00.000Z",
-  },
-  [UserRole.GATE_STAFF]: {
-    id: "00000000-0000-4000-8000-000000000003",
-    email: "gate@urticketbuddy.local",
-    firstName: "Demo",
-    lastName: "GateStaff",
-    role: UserRole.GATE_STAFF,
-    organizerTenantId: "00000000-0000-4000-8000-000000000099",
-    createdAt: "2026-01-01T00:00:00.000Z",
-  },
-  [UserRole.ADMIN]: {
-    id: "00000000-0000-4000-8000-000000000004",
-    email: "admin@urticketbuddy.local",
-    firstName: "Demo",
-    lastName: "Admin",
-    role: UserRole.ADMIN,
-    organizerTenantId: null,
-    createdAt: "2026-01-01T00:00:00.000Z",
-  },
-};
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
 
 export interface AuthProviderProps {
   children: React.ReactNode;
-  initialRole?: UserRole | null;
+  /**
+   * Optional initial user for unit tests; when provided, skips silent refresh on mount.
+   */
+  initialUser?: AuthUser | null;
+  initialAccessToken?: string | null;
 }
 
 export function AuthProvider({
   children,
-  initialRole = UserRole.CUSTOMER,
+  initialUser,
+  initialAccessToken = null,
 }: AuthProviderProps) {
-  const [role, setRole] = useState<UserRole | null>(initialRole);
-  const user = role ? MOCK_USERS[role] : null;
+  const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const setSession = useAuthStore((s) => s.setSession);
+  const setAccessToken = useAuthStore((s) => s.setAccessToken);
+  const clearSession = useAuthStore((s) => s.clearSession);
+  const setLoading = useAuthStore((s) => s.setLoading);
+  const initializedRef = useRef(false);
 
-  const login = useCallback(async (_input: LoginRequest) => {
-    setRole(UserRole.CUSTOMER);
-  }, []);
+  if (!initializedRef.current && initialUser !== undefined) {
+    initializedRef.current = true;
+    useAuthStore.setState({
+      user: initialUser,
+      accessToken: initialUser ? (initialAccessToken ?? "test-token") : null,
+      isLoading: false,
+    });
+  }
 
-  const register = useCallback(async (_input: RegisterRequest) => {
-    setRole(UserRole.CUSTOMER);
-  }, []);
+  useEffect(() => {
+    configureApiClient({
+      getAccessToken: () => useAuthStore.getState().accessToken,
+      setAccessToken: (token) => setAccessToken(token),
+      getCsrfHeaders: (): Record<string, string> => {
+        const xsrf = readCookie("XSRF-TOKEN");
+        if (xsrf) {
+          return { "X-XSRF-TOKEN": xsrf };
+        }
+        return {};
+      },
+      onUnauthorized: () => {
+        clearSession();
+      },
+    });
+  }, [clearSession, setAccessToken]);
+
+  const refreshSession = useCallback(async (): Promise<boolean> => {
+    try {
+      const response = await api.post<AuthResponse>(
+        API_ENDPOINTS.auth.refresh,
+        undefined,
+        { skipAuthRefresh: true },
+      );
+      if (response?.user && response?.accessToken) {
+        setSession(response.user, response.accessToken);
+        return true;
+      }
+      const me = await api.get<{ user: AuthUser }>(API_ENDPOINTS.auth.me, {
+        skipAuthRefresh: true,
+      });
+      if (me?.user) {
+        setSession(me.user, useAuthStore.getState().accessToken ?? "");
+        return true;
+      }
+      clearSession();
+      return false;
+    } catch {
+      clearSession();
+      return false;
+    }
+  }, [clearSession, setSession]);
+
+  useEffect(() => {
+    if (initialUser !== undefined) {
+      return;
+    }
+
+    setLoading(true);
+    void refreshSession();
+  }, [initialUser, refreshSession, setLoading]);
+
+  const login = useCallback(
+    async (input: LoginRequest) => {
+      const res = await api.post<AuthResponse>(
+        API_ENDPOINTS.auth.login,
+        input,
+        {
+          skipAuthRefresh: true,
+        },
+      );
+      setSession(res.user, res.accessToken);
+    },
+    [setSession],
+  );
+
+  const register = useCallback(
+    async (input: RegisterRequest) => {
+      const res = await api.post<AuthResponse>(
+        API_ENDPOINTS.auth.register,
+        input,
+        { skipAuthRefresh: true },
+      );
+      setSession(res.user, res.accessToken);
+    },
+    [setSession],
+  );
 
   const logout = useCallback(async () => {
-    setRole(null);
-  }, []);
+    try {
+      await api.post(API_ENDPOINTS.auth.logout, undefined, {
+        skipAuthRefresh: true,
+      });
+    } catch {
+      // Clear local session even if server logout fails.
+    } finally {
+      clearSession();
+    }
+  }, [clearSession]);
 
   const hasRole = useCallback(
     (...roles: UserRole[]) => {
@@ -114,14 +175,14 @@ export function AuthProvider({
     {
       value: {
         user,
-        accessToken: user ? "mock-memory-token" : null,
+        accessToken,
         isAuthenticated: Boolean(user),
-        isLoading: false,
+        isLoading,
         login,
         register,
         logout,
         hasRole,
-        setMockRole: setRole,
+        refreshSession,
       },
     },
     children,

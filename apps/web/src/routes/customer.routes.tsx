@@ -1,12 +1,25 @@
 import React, { lazy } from "react";
 import type { RouteObject } from "react-router-dom";
+import { UserRole } from "@urticketbuddy/contracts";
 import { CustomerLayout } from "@/layouts/CustomerLayout";
+import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
 const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
 
 export const customerRoutes: RouteObject[] = [
   {
-    element: <CustomerLayout />,
+    element: (
+      <ProtectedRoute
+        allowedRoles={[
+          UserRole.CUSTOMER,
+          UserRole.ATTENDEE,
+          UserRole.ORGANIZER,
+          UserRole.ADMIN,
+        ]}
+      >
+        <CustomerLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         path: "wallet",
