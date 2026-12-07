@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Stage, Layer, Shape, Rect, Text } from "react-konva";
 import type Konva from "konva";
 import { SeatState, type SeatNode } from "@urticketbuddy/contracts";
+import { useUiStore } from "@/stores/uiStore";
 
 export interface SeatMapCanvasProps {
   seats: SeatNode[];
@@ -20,11 +21,18 @@ interface SectionAggregate {
   total: number;
 }
 
-const SEAT_FILL: Record<SeatState, string> = {
-  [SeatState.AVAILABLE]: "#22c55e",
-  [SeatState.HELD]: "#f59e0b",
-  [SeatState.SOLD]: "#ef4444",
-  [SeatState.DISABLED]: "#94a3b8",
+const SEAT_FILL_LIGHT: Record<SeatState, string> = {
+  [SeatState.AVAILABLE]: "#1F9D55",
+  [SeatState.HELD]: "#F2B705",
+  [SeatState.SOLD]: "#D7263D",
+  [SeatState.DISABLED]: "#A8A194",
+};
+
+const SEAT_FILL_DARK: Record<SeatState, string> = {
+  [SeatState.AVAILABLE]: "#1F9D55",
+  [SeatState.HELD]: "#F2B705",
+  [SeatState.SOLD]: "#D7263D",
+  [SeatState.DISABLED]: "#4A463E",
 };
 
 export function SeatMapCanvas({
@@ -33,6 +41,11 @@ export function SeatMapCanvas({
   myHeldSeatIds,
   onSeatClick,
 }: SeatMapCanvasProps) {
+  const theme = useUiStore((s) => s.theme);
+  const isDark = theme === "dark";
+  const pickInk = isDark ? "#F1ECE1" : "#17150F";
+  const seatFill = isDark ? SEAT_FILL_DARK : SEAT_FILL_LIGHT;
+
   const [scale, setScale] = useState(0.85);
   const [position, setPosition] = useState({ x: 24, y: 24 });
   const myHeldSet = useMemo(() => new Set(myHeldSeatIds), [myHeldSeatIds]);
@@ -95,29 +108,43 @@ export function SeatMapCanvas({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-slate-950">
-      <div className="absolute right-3 top-3 z-10 flex items-center gap-2 rounded-lg bg-slate-900/90 px-3 py-1 text-xs text-slate-200">
+    <div className="dot-grid relative overflow-hidden rounded-md border border-border bg-surface-elevated">
+      <div className="absolute bottom-3 right-3 z-10 flex items-center overflow-hidden rounded border border-border bg-surface-elevated font-mono text-xs text-content shadow-sm">
         <button
           type="button"
           onClick={() =>
             setScale((s) => Math.max(0.3, Number((s - 0.15).toFixed(2))))
           }
-          className="rounded px-1.5 hover:bg-slate-800"
+          className="focus-ring h-8 w-8 hover:bg-content/[0.08]"
           aria-label="Zoom out"
         >
-          -
+          &minus;
         </button>
-        <span>{Math.round(scale * 100)}%</span>
+        <button
+          type="button"
+          onClick={() => {
+            setScale(0.85);
+            setPosition({ x: 24, y: 24 });
+          }}
+          className="focus-ring h-8 border-x border-border px-2.5 tabular hover:bg-content/[0.08]"
+          aria-label="Reset zoom"
+        >
+          {Math.round(scale * 100)}%
+        </button>
         <button
           type="button"
           onClick={() =>
             setScale((s) => Math.min(2.5, Number((s + 0.15).toFixed(2))))
           }
-          className="rounded px-1.5 hover:bg-slate-800"
+          className="focus-ring h-8 w-8 hover:bg-content/[0.08]"
           aria-label="Zoom in"
         >
           +
         </button>
+      </div>
+
+      <div className="pointer-events-none absolute bottom-3 left-3 z-10 hidden font-mono text-[11px] text-content-muted sm:block">
+        Scroll to zoom · drag to pan
       </div>
 
       <Stage
@@ -137,11 +164,11 @@ export function SeatMapCanvas({
             x={220}
             y={20}
             width={300}
-            height={40}
-            cornerRadius={8}
-            fill="#1e293b"
-            stroke="#6366f1"
-            strokeWidth={2}
+            height={38}
+            cornerRadius={2}
+            fill="#17150F"
+            stroke="#3A362E"
+            strokeWidth={1.5}
           />
           <Text
             x={220}
@@ -149,9 +176,11 @@ export function SeatMapCanvas({
             width={300}
             align="center"
             text="STAGE"
-            fill="#e2e8f0"
+            fill="#F3EFE6"
             fontSize={12}
+            fontFamily="JetBrains Mono, monospace"
             fontStyle="bold"
+            letterSpacing={4}
           />
 
           {!showDetailedSeats ? (
@@ -162,18 +191,19 @@ export function SeatMapCanvas({
                   y={agg.minY - 18}
                   width={Math.max(120, agg.maxX - agg.minX + 36)}
                   height={Math.max(60, agg.maxY - agg.minY + 36)}
-                  cornerRadius={12}
-                  fill="rgba(34, 197, 94, 0.18)"
-                  stroke="#22c55e"
-                  strokeWidth={2}
+                  cornerRadius={3}
+                  fill="rgba(31, 157, 85, 0.12)"
+                  stroke="#1F9D55"
+                  strokeWidth={1.5}
                   onClick={() => setScale(0.85)}
                 />
                 <Text
                   x={agg.minX - 10}
                   y={agg.minY}
-                  text={`${agg.sectionId}: ${agg.available} left`}
-                  fill="#f8fafc"
-                  fontSize={16}
+                  text={`${agg.sectionId}: ${agg.available} free`}
+                  fill={pickInk}
+                  fontSize={15}
+                  fontFamily="JetBrains Mono, monospace"
                   fontStyle="bold"
                 />
               </React.Fragment>
@@ -183,17 +213,21 @@ export function SeatMapCanvas({
               listening={false}
               sceneFunc={(ctx) => {
                 for (const seat of seats) {
+                  const isMine = myHeldSet.has(seat.id);
                   const st =
                     seat.state === "DISABLED"
                       ? SeatState.DISABLED
                       : (statuses[seat.id] ?? SeatState.AVAILABLE);
                   ctx.beginPath();
-                  ctx.arc(seat.x, seat.y, 8, 0, Math.PI * 2);
-                  ctx.fillStyle = SEAT_FILL[st];
+                  ctx.arc(seat.x, seat.y, 7.5, 0, Math.PI * 2);
+                  ctx.fillStyle = isMine ? pickInk : seatFill[st];
                   ctx.fill();
-                  if (myHeldSet.has(seat.id)) {
-                    ctx.lineWidth = 2.5;
-                    ctx.strokeStyle = "#ffffff";
+
+                  if (isMine) {
+                    ctx.beginPath();
+                    ctx.arc(seat.x, seat.y, 11, 0, Math.PI * 2);
+                    ctx.lineWidth = 1.8;
+                    ctx.strokeStyle = pickInk;
                     ctx.stroke();
                   }
                 }
