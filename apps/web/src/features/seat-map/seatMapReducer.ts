@@ -43,11 +43,9 @@ export function seatMapReducer(
       const nextStatuses = { ...state.statuses };
       let nextHeld = state.myHeldSeatIds;
       for (const ev of action.events) {
-        for (const seatId of ev.seatIds) {
-          nextStatuses[seatId] = ev.state;
-          if (ev.state === SeatState.SOLD || ev.state === SeatState.AVAILABLE) {
-            nextHeld = nextHeld.filter((id) => id !== seatId);
-          }
+        nextStatuses[ev.seatId] = ev.state;
+        if (ev.state === SeatState.SOLD || ev.state === SeatState.AVAILABLE) {
+          nextHeld = nextHeld.filter((id) => id !== ev.seatId);
         }
       }
       return {

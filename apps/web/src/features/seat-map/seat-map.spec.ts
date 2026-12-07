@@ -35,7 +35,7 @@ describe("seatMapReducer & hold countdown (UTB-12)", () => {
       events: [
         {
           eventId: "00000000-0000-4000-8000-000000000001",
-          seatIds: ["FLOOR-A-A-2"],
+          seatId: "FLOOR-A-A-2",
           state: SeatState.SOLD,
         },
       ],
