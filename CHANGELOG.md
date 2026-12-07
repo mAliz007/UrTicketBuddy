@@ -4,6 +4,21 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-DELIVERABLE-2-WEB] - 2026-12-07
+
+**Branch:** `feat/UTB-deliverable-2-frontend` | **Jira:** `KAN-13`, `KAN-15`, `KAN-23`, `KAN-27`, `KAN-28`, `KAN-29`, `KAN-31`, `KAN-38`, `KAN-39`, `KAN-40`
+
+### Deliverables
+
+- **Organizer Venue Builder (`UTB-10` / `KAN-13`):** Parametric `react-konva` builder (`apps/web/src/features/organizer-builder`) powered by `@urticketbuddy/venue-engine` (Grid, Arc, Table Cluster, obstructions), undo/redo command stack, JSON round-trip via `parseLayout`/`serializeLayout`, pricing tiers, and 5,000-seat single-pass rendering.
+- **Organizer Events & Onboarding (`UTB-24` / `KAN-27`, `UTB-26` / `KAN-29`):** Organizer event list/create/publish/cancel UI with `409 STRUCTURE_LOCKED` handling (`features/organizer-events`), plus organizer onboarding application states and `GATE_STAFF` provisioning (`features/organizer-account`).
+- **Customer Seat Map, Event Page & Checkout (`UTB-12` / `KAN-15`, `UTB-28` / `KAN-31`):** LOD Konva seat map with `requestAnimationFrame`-batched `seat:state` socket updates, optimistic holds with `409` rollback, lazy Google Maps embed (`features/seat-map`, `features/events/EventDetailPage.tsx`), and retry-safe `Idempotency-Key` checkout flow (`features/checkout`).
+- **Wallet, Dynamic QR & Gate Scanner (`UTB-14-WEB` / `KAN-38`):** Server-aligned 30s rotating QR passes (`qrcode.react`) with countdown ring (`features/wallet`) and `@zxing/browser` mobile gate scanner with manual token fallback, haptics, and metrics (`features/gate`).
+- **Customer Account & Capped Resale (`UTB-25` / `KAN-28`, `UTB-15-WEB` / `KAN-39`):** Profile editor and order history (`features/account`), plus 110% face-value-capped `ListResaleModal` and `ResaleMarketplacePage` with `409` lost-race handling (`features/resale`).
+- **Admin Console, Analytics & E2E/Perf (`UTB-16-WEB` / `KAN-40`, `UTB-20` / `KAN-23`):** Admin moderation console with confirmation modals, commission settings, and paginated audit logs; Recharts 5-minute entry velocity analytics (`features/admin`); Playwright E2E suite (`apps/web/e2e`) and `docs/frontend-perf.md`.
+
+---
+
 ## [UTB-11-WEB] - 2026-12-07
 
 **Branch:** `feat/UTB-11-search-web` (sub-branch: `feat/UTB-11-search-web--search-ui`) | **Jira:** `KAN-14` (Web search UI)
