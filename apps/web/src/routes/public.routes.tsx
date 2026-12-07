@@ -3,6 +3,7 @@ import type { RouteObject } from "react-router-dom";
 import { PublicLayout } from "@/layouts/PublicLayout";
 
 const EventsPage = lazy(() => import("@/features/events/EventsPage"));
+const SearchPage = lazy(() => import("@/features/search/SearchPage"));
 const HomePage = lazy(() => import("@/features/marketing/HomePage"));
 const AboutPage = lazy(() => import("@/features/marketing/AboutPage"));
 const FaqPage = lazy(() => import("@/features/marketing/FaqPage"));
@@ -38,6 +39,10 @@ export const publicRoutes: RouteObject[] = [
       {
         path: "events",
         element: <EventsPage />,
+      },
+      {
+        path: "search",
+        element: <SearchPage />,
       },
       {
         path: "login",
