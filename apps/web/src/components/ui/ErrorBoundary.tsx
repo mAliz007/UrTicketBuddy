@@ -39,9 +39,12 @@ export class ErrorBoundary extends React.Component<
       return (
         <div
           role="alert"
-          className="mx-auto my-12 max-w-md rounded-2xl border border-red-500/40 bg-surface-elevated p-6 text-center"
+          className="mx-auto my-12 max-w-md rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated p-6 text-left shadow-md"
         >
-          <h2 className="text-lg font-semibold text-content">
+          <p className="label-mono text-red-600 dark:text-red-400">
+            System Fault
+          </p>
+          <h2 className="mt-1 text-lg font-bold text-content">
             Unexpected error
           </h2>
           <p className="mt-2 text-sm text-content-muted">
@@ -50,7 +53,7 @@ export class ErrorBoundary extends React.Component<
           <Button
             variant="secondary"
             size="sm"
-            className="mt-4"
+            className="mt-5"
             onClick={this.handleReset}
           >
             Try again
