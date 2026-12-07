@@ -4,8 +4,12 @@ import { UserRole } from "@urticketbuddy/contracts";
 import { CustomerLayout } from "@/layouts/CustomerLayout";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
-const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
 const CheckoutPage = lazy(() => import("@/features/checkout/CheckoutPage"));
+const WalletPage = lazy(() => import("@/features/wallet/WalletPage"));
+const AccountPage = lazy(() => import("@/features/account/AccountPage"));
+const ResaleMarketplacePage = lazy(
+  () => import("@/features/resale/ResaleMarketplacePage"),
+);
 
 export const customerRoutes: RouteObject[] = [
   {
@@ -24,33 +28,15 @@ export const customerRoutes: RouteObject[] = [
     children: [
       {
         path: "wallet",
-        element: (
-          <ShellPlaceholderPage
-            title="Ticket Wallet"
-            description="Dynamic QR ticket wallet arrives in UTB-14 web step."
-            ticket="UTB-14"
-          />
-        ),
+        element: <WalletPage />,
       },
       {
         path: "account",
-        element: (
-          <ShellPlaceholderPage
-            title="Account"
-            description="Profile and order history arrive in UTB-25."
-            ticket="UTB-25"
-          />
-        ),
+        element: <AccountPage />,
       },
       {
         path: "resale",
-        element: (
-          <ShellPlaceholderPage
-            title="Resale Marketplace"
-            description="Capped P2P resale marketplace arrives in UTB-15 web step."
-            ticket="UTB-15"
-          />
-        ),
+        element: <ResaleMarketplacePage />,
       },
       {
         path: "checkout/:eventId",
