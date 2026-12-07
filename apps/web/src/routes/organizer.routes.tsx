@@ -16,6 +16,9 @@ const OrganizerOnboardingPage = lazy(
 const GateStaffPage = lazy(
   () => import("@/features/organizer-account/GateStaffPage"),
 );
+const OrganizerAnalyticsPage = lazy(
+  () => import("@/features/admin/OrganizerAnalyticsPage"),
+);
 
 export const organizerRoutes: RouteObject[] = [
   {
@@ -41,6 +44,10 @@ export const organizerRoutes: RouteObject[] = [
       {
         path: "gate-staff",
         element: <GateStaffPage />,
+      },
+      {
+        path: "analytics/:eventId",
+        element: <OrganizerAnalyticsPage />,
       },
     ],
   },
