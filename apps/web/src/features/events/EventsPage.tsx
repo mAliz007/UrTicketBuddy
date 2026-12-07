@@ -1,8 +1,15 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
-import { Badge, Button, Input, Skeleton } from "@/components/ui";
-import { formatLocalDateTime, formatMoney } from "@/lib/format";
+import {
+  Button,
+  EventPoster,
+  Input,
+  Skeleton,
+  buttonClasses,
+  formatDateStamp,
+} from "@/components/ui";
+import { formatMoney } from "@/lib/format";
 import { usePublicEvents } from "./eventsApi";
 
 export function EventsPage() {
@@ -39,19 +46,17 @@ export function EventsPage() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-content">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-strong pb-6">
+        <div className="space-y-2">
+          <p className="eyebrow">Box Office Schedule</p>
+          <h1 className="display-xl text-4xl text-content sm:text-5xl">
             Browse Events
           </h1>
-          <p className="mt-1 text-sm text-content-muted">
+          <p className="text-sm text-content-muted">
             Discover published live concerts, sports, conferences, and shows.
           </p>
         </div>
-        <Link
-          to="/search"
-          className="focus-ring inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-4 py-2 text-sm font-medium text-content hover:bg-surface-muted"
-        >
+        <Link to="/search" className={buttonClasses("secondary", "sm")}>
           <Search className="h-4 w-4" aria-hidden="true" />
           Advanced Search
         </Link>
@@ -59,7 +64,7 @@ export function EventsPage() {
 
       <form
         onSubmit={handleApply}
-        className="grid gap-4 rounded-2xl border border-border bg-surface-elevated p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-4 rounded-md border border-border bg-surface-elevated p-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <Input
           label="Search events"
@@ -86,10 +91,15 @@ export function EventsPage() {
           }}
         />
         <div className="flex items-end gap-2">
-          <Button type="submit" className="flex-1">
+          <Button type="submit" className="h-11 flex-1">
             Apply
           </Button>
-          <Button type="button" variant="secondary" onClick={handleReset}>
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-11"
+            onClick={handleReset}
+          >
             Reset
           </Button>
         </div>
@@ -97,16 +107,16 @@ export function EventsPage() {
 
       {isLoading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-88 w-full rounded-md" />
+          <Skeleton className="h-88 w-full rounded-md" />
+          <Skeleton className="h-88 w-full rounded-md" />
         </div>
       ) : isError ? (
         <div
           role="alert"
-          className="rounded-2xl border border-red-500/40 bg-surface-elevated p-6 text-center"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated p-6 text-left"
         >
-          <p className="text-sm text-red-500">
+          <p className="text-sm font-medium text-red-600 dark:text-red-400">
             Failed to load events. Please try again.
           </p>
           <Button
@@ -119,8 +129,15 @@ export function EventsPage() {
           </Button>
         </div>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-10 text-center">
-          <p className="text-base font-semibold text-content">
+        <div className="flex flex-col items-center rounded-md border border-dashed border-border bg-surface-elevated p-12 text-center">
+          <div
+            aria-hidden="true"
+            className="ticket-notch-y mb-4 grid h-14 w-20 place-items-center rounded-sm border-2 border-dashed border-border font-mono text-xs text-content-muted"
+            style={{ "--notch": "6px" } as React.CSSProperties}
+          >
+            — —
+          </div>
+          <p className="text-base font-bold text-content">
             No published events found
           </p>
           <p className="mt-1 text-sm text-content-muted">
@@ -130,46 +147,77 @@ export function EventsPage() {
       ) : (
         <>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((ev) => (
-              <article
-                key={ev.id}
-                className="flex flex-col justify-between rounded-2xl border border-border bg-surface-elevated p-5 transition-colors hover:border-brand-500/60"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="neutral">{ev.category}</Badge>
-                    <span className="text-xs text-content-muted">
-                      {ev.city}
-                    </span>
-                  </div>
-                  <h2 className="text-lg font-semibold text-content">
-                    {ev.title}
-                  </h2>
-                  <p className="text-sm text-content-muted">
-                    {ev.venueName} &middot; {formatLocalDateTime(ev.startsAt)}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-                  <span className="text-sm font-semibold text-content">
-                    {ev.minPrice !== undefined
-                      ? `From ${formatMoney(ev.minPrice)}`
-                      : "View tiers"}
-                  </span>
-                  <Link
-                    to={`/events/${ev.id}`}
-                    className="focus-ring rounded text-sm font-medium text-brand-500 hover:underline"
+            {data.items.map((ev) => {
+              const stamp = formatDateStamp(ev.startsAt);
+              return (
+                <article
+                  key={ev.id}
+                  className="ticket-lift group transition-transform duration-200 hover:-translate-y-1"
+                >
+                  <div
+                    className="ticket-notch-y flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface-elevated"
+                    style={{ "--notch-y": "208px" } as React.CSSProperties}
                   >
-                    Select seats
-                  </Link>
-                </div>
-              </article>
-            ))}
+                    <EventPoster
+                      title={ev.title}
+                      category={ev.category}
+                      subtitle={ev.city}
+                      seed={ev.id}
+                    />
+
+                    <div className="flex flex-1 gap-4 p-5 pb-4">
+                      <div className="w-12 shrink-0 border-r border-border pr-3 text-center">
+                        <p className="font-mono text-[11px] font-bold text-accent">
+                          {stamp.month}
+                        </p>
+                        <p className="display-xl tabular mt-0.5 text-[28px] text-content">
+                          {stamp.day}
+                        </p>
+                        <p className="font-mono text-[11px] text-content-muted">
+                          {stamp.weekday}
+                        </p>
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h2 className="truncate font-display text-lg font-extrabold text-content">
+                          {ev.title}
+                        </h2>
+                        <p className="truncate text-sm text-content-muted">
+                          {ev.venueName} · {ev.city}
+                        </p>
+                        <p className="font-mono text-xs text-content-muted">
+                          Starts {stamp.time}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="perforation-x mx-5" />
+
+                    <div className="flex items-center justify-between gap-3 p-5 pt-4">
+                      <div>
+                        <p className="label-mono">Starting at</p>
+                        <p className="tabular font-display text-lg font-extrabold text-content">
+                          {ev.minPrice !== undefined
+                            ? formatMoney(ev.minPrice)
+                            : "View tiers"}
+                        </p>
+                      </div>
+                      <Link
+                        to={`/events/${ev.id}`}
+                        className={buttonClasses("primary", "sm")}
+                      >
+                        Select seats
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
           <nav
             aria-label="Pagination"
-            className="flex items-center justify-between border-t border-border pt-4"
+            className="flex items-center justify-between border-t border-border-strong pt-5"
           >
             <Button
               variant="secondary"
@@ -179,7 +227,7 @@ export function EventsPage() {
             >
               Previous
             </Button>
-            <span className="text-sm text-content-muted">
+            <span className="font-mono text-xs uppercase tracking-label text-content-muted tabular">
               Page {page} of {totalPages}
             </span>
             <Button
