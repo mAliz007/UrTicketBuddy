@@ -5,6 +5,9 @@ import { OrganizerLayout } from "@/layouts/OrganizerLayout";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
 const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
+const VenueBuilderPage = lazy(
+  () => import("@/features/organizer-builder/VenueBuilderPage"),
+);
 
 export const organizerRoutes: RouteObject[] = [
   {
@@ -27,13 +30,7 @@ export const organizerRoutes: RouteObject[] = [
       },
       {
         path: "venues/new",
-        element: (
-          <ShellPlaceholderPage
-            title="Venue Builder"
-            description="Konva parametric venue builder arrives in UTB-10."
-            ticket="UTB-10"
-          />
-        ),
+        element: <VenueBuilderPage />,
       },
       {
         path: "events",
