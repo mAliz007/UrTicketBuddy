@@ -16,7 +16,7 @@ export function Skeleton({
       aria-busy="true"
       aria-label={label}
       className={cn(
-        "animate-pulse rounded-md bg-surface-muted",
+        "animate-pulse rounded-sm bg-content/[0.08]",
         className ?? "h-4 w-full",
       )}
     />
