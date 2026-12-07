@@ -48,9 +48,9 @@ export interface BuilderHistory {
 }
 
 export const DEFAULT_TIERS: BuilderTier[] = [
-  { id: "tier-vip", name: "VIP Floor", priceMinor: 15000, color: "#6366f1" },
-  { id: "tier-std", name: "Standard", priceMinor: 7500, color: "#22c55e" },
-  { id: "tier-bal", name: "Balcony", priceMinor: 4500, color: "#0ea5e9" },
+  { id: "tier-vip", name: "VIP Floor", priceMinor: 15000, color: "#C2380A" },
+  { id: "tier-std", name: "Standard", priceMinor: 7500, color: "#B88900" },
+  { id: "tier-bal", name: "Balcony", priceMinor: 4500, color: "#6A6458" },
 ];
 
 export function createInitialBuilderDocument(): BuilderDocument {
