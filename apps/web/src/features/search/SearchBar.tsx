@@ -1,0 +1,183 @@
+import React, { useEffect, useId, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
+import type { SearchSuggestItem } from "@urticketbuddy/contracts";
+import { useDebouncedValue, useSearchSuggestions } from "./searchApi";
+
+export interface SearchBarProps {
+  value: string;
+  onChange: (next: string) => void;
+  onSubmit: (query: string) => void;
+  onSelectSuggestion?: (item: SearchSuggestItem) => void;
+  placeholder?: string;
+  debounceMs?: number;
+  className?: string;
+}
+
+export function SearchBar({
+  value,
+  onChange,
+  onSubmit,
+  onSelectSuggestion,
+  placeholder = "Search concerts, sports, venues, or cities...",
+  debounceMs = 250,
+  className = "",
+}: SearchBarProps) {
+  const listboxId = useId();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  const debouncedQuery = useDebouncedValue(value, debounceMs);
+  const { data, isFetching } = useSearchSuggestions(debouncedQuery, isOpen);
+  const suggestions = data?.suggestions ?? [];
+  const showDropdown = isOpen && debouncedQuery.trim().length > 0;
+
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [debouncedQuery, suggestions.length]);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const chooseSuggestion = (item: SearchSuggestItem) => {
+    onChange(item.title);
+    setIsOpen(false);
+    setActiveIndex(-1);
+    if (onSelectSuggestion) {
+      onSelectSuggestion(item);
+    } else {
+      onSubmit(item.title);
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown") {
+      if (!showDropdown || suggestions.length === 0) return;
+      event.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % suggestions.length);
+    } else if (event.key === "ArrowUp") {
+      if (!showDropdown || suggestions.length === 0) return;
+      event.preventDefault();
+      setActiveIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (showDropdown && activeIndex >= 0 && suggestions[activeIndex]) {
+        chooseSuggestion(suggestions[activeIndex]);
+      } else {
+        setIsOpen(false);
+        onSubmit(value.trim());
+      }
+    } else if (event.key === "Escape") {
+      setIsOpen(false);
+      setActiveIndex(-1);
+    }
+  };
+
+  const activeOptionId =
+    activeIndex >= 0 && suggestions[activeIndex]
+      ? `${listboxId}-option-${activeIndex}`
+      : undefined;
+
+  return (
+    <div ref={containerRef} className={`relative w-full ${className}`}>
+      <div className="relative flex items-center">
+        <Search
+          className="pointer-events-none absolute left-3 h-4 w-4 text-content-muted"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          role="combobox"
+          aria-label="Search events"
+          aria-autocomplete="list"
+          aria-expanded={showDropdown}
+          aria-controls={listboxId}
+          aria-activedescendant={activeOptionId}
+          value={value}
+          onFocus={() => setIsOpen(true)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setIsOpen(true);
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          className="focus-ring w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-10 text-sm text-content placeholder:text-content-muted"
+        />
+        {value && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              onChange("");
+              setIsOpen(false);
+              onSubmit("");
+            }}
+            className="focus-ring absolute right-2 rounded p-1 text-content-muted hover:text-content"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {showDropdown && (
+        <ul
+          id={listboxId}
+          role="listbox"
+          aria-label="Search suggestions"
+          className="absolute z-30 mt-1.5 max-h-72 w-full overflow-auto rounded-xl border border-border bg-surface-elevated p-1 shadow-lg"
+        >
+          {isFetching && suggestions.length === 0 ? (
+            <li className="px-3 py-2 text-xs text-content-muted">
+              Searching suggestions...
+            </li>
+          ) : suggestions.length === 0 ? (
+            <li className="px-3 py-2 text-xs text-content-muted">
+              No matching suggestions
+            </li>
+          ) : (
+            suggestions.map((item, index) => {
+              const isSelected = index === activeIndex;
+              return (
+                <li
+                  key={item.id}
+                  id={`${listboxId}-option-${index}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    chooseSuggestion(item);
+                  }}
+                  className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm ${
+                    isSelected
+                      ? "bg-brand-600 text-white"
+                      : "text-content hover:bg-surface-muted"
+                  }`}
+                >
+                  <span className="font-medium">{item.title}</span>
+                  <span
+                    className={`text-xs ${
+                      isSelected ? "text-white/80" : "text-content-muted"
+                    }`}
+                  >
+                    {item.city}
+                  </span>
+                </li>
+              );
+            })
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
