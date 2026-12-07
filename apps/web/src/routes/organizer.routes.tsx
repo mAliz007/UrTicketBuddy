@@ -4,9 +4,17 @@ import { UserRole } from "@urticketbuddy/contracts";
 import { OrganizerLayout } from "@/layouts/OrganizerLayout";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
-const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
 const VenueBuilderPage = lazy(
   () => import("@/features/organizer-builder/VenueBuilderPage"),
+);
+const OrganizerEventsPage = lazy(
+  () => import("@/features/organizer-events/OrganizerEventsPage"),
+);
+const OrganizerOnboardingPage = lazy(
+  () => import("@/features/organizer-account/OrganizerOnboardingPage"),
+);
+const GateStaffPage = lazy(
+  () => import("@/features/organizer-account/GateStaffPage"),
 );
 
 export const organizerRoutes: RouteObject[] = [
@@ -20,13 +28,7 @@ export const organizerRoutes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: (
-          <ShellPlaceholderPage
-            title="Organizer Dashboard"
-            description="Organizer onboarding and analytics arrive in UTB-26 and UTB-16."
-            ticket="UTB-26"
-          />
-        ),
+        element: <OrganizerOnboardingPage />,
       },
       {
         path: "venues/new",
@@ -34,23 +36,11 @@ export const organizerRoutes: RouteObject[] = [
       },
       {
         path: "events",
-        element: (
-          <ShellPlaceholderPage
-            title="Organizer Events"
-            description="Event management arrives in UTB-24."
-            ticket="UTB-24"
-          />
-        ),
+        element: <OrganizerEventsPage />,
       },
       {
         path: "gate-staff",
-        element: (
-          <ShellPlaceholderPage
-            title="Gate Staff"
-            description="Gate staff management arrives in UTB-26."
-            ticket="UTB-26"
-          />
-        ),
+        element: <GateStaffPage />,
       },
     ],
   },
