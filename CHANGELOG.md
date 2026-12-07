@@ -4,6 +4,18 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-6] - 2026-12-04
+
+**Branch:** `feat/UTB-6-static-3d-showcase` (sub-branches: `feat/UTB-6-static-3d-showcase--hero-3d`, `--pages`) | **Jira:** `KAN-9`
+
+### Deliverables
+
+- **Three.js Hero & Fallback (`apps/web/src/features/marketing`):** Added lazy-loaded plain `three` arena showcase (`HeroShowcase.tsx`, `HeroStageCanvas.tsx`) with full geometry/material/renderer disposal on unmount and `HeroStaticFallback.tsx` for `prefers-reduced-motion` and WebGL-unavailable environments.
+- **Static Pages & Featured Events:** Built `HomePage.tsx` (featured events grid via `useFeaturedEvents.ts` typed with `SearchEventItem`), `AboutPage.tsx`, `FaqPage.tsx` (accessible `aria-expanded` accordion), and `PartnerLandingPage.tsx`; updated responsive navbar/footer in `PublicLayout.tsx` and routes in `public.routes.tsx`.
+- **Tests & Docs:** Added `marketing.spec.tsx`, `apps/web/src/features/marketing/README.md`, and updated `routes.spec.tsx`.
+
+---
+
 ## [UTB-3-WEB] - 2026-12-04
 
 **Branch:** `feat/UTB-3-auth-web` (sub-branches: `feat/UTB-3-auth-web--auth-store`, `--pages`) | **Jira:** `KAN-6` (Web auth gap)

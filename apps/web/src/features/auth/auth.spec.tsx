@@ -47,7 +47,9 @@ describe("Auth screens and ProtectedRoute", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByRole("heading", { name: "UrTicketBuddy" }),
+      await screen.findByRole("heading", {
+        name: "Live seats, zero double-bookings.",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -103,7 +105,9 @@ describe("Auth screens and ProtectedRoute", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
-      await screen.findByRole("heading", { name: "UrTicketBuddy" }),
+      await screen.findByRole("heading", {
+        name: "Live seats, zero double-bookings.",
+      }),
     ).toBeInTheDocument();
     expect(capturedBody).toEqual({
       firstName: "Ada",
