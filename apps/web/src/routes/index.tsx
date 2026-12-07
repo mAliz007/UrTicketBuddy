@@ -24,17 +24,15 @@ export const appRoutes: RouteObject[] = [
 export function AppRoutes() {
   const element = useRoutes(appRoutes);
   return (
-    <>
+    <Suspense
+      fallback={
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <Spinner size="lg" label="Loading page" />
+        </div>
+      }
+    >
       <RouteMetaManager />
-      <Suspense
-        fallback={
-          <div className="flex min-h-[40vh] items-center justify-center">
-            <Spinner size="lg" label="Loading page" />
-          </div>
-        }
-      >
-        {element}
-      </Suspense>
-    </>
+      {element}
+    </Suspense>
   );
 }

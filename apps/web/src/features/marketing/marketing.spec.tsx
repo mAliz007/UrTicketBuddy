@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AppProviders } from "@/App";
 import { AppRoutes } from "@/routes";
@@ -109,6 +109,8 @@ describe("Marketing static pages & 3D hero fallback", () => {
     expect(
       await screen.findByRole("heading", { name: "Terms and Conditions" }),
     ).toBeInTheDocument();
-    expect(document.title).toContain("Terms & Conditions");
+    await waitFor(() => {
+      expect(document.title).toContain("Terms & Conditions");
+    });
   });
 });
