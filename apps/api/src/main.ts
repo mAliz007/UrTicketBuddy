@@ -1,3 +1,5 @@
+import { telemetry } from "./telemetry";
+import { randomUUID } from "crypto";
 import { NestFactory } from "@nestjs/core";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
@@ -8,12 +10,32 @@ import { loadEnv } from "@urticketbuddy/config";
 import { Logger } from "@nestjs/common";
 import { GlobalHttpExceptionFilter } from "./common/filters/http-exception.filter";
 import { LogRedactionInterceptor } from "./common/interceptors/log-redaction.interceptor";
+import { OtelNestLogger } from "./common/telemetry/otel-logger";
 
 async function bootstrap() {
   const env = loadEnv();
+  const appLogger = new OtelNestLogger(telemetry.serviceName, {
+    json: telemetry.logJson,
+    otelEnabled: telemetry.enabled,
+  });
   const logger = new Logger("ApiBootstrap");
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
+    logger: appLogger,
+  });
+
+  app.enableShutdownHooks();
+
+  // Assign or propagate correlation X-Request-Id header
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const incomingId = req.headers["x-request-id"];
+    const requestId =
+      typeof incomingId === "string" && incomingId.trim().length > 0
+        ? incomingId.trim()
+        : randomUUID();
+    req.headers["x-request-id"] = requestId;
+    res.setHeader("X-Request-Id", requestId);
+    next();
   });
 
   // Security HTTP Headers with Helmet
