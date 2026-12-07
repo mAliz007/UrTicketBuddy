@@ -13,6 +13,27 @@ export interface OrganizerApplicationState {
   rejectionReason?: string;
 }
 
+const STUDIO_MODULES = [
+  {
+    num: "01",
+    to: "/organizer/venues/new",
+    title: "Venue Builder",
+    desc: "Design parametric Konva seating layouts at 60 FPS.",
+  },
+  {
+    num: "02",
+    to: "/organizer/events",
+    title: "Manage Events",
+    desc: "Create, price, publish, and monitor live event drops.",
+  },
+  {
+    num: "03",
+    to: "/organizer/gate-staff",
+    title: "Gate Staff",
+    desc: "Provision and manage turnstile scanner credentials.",
+  },
+] as const;
+
 export function OrganizerOnboardingPage({
   initialState = { status: "NONE" },
 }: {
@@ -51,10 +72,11 @@ export function OrganizerOnboardingPage({
   });
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-content">
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-strong pb-6">
+        <div className="space-y-2">
+          <p className="eyebrow">Promoter &amp; Venue Studio</p>
+          <h1 className="display-xl text-3xl text-content sm:text-4xl">
             Organizer Dashboard &amp; Onboarding
           </h1>
           <p className="text-sm text-content-muted">
@@ -68,7 +90,9 @@ export function OrganizerOnboardingPage({
               ? "success"
               : appState.status === "REJECTED"
                 ? "danger"
-                : "neutral"
+                : appState.status === "PENDING"
+                  ? "warning"
+                  : "neutral"
           }
         >
           Status: {appState.status}
@@ -78,9 +102,12 @@ export function OrganizerOnboardingPage({
       {appState.status === "PENDING" ? (
         <section
           role="status"
-          className="rounded-2xl border border-amber-500/40 bg-surface-elevated p-6"
+          className="rounded-md border border-l-4 border-border border-l-amber-500 bg-surface-elevated p-6"
         >
-          <h2 className="text-lg font-semibold text-content">
+          <p className="label-mono text-amber-600 dark:text-amber-400">
+            Verification Pending
+          </p>
+          <h2 className="mt-1 font-display text-lg font-extrabold text-content">
             Application Under Review
           </h2>
           <p className="mt-1 text-sm text-content-muted">
@@ -91,9 +118,9 @@ export function OrganizerOnboardingPage({
       ) : appState.status === "REJECTED" ? (
         <section
           role="alert"
-          className="space-y-3 rounded-2xl border border-red-500/40 bg-surface-elevated p-6"
+          className="space-y-3 rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated p-6"
         >
-          <h2 className="text-lg font-semibold text-red-500">
+          <h2 className="font-display text-lg font-extrabold text-red-600 dark:text-red-400">
             Application Rejected
           </h2>
           <p className="text-sm text-content-muted">
@@ -110,34 +137,24 @@ export function OrganizerOnboardingPage({
           </Button>
         </section>
       ) : appState.status === "APPROVED" ? (
-        <section className="grid gap-4 sm:grid-cols-3">
-          <Link
-            to="/organizer/venues/new"
-            className="focus-ring rounded-2xl border border-border bg-surface-elevated p-5 hover:border-brand-500"
-          >
-            <h2 className="font-semibold text-content">Venue Builder</h2>
-            <p className="mt-1 text-xs text-content-muted">
-              Design parametric Konva seating layouts.
-            </p>
-          </Link>
-          <Link
-            to="/organizer/events"
-            className="focus-ring rounded-2xl border border-border bg-surface-elevated p-5 hover:border-brand-500"
-          >
-            <h2 className="font-semibold text-content">Manage Events</h2>
-            <p className="mt-1 text-xs text-content-muted">
-              Create, price, publish, and monitor events.
-            </p>
-          </Link>
-          <Link
-            to="/organizer/gate-staff"
-            className="focus-ring rounded-2xl border border-border bg-surface-elevated p-5 hover:border-brand-500"
-          >
-            <h2 className="font-semibold text-content">Gate Staff</h2>
-            <p className="mt-1 text-xs text-content-muted">
-              Provision and manage turnstile scanner accounts.
-            </p>
-          </Link>
+        <section className="grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
+          {STUDIO_MODULES.map((mod) => (
+            <Link
+              key={mod.to}
+              to={mod.to}
+              className="focus-ring group bg-surface-elevated p-6 transition-colors hover:bg-surface-muted/60"
+            >
+              <span className="font-mono text-xs font-bold text-accent">
+                {mod.num}
+              </span>
+              <h2 className="mt-3 font-display text-base font-extrabold text-content group-hover:text-accent">
+                {mod.title}
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-content-muted">
+                {mod.desc}
+              </p>
+            </Link>
+          ))}
         </section>
       ) : (
         <form
@@ -145,38 +162,49 @@ export function OrganizerOnboardingPage({
             e.preventDefault();
             submitMutation.mutate();
           }}
-          className="max-w-xl space-y-4 rounded-2xl border border-border bg-surface-elevated p-6"
+          className="max-w-xl overflow-hidden rounded-md border border-border-strong bg-surface-elevated"
         >
-          <h2 className="text-lg font-semibold text-content">
-            Become an Organizer
-          </h2>
-          <Input
-            label="Organization / Venue Name"
-            placeholder="Lahore Arena Group"
-            value={organizationName}
-            onChange={(e) => setOrganizationName(e.target.value)}
-          />
-          <Input
-            label="Business Email"
-            type="email"
-            placeholder="ops@lahorearena.pk"
-            value={contactEmail}
-            onChange={(e) => setContactEmail(e.target.value)}
-          />
-          <Input
-            label="Venue & Event Summary"
-            placeholder="Indoor arena hosting concerts and sports (5,000 capacity)"
-            value={venueDescription}
-            onChange={(e) => setVenueDescription(e.target.value)}
-          />
-          {errorMsg && (
-            <p role="alert" className="text-xs text-red-500">
-              {errorMsg}
+          <div className="bg-ink px-6 py-4 text-paper">
+            <p className="font-mono text-[11px] uppercase tracking-label text-brand-400">
+              Partner Application
             </p>
-          )}
-          <Button type="submit" loading={submitMutation.isPending}>
-            Submit Organizer Application
-          </Button>
+            <h2 className="heading-xl mt-1 text-xl text-paper">
+              Become an Organizer
+            </h2>
+          </div>
+
+          <div className="space-y-4 p-6">
+            <Input
+              label="Organization / Venue Name"
+              placeholder="Lahore Arena Group"
+              value={organizationName}
+              onChange={(e) => setOrganizationName(e.target.value)}
+            />
+            <Input
+              label="Business Email"
+              type="email"
+              placeholder="ops@lahorearena.pk"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+            />
+            <Input
+              label="Venue & Event Summary"
+              placeholder="Indoor arena hosting concerts and sports (5,000 capacity)"
+              value={venueDescription}
+              onChange={(e) => setVenueDescription(e.target.value)}
+            />
+            {errorMsg && (
+              <p
+                role="alert"
+                className="rounded border border-l-4 border-border border-l-red-500 bg-red-500/10 p-3 text-xs font-medium text-red-600 dark:text-red-400"
+              >
+                {errorMsg}
+              </p>
+            )}
+            <Button type="submit" loading={submitMutation.isPending}>
+              Submit Organizer Application
+            </Button>
+          </div>
         </form>
       )}
     </div>
