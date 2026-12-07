@@ -8,8 +8,9 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Lock, X } from "lucide-react";
 import {
   ErrorCode,
   SeatState,
@@ -24,7 +25,14 @@ import { env } from "@/lib/env";
 import { formatLocalDateTime, formatMoney } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
 import { useSocket } from "@/lib/socket";
-import { Badge, Button, Skeleton, useToast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  EventPoster,
+  Skeleton,
+  buttonClasses,
+  useToast,
+} from "@/components/ui";
 import {
   formatHoldCountdown,
   initialSeatMapState,
@@ -39,6 +47,7 @@ interface EventDetailResponse {
   name?: string;
   title?: string;
   description?: string;
+  category?: string;
   startTime?: string;
   startsAt?: string;
   venueName?: string;
@@ -99,6 +108,18 @@ export function EventDetailPage() {
     });
   }, [eventDetail]);
 
+  const freeSeatsCount = useMemo(() => {
+    const heldSet = new Set(state.myHeldSeatIds);
+    return seats.filter((s) => {
+      if (heldSet.has(s.id)) return false;
+      const st =
+        s.state === "DISABLED"
+          ? SeatState.DISABLED
+          : (state.statuses[s.id] ?? SeatState.AVAILABLE);
+      return st === SeatState.AVAILABLE;
+    }).length;
+  }, [seats, state.statuses, state.myHeldSeatIds]);
+
   const flushSocketBatch = useCallback(() => {
     rafRef.current = null;
     if (pendingEventsRef.current.length === 0) return;
@@ -146,6 +167,9 @@ export function EventDetailPage() {
   const unitPriceMinor = eventDetail?.minPrice ?? 5000;
   const eventTitle = eventDetail?.title ?? eventDetail?.name ?? "Live Event";
   const countdown = formatHoldCountdown(state.expiresAt, nowMs);
+  const holdProgressPct = state.expiresAt
+    ? Math.max(0, Math.min(100, ((state.expiresAt - nowMs) / 600_000) * 100))
+    : 100;
 
   const handleSeatClick = async (seat: SeatNode) => {
     if (!isAuthenticated) {
@@ -166,7 +190,6 @@ export function EventDetailPage() {
           body: { seatIds: [seat.id] },
         });
       } catch {
-        // Re-sync snapshot if release failed
         void refetchSnapshot();
       }
       return;
@@ -219,46 +242,119 @@ export function EventDetailPage() {
   };
 
   if (isLoading) {
-    return <Skeleton className="h-[540px] w-full rounded-2xl" />;
+    return <Skeleton className="h-[540px] w-full rounded-md" />;
   }
 
   const mapsQuery = encodeURIComponent(
     `${eventDetail?.venueName ?? eventTitle} ${eventDetail?.city ?? ""}`.trim(),
   );
+  const totalMinor = state.myHeldSeatIds.length * unitPriceMinor;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-extrabold text-content">
-              {eventTitle}
-            </h1>
+    <div className="space-y-6 pb-20 lg:pb-0">
+      {/* Event Box Office Header */}
+      <header className="flex flex-wrap items-center gap-4 border-b border-border-strong pb-5">
+        <Link to="/events" className={buttonClasses("ghost", "sm")}>
+          &larr; Events
+        </Link>
+
+        <EventPoster
+          title={eventTitle}
+          category={eventDetail?.category}
+          seed={eventId}
+          compact
+          className="hidden sm:block"
+        />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {eventDetail?.category && (
+              <Badge variant="neutral">{eventDetail.category}</Badge>
+            )}
             <Badge variant={connected ? "success" : "neutral"}>
-              {connected ? "Live" : "Snapshot"}
+              {connected ? "Live Socket" : "Snapshot"}
             </Badge>
           </div>
-          <p className="mt-1 text-sm text-content-muted">
+          <h1 className="heading-xl mt-1.5 text-2xl text-content sm:text-3xl">
+            {eventTitle}
+          </h1>
+          <p className="mt-0.5 text-sm text-content-muted">
             {eventDetail?.venueName ?? "Main Arena"}
+            {eventDetail?.city ? `, ${eventDetail.city}` : ""}
             {eventDetail?.startsAt || eventDetail?.startTime
               ? ` · ${formatLocalDateTime(eventDetail.startsAt ?? eventDetail.startTime ?? "")}`
               : ""}
           </p>
         </div>
+
+        <ol
+          aria-label="Checkout steps"
+          className="hidden items-center gap-2 font-mono text-xs xl:flex"
+        >
+          <li className="flex items-center gap-2 font-bold text-content">
+            <span className="grid h-6 w-6 place-items-center rounded-sm bg-content text-surface">
+              1
+            </span>
+            Seats
+          </li>
+          <li className="text-content-muted">——</li>
+          <li className="flex items-center gap-2 text-content-muted">
+            <span className="grid h-6 w-6 place-items-center rounded-sm border border-border">
+              2
+            </span>
+            Pay
+          </li>
+          <li className="text-content-muted">——</li>
+          <li className="flex items-center gap-2 text-content-muted">
+            <span className="grid h-6 w-6 place-items-center rounded-sm border border-border">
+              3
+            </span>
+            Tickets
+          </li>
+        </ol>
+
         <a
           href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
           target="_blank"
           rel="noreferrer"
-          className="focus-ring rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs font-medium text-content hover:bg-surface-muted"
+          className={buttonClasses("secondary", "sm")}
         >
           Get Directions
         </a>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="min-w-0 space-y-4">
+          {/* Legend Strip */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-border bg-surface-elevated px-4 py-3 text-xs">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-available" />
+              Available
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-held" />
+              Held
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-sold" />
+              Sold
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-disabled" />
+              Unavailable
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-content ring-2 ring-content ring-offset-2 ring-offset-surface-elevated" />
+              Your pick
+            </span>
+            <span className="ml-auto font-mono text-xs text-content-muted tabular">
+              <strong className="text-content">{freeSeatsCount}</strong> seats
+              free
+            </span>
+          </div>
+
           <Suspense
-            fallback={<Skeleton className="h-[480px] w-full rounded-2xl" />}
+            fallback={<Skeleton className="h-[480px] w-full rounded-md" />}
           >
             <SeatMapCanvas
               seats={seats}
@@ -268,70 +364,99 @@ export function EventDetailPage() {
             />
           </Suspense>
 
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface-elevated px-4 py-3 text-xs">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-available" />
-              Available
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-held" />
-              Held
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-sold" />
-              Sold
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-disabled" />
-              Disabled
-            </span>
-          </div>
-
           {env.VITE_GOOGLE_MAPS_KEY ? (
             <iframe
               title="Venue location map"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(env.VITE_GOOGLE_MAPS_KEY)}&q=${mapsQuery}`}
-              className="h-56 w-full rounded-2xl border border-border"
+              className="h-56 w-full rounded-md border border-border"
             />
           ) : (
-            <div className="rounded-2xl border border-border bg-surface-elevated p-4 text-xs text-content-muted">
+            <div className="rounded-md border border-border bg-surface-elevated p-4 font-mono text-xs text-content-muted">
               Map preview unavailable without <code>VITE_GOOGLE_MAPS_KEY</code>.
-              Use the &ldquo;Get Directions&rdquo; link above.
+              Use the &ldquo;Get Directions&rdquo; button above.
             </div>
           )}
         </div>
 
-        <aside className="space-y-4 rounded-2xl border border-border bg-surface-elevated p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-content">
-              Selected Seats ({state.myHeldSeatIds.length})
-            </h2>
-            {state.expiresAt && !countdown.expired && (
-              <Badge variant="warning">Hold {countdown.label}</Badge>
-            )}
-          </div>
+        {/* Sticky Notched Cart Stub */}
+        <aside
+          aria-label="Selected seats"
+          className="lg:sticky lg:top-20 lg:self-start"
+        >
+          <div className="ticket-lift">
+            <div
+              className="ticket-notch-y overflow-hidden rounded-md border border-border bg-surface-elevated"
+              style={
+                { "--notch-y": "calc(100% - 148px)" } as React.CSSProperties
+              }
+            >
+              <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                <h2 className="font-display text-lg font-extrabold text-content">
+                  Selected Seats ({state.myHeldSeatIds.length})
+                </h2>
+                <span className="font-mono text-xs text-content-muted tabular">
+                  <strong className="text-content">
+                    {state.myHeldSeatIds.length}
+                  </strong>{" "}
+                  / 6
+                </span>
+              </div>
 
-          {state.myHeldSeatIds.length === 0 ? (
-            <p className="text-sm text-content-muted">
-              Click any green seat on the map to place a 10-minute hold.
-            </p>
-          ) : (
-            <>
-              <ul className="space-y-2 text-sm">
-                {state.myHeldSeatIds.map((seatId) => (
-                  <li
-                    key={seatId}
-                    className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2"
+              {state.expiresAt && !countdown.expired && (
+                <div className="border-b border-ink-line bg-ink px-5 py-3 text-paper">
+                  <div className="flex items-center justify-between font-mono text-xs">
+                    <span>Held for you</span>
+                    <strong className="tabular text-brand-400">
+                      {countdown.label}
+                    </strong>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-ink-line">
+                    <div
+                      className="h-full bg-accent-fill transition-[width] duration-1000 ease-linear"
+                      style={{ width: `${holdProgressPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {state.myHeldSeatIds.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mb-3 flex w-max items-center gap-2"
                   >
-                    <span className="font-mono text-xs">{seatId}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-content-muted">
-                        {formatMoney(unitPriceMinor)}
-                      </span>
+                    <span className="h-3 w-3 rounded-full bg-seat-available" />
+                    <span className="h-3 w-3 rounded-full bg-seat-available" />
+                    <span className="h-3 w-3 rounded-full bg-content ring-2 ring-content ring-offset-2 ring-offset-surface-elevated" />
+                  </div>
+                  <p className="text-sm font-bold text-content">
+                    Tap a green seat
+                  </p>
+                  <p className="mt-1 text-xs text-content-muted">
+                    Click any available seat on the map to place a 10-minute
+                    atomic hold.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border px-5">
+                  {state.myHeldSeatIds.map((seatId) => (
+                    <li
+                      key={seatId}
+                      className="flex items-center justify-between gap-3 py-3 text-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-xs font-bold text-content">
+                          {seatId}
+                        </p>
+                        <p className="font-mono text-xs text-content-muted tabular">
+                          {formatMoney(unitPriceMinor)}
+                        </p>
+                      </div>
                       <button
                         type="button"
+                        aria-label={`Remove ${seatId}`}
                         onClick={() =>
                           void handleSeatClick({
                             id: seatId,
@@ -343,28 +468,70 @@ export function EventDetailPage() {
                             number: "",
                           })
                         }
-                        className="text-xs text-red-500 hover:underline"
+                        className="focus-ring inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-xs text-red-600 hover:bg-red-500/10 dark:text-red-400"
                       >
-                        Remove
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Remove</span>
                       </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-              <div className="flex items-center justify-between border-t border-border pt-3 text-sm font-semibold">
-                <span>Total</span>
-                <span>
-                  {formatMoney(state.myHeldSeatIds.length * unitPriceMinor)}
-                </span>
+              <div className="perforation-x mx-5 my-2" />
+
+              <div className="px-5 pb-5 pt-3">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-sm font-semibold text-content">
+                    Total
+                  </span>
+                  <span className="display-xl tabular text-3xl text-content">
+                    {formatMoney(totalMinor)}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-content-muted">
+                  Final price shown upfront. No hidden fees at checkout.
+                </p>
+
+                <Button
+                  size="lg"
+                  className="mt-4 w-full"
+                  disabled={state.myHeldSeatIds.length === 0}
+                  onClick={handleContinueCheckout}
+                >
+                  {state.myHeldSeatIds.length === 0
+                    ? "Pick a seat to continue"
+                    : "Continue to Checkout"}
+                </Button>
+
+                <p className="mt-3 flex items-center gap-2 text-xs text-content-muted">
+                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Seats stay locked for 10 minutes while you pay.</span>
+                </p>
               </div>
-
-              <Button className="w-full" onClick={handleContinueCheckout}>
-                Continue to Checkout
-              </Button>
-            </>
-          )}
+            </div>
+          </div>
         </aside>
+      </div>
+
+      {/* Mobile sticky checkout bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border-strong bg-surface-elevated p-3 lg:hidden">
+        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-xs text-content-muted tabular">
+              {state.myHeldSeatIds.length} seats held
+            </p>
+            <p className="font-display text-lg font-extrabold text-content tabular">
+              {formatMoney(totalMinor)}
+            </p>
+          </div>
+          <Button
+            disabled={state.myHeldSeatIds.length === 0}
+            onClick={handleContinueCheckout}
+          >
+            Continue to Checkout
+          </Button>
+        </div>
       </div>
     </div>
   );
