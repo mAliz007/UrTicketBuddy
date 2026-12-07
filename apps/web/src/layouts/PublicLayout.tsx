@@ -1,81 +1,90 @@
 import React, { useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { Menu, Moon, Sun, Ticket, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useUiStore } from "@/stores/uiStore";
-import { Button } from "@/components/ui";
+import { Button, Logo, buttonClasses } from "@/components/ui";
+
+const PRIMARY_NAV = [
+  { to: "/events", label: "Events" },
+  { to: "/search", label: "Search" },
+  { to: "/resale", label: "Resale" },
+  { to: "/about", label: "About" },
+  { to: "/faq", label: "FAQ" },
+  { to: "/partners", label: "Partners" },
+  { to: "/organizer", label: "Organizer" },
+] as const;
 
 export function PublicLayout() {
   const { theme, toggleTheme } = useUiStore();
   const { user, isAuthenticated, logout } = useAuth();
+  const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isActive = (to: string) =>
+    pathname === to || (to !== "/" && pathname.startsWith(`${to}/`));
+
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-content">
-      <header className="border-b border-border bg-surface-elevated">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-surface text-content">
+      {/* Top Box Office live telemetry strip */}
+      <div className="bg-ink text-paper">
+        <div className="mx-auto flex h-8 max-w-[1320px] items-center gap-3 px-4 sm:px-6">
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 shrink-0 animate-blink rounded-full bg-accent-fill"
+          />
+          <p className="truncate font-mono text-[11px] tracking-wide text-paper">
+            LIVE BOX OFFICE · 10-min seat hold · 30s dynamic QR · 110% resale
+            cap
+          </p>
+          <span className="ml-auto hidden font-mono text-[11px] text-paper-dim md:inline">
+            No bots · No surprise fees
+          </span>
+        </div>
+      </div>
+
+      {/* Main paper header */}
+      <header className="sticky top-0 z-40 border-b border-border-strong bg-surface/95 backdrop-blur-[2px]">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-4 sm:px-6">
           <Link
             to="/"
-            className="focus-ring flex items-center gap-2 rounded-lg text-lg font-bold text-content"
+            aria-label="UrTicketBuddy home"
+            className="focus-ring rounded-sm text-content"
           >
-            <Ticket className="h-5 w-5 text-brand-500" aria-hidden="true" />
-            <span>UrTicketBuddy</span>
+            <Logo />
           </Link>
 
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-4 text-sm md:flex"
+            className="hidden items-center gap-5 text-sm font-medium md:flex"
           >
-            <Link
-              to="/events"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              Events
-            </Link>
-            <Link
-              to="/search"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              Search
-            </Link>
-            <Link
-              to="/about"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              About
-            </Link>
-            <Link
-              to="/faq"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              FAQ
-            </Link>
-            <Link
-              to="/partners"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              Partners
-            </Link>
-            <Link
-              to="/wallet"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              Wallet
-            </Link>
-            <Link
-              to="/organizer"
-              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
-            >
-              Organizer
-            </Link>
+            {PRIMARY_NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={isActive(item.to) ? "page" : undefined}
+                className="focus-ring link-draw rounded-sm py-1 text-content"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
+            <Link
+              to="/wallet"
+              className={buttonClasses("ghost", "sm", "hidden sm:inline-flex")}
+            >
+              <Ticket className="h-4 w-4" aria-hidden="true" />
+              <span>Wallet</span>
+            </Link>
+
             <Button
               variant="ghost"
               size="sm"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              className="w-8 px-0"
             >
               {theme === "dark" ? (
                 <Sun className="h-4 w-4" aria-hidden="true" />
@@ -83,6 +92,7 @@ export function PublicLayout() {
                 <Moon className="h-4 w-4" aria-hidden="true" />
               )}
             </Button>
+
             {isAuthenticated && user ? (
               <Button
                 variant="secondary"
@@ -92,24 +102,22 @@ export function PublicLayout() {
                 Sign out ({user.role})
               </Button>
             ) : (
-              <Link
-                to="/login"
-                className="focus-ring rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
-              >
+              <Link to="/login" className={buttonClasses("secondary", "sm")}>
                 Sign in
               </Link>
             )}
+
             <button
               type="button"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="focus-ring rounded-lg p-2 text-content-muted hover:bg-surface-muted md:hidden"
+              className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded border border-border text-content hover:bg-content/[0.08] md:hidden"
             >
               {mobileMenuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <Menu className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -118,78 +126,133 @@ export function PublicLayout() {
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile"
-            className="flex flex-col gap-2 border-t border-border bg-surface-elevated px-4 py-3 text-sm md:hidden"
+            className="flex flex-col divide-y divide-border border-t border-border-strong bg-surface-elevated px-4 py-2 text-sm md:hidden"
           >
-            <Link
-              to="/events"
-              onClick={() => setMobileMenuOpen(false)}
-              className="focus-ring rounded px-2 py-1.5"
-            >
-              Events
-            </Link>
-            <Link
-              to="/search"
-              onClick={() => setMobileMenuOpen(false)}
-              className="focus-ring rounded px-2 py-1.5"
-            >
-              Search
-            </Link>
-            <Link
-              to="/about"
-              onClick={() => setMobileMenuOpen(false)}
-              className="focus-ring rounded px-2 py-1.5"
-            >
-              About
-            </Link>
-            <Link
-              to="/faq"
-              onClick={() => setMobileMenuOpen(false)}
-              className="focus-ring rounded px-2 py-1.5"
-            >
-              FAQ
-            </Link>
-            <Link
-              to="/partners"
-              onClick={() => setMobileMenuOpen(false)}
-              className="focus-ring rounded px-2 py-1.5"
-            >
-              Partners
-            </Link>
-            <Link
-              to="/wallet"
-              onClick={() => setMobileMenuOpen(false)}
-              className="focus-ring rounded px-2 py-1.5"
-            >
-              Wallet
-            </Link>
-            <Link
-              to="/organizer"
-              onClick={() => setMobileMenuOpen(false)}
-              className="focus-ring rounded px-2 py-1.5"
-            >
-              Organizer
-            </Link>
+            {[...PRIMARY_NAV, { to: "/wallet", label: "Wallet" }].map(
+              (item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="focus-ring py-2.5 font-medium text-content hover:text-accent"
+                >
+                  {item.label}
+                </Link>
+              ),
+            )}
           </nav>
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-10 sm:px-6">
         <Outlet />
       </main>
 
-      <footer className="border-t border-border bg-surface-elevated py-6 text-xs text-content-muted">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8">
-          <p>UrTicketBuddy &copy; {new Date().getFullYear()}</p>
-          <div className="flex items-center gap-4">
-            <Link to="/about" className="hover:text-content">
-              About
-            </Link>
-            <Link to="/faq" className="hover:text-content">
-              FAQ
-            </Link>
-            <Link to="/partners" className="hover:text-content">
-              Venue Partners
-            </Link>
+      {/* Monumental Box Office ink footer */}
+      <footer className="mt-16 overflow-hidden bg-ink text-paper">
+        <div className="mx-auto max-w-[1320px] px-4 pt-14 sm:px-6">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="space-y-4 lg:col-span-2">
+              <Logo className="text-paper" />
+              <p className="max-w-sm text-sm leading-relaxed text-paper-dim">
+                Fair tickets, real seats. Atomic 10-minute seat holds, rotating
+                30-second QR entry passes, and 110% price-capped fan resale.
+              </p>
+            </div>
+
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-label text-paper-dim">
+                Fans
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link to="/events" className="link-draw">
+                    Browse Events
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/search" className="link-draw">
+                    Search
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/resale" className="link-draw">
+                    Resale Marketplace
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/wallet" className="link-draw">
+                    Ticket Wallet
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-label text-paper-dim">
+                Organizers
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link to="/partners" className="link-draw">
+                    Venue Partners
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/organizer" className="link-draw">
+                    Organizer Studio
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/organizer/venues/new" className="link-draw">
+                    Venue Builder
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/gate" className="link-draw">
+                    Gate Scanner
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-label text-paper-dim">
+                Company
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link to="/about" className="link-draw">
+                    About
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/faq" className="link-draw">
+                    FAQ
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/account" className="link-draw">
+                    Account &amp; Orders
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <p
+          aria-hidden="true"
+          className="display-xl mt-12 select-none whitespace-nowrap text-center leading-[0.78] text-paper"
+          style={{ fontSize: "clamp(52px, 13.5vw, 188px)" }}
+        >
+          UrTicket<span className="text-accent-fill">Buddy</span>
+        </p>
+
+        <div className="border-t border-ink-line">
+          <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-2 px-4 py-4 font-mono text-xs text-paper-dim sm:px-6">
+            <span>UrTicketBuddy &copy; {new Date().getFullYear()}</span>
+            <span>All prices shown upfront · 110% resale cap enforced</span>
           </div>
         </div>
       </footer>
