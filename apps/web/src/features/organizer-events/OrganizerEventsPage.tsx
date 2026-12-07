@@ -1,0 +1,415 @@
+import React, { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { ErrorCode, TicketTierInputSchema } from "@urticketbuddy/contracts";
+import { ApiError, api } from "@/lib/api";
+import { API_ENDPOINTS } from "@/lib/endpoints";
+import { formatLocalDateTime, formatMoney } from "@/lib/format";
+import { queryKeys } from "@/lib/query";
+import { Badge, Button, Input, Modal, Select, Skeleton } from "@/components/ui";
+
+export interface OrganizerEventRecord {
+  id: string;
+  name: string;
+  title?: string;
+  status: "DRAFT" | "PUBLISHED" | "CANCELLED";
+  startTime: string;
+  venueId: string;
+  venueName?: string;
+  availableSeats?: number;
+  totalSeats?: number;
+}
+
+interface EventsListResponse {
+  items: OrganizerEventRecord[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+const STATUS_FILTERS = [
+  { value: "", label: "All statuses" },
+  { value: "DRAFT", label: "Draft" },
+  { value: "PUBLISHED", label: "Published" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
+
+export function OrganizerEventsPage() {
+  const qc = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [formOpen, setFormOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [venueId, setVenueId] = useState(
+    "00000000-0000-4000-8000-000000000099",
+  );
+  const [startTime, setStartTime] = useState("");
+  const [tierName, setTierName] = useState("General Admission");
+  const [tierPrice, setTierPrice] = useState("5000");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [publishTarget, setPublishTarget] =
+    useState<OrganizerEventRecord | null>(null);
+  const [actionBanner, setActionBanner] = useState<{
+    tone: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  const pageSize = 10;
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: queryKeys.events.list({
+      scope: "organizer",
+      status: statusFilter,
+      page,
+    }),
+    queryFn: () => {
+      const qs = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+      });
+      if (statusFilter) qs.set("status", statusFilter);
+      return api.get<EventsListResponse>(
+        `${API_ENDPOINTS.events.list}?${qs.toString()}`,
+      );
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      if (!name.trim()) {
+        throw new Error("Event title is required");
+      }
+      if (!startTime) {
+        throw new Error("Event start date and time are required");
+      }
+      const tierCheck = TicketTierInputSchema.safeParse({
+        name: tierName.trim(),
+        priceMinor: Number(tierPrice),
+        currency: "PKR",
+      });
+      if (!tierCheck.success) {
+        throw new Error(
+          tierCheck.error.issues[0]?.message ?? "Invalid ticket tier",
+        );
+      }
+      return api.post<OrganizerEventRecord>(API_ENDPOINTS.events.list, {
+        name: name.trim(),
+        venueId,
+        startTime: new Date(startTime).toISOString(),
+        ticketTiers: [tierCheck.data],
+      });
+    },
+    onSuccess: () => {
+      setFormError(null);
+      setFormOpen(false);
+      setName("");
+      setStartTime("");
+      setActionBanner({ tone: "ok", text: "Draft event created." });
+      void qc.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+    onError: (err) => {
+      setFormError(
+        err instanceof Error ? err.message : "Failed to create event",
+      );
+    },
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: (eventId: string) =>
+      api.post(API_ENDPOINTS.events.publish(eventId)),
+    onSuccess: () => {
+      setPublishTarget(null);
+      setActionBanner({
+        tone: "ok",
+        text: "Event published. Layout structure is now locked.",
+      });
+      void qc.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+    onError: (err) => {
+      setPublishTarget(null);
+      if (
+        err instanceof ApiError &&
+        (err.status === 409 || err.code === ErrorCode.STRUCTURE_LOCKED)
+      ) {
+        setActionBanner({
+          tone: "error",
+          text: "Layout structure is locked (409 STRUCTURE_LOCKED). Price edits remain allowed until first sale.",
+        });
+      } else {
+        setActionBanner({
+          tone: "error",
+          text: err instanceof Error ? err.message : "Publish failed",
+        });
+      }
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (eventId: string) =>
+      api.patch(API_ENDPOINTS.events.update(eventId), { status: "CANCELLED" }),
+    onSuccess: () => {
+      setActionBanner({ tone: "ok", text: "Event cancelled." });
+      void qc.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+    onError: (err) => {
+      setActionBanner({
+        tone: "error",
+        text: err instanceof Error ? err.message : "Cancel failed",
+      });
+    },
+  });
+
+  const isForbidden = error instanceof ApiError && error.status === 403;
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-content">My Events</h1>
+          <p className="text-sm text-content-muted">
+            Create, edit, publish, and monitor live availability for your
+            tenant&apos;s events.
+          </p>
+        </div>
+        <Button onClick={() => setFormOpen((prev) => !prev)}>
+          {formOpen ? "Close Form" : "+ Create Event"}
+        </Button>
+      </header>
+
+      {actionBanner && (
+        <div
+          role={actionBanner.tone === "error" ? "alert" : "status"}
+          className={`rounded-xl border px-4 py-3 text-sm ${
+            actionBanner.tone === "error"
+              ? "border-red-500/40 bg-red-500/10 text-red-500"
+              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-500"
+          }`}
+        >
+          {actionBanner.text}
+        </div>
+      )}
+
+      {formOpen && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            createMutation.mutate();
+          }}
+          className="space-y-4 rounded-2xl border border-border bg-surface-elevated p-5"
+        >
+          <h2 className="text-base font-semibold text-content">
+            New Draft Event
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Event title"
+              placeholder="Summer Rock Festival"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Input
+              label="Venue ID"
+              value={venueId}
+              onChange={(e) => setVenueId(e.target.value)}
+            />
+            <Input
+              label="Start date & time"
+              type="datetime-local"
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                label="Default Tier"
+                value={tierName}
+                onChange={(e) => setTierName(e.target.value)}
+              />
+              <Input
+                label="Price (minor units)"
+                type="number"
+                min={0}
+                value={tierPrice}
+                onChange={(e) => setTierPrice(e.target.value)}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-content-muted">
+            Display preview: {formatMoney(Number(tierPrice) || 0)}
+          </p>
+          {formError && (
+            <p role="alert" className="text-xs text-red-500">
+              {formError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setFormOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" loading={createMutation.isPending}>
+              Save Draft Event
+            </Button>
+          </div>
+        </form>
+      )}
+
+      <div className="max-w-xs">
+        <Select
+          label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => {
+            setPage(1);
+            setStatusFilter(e.target.value);
+          }}
+          options={STATUS_FILTERS}
+        />
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+        </div>
+      ) : isForbidden ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-500/40 bg-surface-elevated p-6 text-sm text-amber-500"
+        >
+          You can only view and manage events owned by your organizer tenant
+          (403 Forbidden).
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-500/40 bg-surface-elevated p-6 text-sm text-red-500"
+        >
+          Could not load organizer events.
+        </div>
+      ) : !data || data.items.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-surface-elevated p-8 text-center text-sm text-content-muted">
+          No events found for this filter.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {data.items.map((ev) => (
+            <article
+              key={ev.id}
+              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface-elevated p-4"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-semibold text-content">
+                    {ev.name || ev.title}
+                  </h2>
+                  <Badge
+                    variant={
+                      ev.status === "PUBLISHED"
+                        ? "success"
+                        : ev.status === "CANCELLED"
+                          ? "danger"
+                          : "neutral"
+                    }
+                  >
+                    {ev.status}
+                  </Badge>
+                </div>
+                <p className="text-xs text-content-muted">
+                  {ev.startTime ? formatLocalDateTime(ev.startTime) : "TBD"}
+                  {ev.totalSeats !== undefined
+                    ? ` · ${ev.availableSeats ?? 0}/${ev.totalSeats} seats available`
+                    : ""}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/organizer/analytics/${ev.id}`}
+                  className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-content hover:bg-surface-muted"
+                >
+                  Analytics
+                </Link>
+                {ev.status === "DRAFT" && (
+                  <Button size="sm" onClick={() => setPublishTarget(ev)}>
+                    Publish
+                  </Button>
+                )}
+                {ev.status !== "CANCELLED" && (
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => cancelMutation.mutate(ev.id)}
+                  >
+                    Cancel Event
+                  </Button>
+                )}
+              </div>
+            </article>
+          ))}
+
+          <nav
+            aria-label="Organizer events pagination"
+            className="flex items-center justify-between pt-2"
+          >
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span className="text-xs text-content-muted">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </nav>
+        </div>
+      )}
+
+      <Modal
+        open={Boolean(publishTarget)}
+        onClose={() => setPublishTarget(null)}
+        title="Publish event & lock venue layout?"
+      >
+        <p className="text-sm text-content-muted">
+          Publishing{" "}
+          <strong className="text-content">
+            {publishTarget?.name || publishTarget?.title}
+          </strong>{" "}
+          will permanently lock its venue layout structure (409{" "}
+          <code>STRUCTURE_LOCKED</code>). Price edits stay allowed until the
+          first ticket sale.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setPublishTarget(null)}
+          >
+            Back
+          </Button>
+          <Button
+            size="sm"
+            loading={publishMutation.isPending}
+            onClick={() =>
+              publishTarget && publishMutation.mutate(publishTarget.id)
+            }
+          >
+            Confirm Publish
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+export default OrganizerEventsPage;
