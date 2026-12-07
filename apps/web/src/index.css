@@ -2,32 +2,268 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * "Box Office" design system tokens.
+ * Light = Paper stock under house lights. Dark = House lights down.
+ * Values are space-separated RGB triplets so Tailwind alpha modifiers work.
+ */
 @layer base {
   :root {
-    --color-surface: 248 250 252;
-    --color-surface-elevated: 255 255 255;
-    --color-surface-muted: 241 245 249;
-    --color-content: 15 23 42;
-    --color-content-muted: 100 116 139;
-    --color-border: 226 232 240;
+    --color-surface: 243 239 230; /* #F3EFE6 paper */
+    --color-surface-elevated: 251 249 244; /* #FBF9F4 card stock */
+    --color-surface-muted: 232 226 213; /* #E8E2D5 */
+    --color-content: 23 21 15; /* #17150F ink */
+    --color-content-muted: 106 100 88; /* #6A6458 */
+    --color-border: 216 208 191; /* #D8D0BF */
+    --color-border-strong: 23 21 15; /* #17150F */
+    --color-accent: 194 56 10; /* #C2380A AA on paper */
+    color-scheme: light;
   }
 
   .dark {
-    --color-surface: 15 23 42;
-    --color-surface-elevated: 30 41 59;
-    --color-surface-muted: 51 65 85;
-    --color-content: 248 250 252;
-    --color-content-muted: 148 163 184;
-    --color-border: 51 65 85;
+    --color-surface: 16 15 13; /* #100F0D */
+    --color-surface-elevated: 27 25 22; /* #1B1916 */
+    --color-surface-muted: 39 37 32; /* #272520 */
+    --color-content: 241 236 225; /* #F1ECE1 */
+    --color-content-muted: 160 152 136; /* #A09888 */
+    --color-border: 50 47 40; /* #322F28 */
+    --color-border-strong: 241 236 225; /* #F1ECE1 */
+    --color-accent: 255 106 51; /* #FF6A33 */
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply bg-surface text-content antialiased transition-colors duration-150;
+    @apply bg-surface font-sans text-content antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: #ff4f14;
+    color: #17150f;
+  }
+
+  :focus-visible {
+    outline-color: rgb(var(--color-accent));
+  }
+}
+
+@layer components {
+  /* Micro label: mono, uppercase, tracked. Used for printed ticket metadata. */
+  .label-mono {
+    @apply font-mono text-[11px] font-medium uppercase tracking-label text-content-muted;
+  }
+
+  /* Poster display headline. */
+  .display-xl {
+    @apply font-display font-black leading-[0.9] tracking-tightest;
+    font-stretch: 125%;
+  }
+
+  /* Editorial section heading. */
+  .heading-xl {
+    @apply font-display font-extrabold leading-[0.98] tracking-[-0.035em];
+    font-stretch: 118%;
+  }
+
+  /* Section eyebrow with leading ink/accent rule. */
+  .eyebrow {
+    @apply flex items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-accent;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply h-px w-7 shrink-0 bg-current;
+  }
+
+  /*
+   * Ticket stub silhouette: two semicircle notches punched into the
+   * left/right edges at --notch-y. Pair with .perforation-x on the tear line.
+   */
+  .ticket-notch-y {
+    --notch: 11px;
+    --notch-y: 50%;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 var(--notch-y), #0000 98%, #000)
+        left / 51% 100% no-repeat,
+      radial-gradient(
+          circle var(--notch) at 100% var(--notch-y),
+          #0000 98%,
+          #000
+        )
+        right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 var(--notch-y), #0000 98%, #000)
+        left / 51% 100% no-repeat,
+      radial-gradient(
+          circle var(--notch) at 100% var(--notch-y),
+          #0000 98%,
+          #000
+        )
+        right / 51% 100% no-repeat;
+  }
+
+  /* Notches punched into top/bottom edges at --notch-x (horizontal stubs). */
+  .ticket-notch-x {
+    --notch: 11px;
+    --notch-x: 72%;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at var(--notch-x) 0, #0000 98%, #000)
+        top / 100% 51% no-repeat,
+      radial-gradient(
+          circle var(--notch) at var(--notch-x) 100%,
+          #0000 98%,
+          #000
+        )
+        bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at var(--notch-x) 0, #0000 98%, #000)
+        top / 100% 51% no-repeat,
+      radial-gradient(
+          circle var(--notch) at var(--notch-x) 100%,
+          #0000 98%,
+          #000
+        )
+        bottom / 100% 51% no-repeat;
+  }
+
+  /* Drop-shadow wrapper so shadows trace punched notches cleanly. */
+  .ticket-lift {
+    filter: drop-shadow(0 1px 0 rgb(23 21 15 / 0.08))
+      drop-shadow(0 14px 22px rgb(23 21 15 / 0.1));
+  }
+  .dark .ticket-lift {
+    filter: drop-shadow(0 18px 26px rgb(0 0 0 / 0.45));
+  }
+
+  /* Dotted tear perforations. */
+  .perforation-x {
+    background-image: radial-gradient(
+      circle,
+      rgb(var(--color-border)) 1.1px,
+      transparent 1.4px
+    );
+    background-size: 7px 2px;
+    background-repeat: repeat-x;
+    background-position: center;
+    height: 2px;
+  }
+  .perforation-x-ink {
+    background-image: radial-gradient(circle, #3a362e 1.1px, transparent 1.4px);
+    background-size: 7px 2px;
+    background-repeat: repeat-x;
+    background-position: center;
+    height: 2px;
+  }
+  .perforation-y {
+    background-image: radial-gradient(
+      circle,
+      rgb(var(--color-border)) 1.1px,
+      transparent 1.4px
+    );
+    background-size: 2px 7px;
+    background-repeat: repeat-y;
+    background-position: center;
+    width: 2px;
+  }
+
+  /* Printed dot grids for canvases and diagram panels. */
+  .dot-grid {
+    background-image: radial-gradient(
+      rgb(var(--color-content) / 0.13) 1px,
+      transparent 1px
+    );
+    background-size: 18px 18px;
+  }
+  .dot-grid-ink {
+    background-image: radial-gradient(
+      rgb(243 239 230 / 0.09) 1px,
+      transparent 1px
+    );
+    background-size: 18px 18px;
+  }
+
+  /* Underline link that draws in from left on hover or active page. */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 220ms ease;
+  }
+  .link-draw:hover,
+  .link-draw[aria-current="page"] {
+    background-size: 100% 1px;
+  }
+
+  /* Subtle anti-screenshot sheen sweep for admission passes. */
+  .qr-sweep {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .qr-sweep::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 30%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.25),
+      transparent
+    );
+    animation: sweep 3.2s ease-in-out infinite;
   }
 }
 
 @layer utilities {
   .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle paper grain overlay — fixed, non-interactive, invisible to AT. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.dark body::before {
+  mix-blend-mode: screen;
+  opacity: 0.03;
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
