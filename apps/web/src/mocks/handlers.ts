@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { UserRole, type AuthUser } from "@urticketbuddy/contracts";
+import { MOCK_FEATURED_EVENTS } from "@/features/marketing/useFeaturedEvents";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { env } from "@/lib/env";
 
@@ -46,6 +47,25 @@ export const handlers = [
     return HttpResponse.json({
       user: mockUser,
       accessToken: "mock-refreshed-token",
+    });
+  }),
+
+  http.get(apiUrl(API_ENDPOINTS.events.list), ({ request }) => {
+    const url = new URL(request.url);
+    const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    const page = Number(url.searchParams.get("page") ?? "1") || 1;
+    const pageSize = Number(url.searchParams.get("pageSize") ?? "12") || 12;
+
+    const filtered = MOCK_FEATURED_EVENTS.filter((ev) =>
+      q ? ev.title.toLowerCase().includes(q) : true,
+    );
+    const start = (page - 1) * pageSize;
+
+    return HttpResponse.json({
+      items: filtered.slice(start, start + pageSize),
+      page,
+      pageSize,
+      total: filtered.length,
     });
   }),
 
