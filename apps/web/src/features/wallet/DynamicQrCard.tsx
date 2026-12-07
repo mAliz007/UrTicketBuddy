@@ -7,13 +7,16 @@ import {
 } from "@urticketbuddy/contracts";
 import { api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
+import { cn } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
-import { Skeleton } from "@/components/ui";
+import { Button, Skeleton } from "@/components/ui";
 import { computeQrWindow } from "./qrWindow";
 
 export interface DynamicQrCardProps {
   ticketId: string;
 }
+
+const TOTAL_TICKS = 30;
 
 export function DynamicQrCard({ ticketId }: DynamicQrCardProps) {
   const [windowState, setWindowState] = useState(() => computeQrWindow());
@@ -40,65 +43,67 @@ export function DynamicQrCard({ ticketId }: DynamicQrCardProps) {
     gcTime: 0,
   });
 
-  const radius = 18;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset =
-    circumference - (windowState.progressPercent / 100) * circumference;
+  const urgent = windowState.secondsRemaining <= 5;
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface p-4">
+    <div className="flex flex-col items-center gap-3.5 rounded-md border border-border bg-surface p-4">
       {isLoading ? (
-        <Skeleton className="h-44 w-44 rounded-lg" />
+        <Skeleton className="h-48 w-48 rounded-sm" label="Loading QR pass" />
       ) : isError || !data ? (
-        <div role="alert" className="text-center text-xs text-red-500">
+        <div
+          role="alert"
+          className="space-y-2 py-6 text-center text-xs font-medium text-red-600 dark:text-red-400"
+        >
           <p>Could not refresh dynamic QR code.</p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="mt-1 underline"
-          >
+          <Button size="sm" variant="secondary" onClick={() => void refetch()}>
             Retry
-          </button>
+          </Button>
         </div>
       ) : (
-        <div className="rounded-xl bg-white p-3">
+        <div className="rounded border border-border bg-white p-3.5 shadow-sm">
           <QRCodeSVG
             value={data.token}
-            size={172}
+            size={180}
             level="M"
+            fgColor="#17150F"
+            bgColor="#FFFFFF"
             aria-label={`Dynamic entry QR for ticket ${ticketId}`}
           />
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-xs text-content-muted">
-        <svg width="44" height="44" className="-rotate-90" aria-hidden="true">
-          <circle
-            cx="22"
-            cy="22"
-            r={radius}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            className="opacity-20"
-          />
-          <circle
-            cx="22"
-            cy="22"
-            r={radius}
-            fill="none"
-            stroke="#6366f1"
-            strokeWidth="3"
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-          />
-        </svg>
-        <span>
-          Rotates in{" "}
-          <strong className="text-content">
+      {/* 30-segment horizontal Box Office tick bar (no indigo ring) */}
+      <div className="w-full max-w-[212px] space-y-2">
+        <div className="flex gap-[2px]" aria-hidden="true">
+          {Array.from({ length: TOTAL_TICKS }).map((_, idx) => {
+            const filled = idx < windowState.secondsRemaining;
+            return (
+              <span
+                key={idx}
+                className={cn(
+                  "h-2 flex-1 rounded-[1px] transition-colors",
+                  filled ? (urgent ? "bg-red-500" : "bg-content") : "bg-border",
+                )}
+              />
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between font-mono text-xs">
+          <span className="text-content-muted">New code in</span>
+          <strong
+            className={cn(
+              "tabular",
+              urgent ? "text-red-600 dark:text-red-400" : "text-content",
+            )}
+          >
             {windowState.secondsRemaining}s
           </strong>
-        </span>
+        </div>
+
+        <p className="text-center text-[11px] text-content-muted">
+          Turn screen brightness up · Screenshots won&apos;t scan
+        </p>
       </div>
     </div>
   );
