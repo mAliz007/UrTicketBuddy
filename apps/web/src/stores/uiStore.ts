@@ -21,7 +21,7 @@ function applyThemeToDocument(theme: ThemeMode): void {
  * Server state belongs in TanStack Query; auth tokens stay in memory inside auth.ts.
  */
 export const useUiStore = create<UiStoreState>((set) => ({
-  theme: "dark",
+  theme: "light",
   sidebarOpen: false,
   setTheme: (theme) => {
     applyThemeToDocument(theme);

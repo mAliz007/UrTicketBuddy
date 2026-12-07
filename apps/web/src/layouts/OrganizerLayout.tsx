@@ -1,47 +1,89 @@
 import React from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { useUiStore } from "@/stores/uiStore";
+import { Badge, Button, Logo } from "@/components/ui";
+import { cn } from "@/lib/format";
+
+const ORGANIZER_NAV = [
+  { to: "/organizer", label: "Dashboard", exact: true },
+  { to: "/organizer/venues/new", label: "Venue Builder", exact: false },
+  { to: "/organizer/events", label: "Events", exact: false },
+  { to: "/organizer/gate-staff", label: "Gate Staff", exact: false },
+] as const;
 
 export function OrganizerLayout() {
+  const { theme, toggleTheme } = useUiStore();
+  const { pathname } = useLocation();
+
+  const isActive = (to: string, exact: boolean) =>
+    exact ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
+
   return (
     <div className="flex min-h-screen flex-col bg-surface text-content md:flex-row">
-      <aside className="w-full border-b border-border bg-surface-elevated p-4 md:w-64 md:border-b-0 md:border-r">
-        <Link
-          to="/"
-          className="focus-ring block rounded text-lg font-bold text-content"
-        >
-          Organizer Studio
-        </Link>
+      <aside className="flex w-full shrink-0 flex-col border-b border-border-strong bg-surface-elevated p-4 md:w-60 md:border-b-0 md:border-r">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            to="/"
+            className="focus-ring flex items-center gap-2 rounded-sm text-content"
+          >
+            <Logo compact />
+            <span className="font-display text-sm font-extrabold tracking-tight">
+              Organizer Studio
+            </span>
+          </Link>
+          <Badge variant="brand">Studio</Badge>
+        </div>
+
         <nav
           aria-label="Organizer"
-          className="mt-6 flex flex-row gap-3 md:flex-col"
+          className="mt-5 flex flex-row gap-1.5 overflow-x-auto md:flex-col"
         >
-          <Link
-            to="/organizer"
-            className="focus-ring rounded px-2 py-1.5 text-sm hover:bg-surface-muted"
-          >
-            Dashboard
-          </Link>
-          <Link
-            to="/organizer/venues/new"
-            className="focus-ring rounded px-2 py-1.5 text-sm hover:bg-surface-muted"
-          >
-            Venue Builder
-          </Link>
-          <Link
-            to="/organizer/events"
-            className="focus-ring rounded px-2 py-1.5 text-sm hover:bg-surface-muted"
-          >
-            Events
-          </Link>
-          <Link
-            to="/organizer/gate-staff"
-            className="focus-ring rounded px-2 py-1.5 text-sm hover:bg-surface-muted"
-          >
-            Gate Staff
-          </Link>
+          {ORGANIZER_NAV.map((item) => {
+            const active = isActive(item.to, item.exact);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "focus-ring whitespace-nowrap rounded-sm px-3 py-2 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-content text-surface"
+                    : "text-content-muted hover:bg-content/[0.06] hover:text-content",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
+
+        <div className="mt-4 flex items-center justify-between border-t border-border pt-4 md:mt-auto">
+          <Link
+            to="/"
+            className="focus-ring inline-flex items-center gap-1 font-mono text-xs uppercase tracking-label text-content-muted hover:text-content"
+          >
+            <span>Public Site</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            className="w-8 px-0"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
+          </Button>
+        </div>
       </aside>
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <Outlet />
       </main>
     </div>

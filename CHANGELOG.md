@@ -4,6 +4,32 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-DELIVERABLE-2-WEB] - 2026-12-07
+
+**Branch:** `feat/UTB-deliverable-2-frontend` | **Jira:** `KAN-13`, `KAN-15`, `KAN-23`, `KAN-27`, `KAN-28`, `KAN-29`, `KAN-31`, `KAN-38`, `KAN-39`, `KAN-40`
+
+### Deliverables
+
+- **Organizer Venue Builder (`UTB-10` / `KAN-13`):** Parametric `react-konva` builder (`apps/web/src/features/organizer-builder`) powered by `@urticketbuddy/venue-engine` (Grid, Arc, Table Cluster, obstructions), undo/redo command stack, JSON round-trip via `parseLayout`/`serializeLayout`, pricing tiers, and 5,000-seat single-pass rendering.
+- **Organizer Events & Onboarding (`UTB-24` / `KAN-27`, `UTB-26` / `KAN-29`):** Organizer event list/create/publish/cancel UI with `409 STRUCTURE_LOCKED` handling (`features/organizer-events`), plus organizer onboarding application states and `GATE_STAFF` provisioning (`features/organizer-account`).
+- **Customer Seat Map, Event Page & Checkout (`UTB-12` / `KAN-15`, `UTB-28` / `KAN-31`):** LOD Konva seat map with `requestAnimationFrame`-batched `seat:state` socket updates, optimistic holds with `409` rollback, lazy Google Maps embed (`features/seat-map`, `features/events/EventDetailPage.tsx`), and retry-safe `Idempotency-Key` checkout flow (`features/checkout`).
+- **Wallet, Dynamic QR & Gate Scanner (`UTB-14-WEB` / `KAN-38`):** Server-aligned 30s rotating QR passes (`qrcode.react`) with countdown ring (`features/wallet`) and `@zxing/browser` mobile gate scanner with manual token fallback, haptics, and metrics (`features/gate`).
+- **Customer Account & Capped Resale (`UTB-25` / `KAN-28`, `UTB-15-WEB` / `KAN-39`):** Profile editor and order history (`features/account`), plus 110% face-value-capped `ListResaleModal` and `ResaleMarketplacePage` with `409` lost-race handling (`features/resale`).
+- **Admin Console, Analytics & E2E/Perf (`UTB-16-WEB` / `KAN-40`, `UTB-20` / `KAN-23`):** Admin moderation console with confirmation modals, commission settings, and paginated audit logs; Recharts 5-minute entry velocity analytics (`features/admin`); Playwright E2E suite (`apps/web/e2e`) and `docs/frontend-perf.md`.
+- **Backend Order History & Organizer Applications (`UTB-23` / `KAN-26`):** Added `GET /api/v1/users/me/orders`, `GET /api/v1/users/me/orders/:orderId` (404 for non-owners), `POST /api/v1/organizer/applications` (one open `PENDING` application per user), `GET /api/v1/organizer/applications/me`, `OrganizerApplication` entity + reversible migration `1795436850000-UTB-23-organizer-applications.ts`, admin approve/reject application sync, contracts in `packages/contracts/src/organizer-applications.ts`, and Jest coverage in `apps/api/test/user-orders-applications.e2e-spec.ts`.
+
+---
+
+## [UTB-11-WEB] - 2026-12-07
+
+**Branch:** `feat/UTB-11-search-web` (sub-branch: `feat/UTB-11-search-web--search-ui`) | **Jira:** `KAN-14` (Web search UI)
+
+### Deliverables
+
+- **Search Bar & Autocomplete (`apps/web/src/features/search/SearchBar.tsx`, `searchApi.ts`):** Added accessible `role="combobox"` search bar with debounced `GET /api/v1/search/suggest` queries and full keyboard navigation (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`).
+- **Search Results Page (`apps/web/src/features/search/SearchPage.tsx`):** Built `/search` wired to `GET /api/v1/search/events` with URL-synced `q`, `city`, `category`, `from`, `to`, optional `lat`/`lng`/`radiusKm` geo filters, sort options, pagination, loading/empty/error states, and transparent `postgres-fallback` handling.
+- **Routes, Mocks, Tests & Docs:** Registered `/search` in `public.routes.tsx` and `PublicLayout.tsx`, added MSW handlers for `/search/suggest` and `/search/events`, added Vitest coverage in `search.spec.tsx`, and documented the module in `apps/web/src/features/search/README.md`.
+
 ## [UTB-37] - 2026-12-07
 
 **Jira Ticket:** `KAN-37` (`[UTB-37] Minimal OpenTelemetry LGTM observability stack (grafana/otel-lgtm)`)

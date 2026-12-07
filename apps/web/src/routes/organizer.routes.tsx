@@ -4,7 +4,21 @@ import { UserRole } from "@urticketbuddy/contracts";
 import { OrganizerLayout } from "@/layouts/OrganizerLayout";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
-const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
+const VenueBuilderPage = lazy(
+  () => import("@/features/organizer-builder/VenueBuilderPage"),
+);
+const OrganizerEventsPage = lazy(
+  () => import("@/features/organizer-events/OrganizerEventsPage"),
+);
+const OrganizerOnboardingPage = lazy(
+  () => import("@/features/organizer-account/OrganizerOnboardingPage"),
+);
+const GateStaffPage = lazy(
+  () => import("@/features/organizer-account/GateStaffPage"),
+);
+const OrganizerAnalyticsPage = lazy(
+  () => import("@/features/admin/OrganizerAnalyticsPage"),
+);
 
 export const organizerRoutes: RouteObject[] = [
   {
@@ -17,43 +31,23 @@ export const organizerRoutes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: (
-          <ShellPlaceholderPage
-            title="Organizer Dashboard"
-            description="Organizer onboarding and analytics arrive in UTB-26 and UTB-16."
-            ticket="UTB-26"
-          />
-        ),
+        element: <OrganizerOnboardingPage />,
       },
       {
         path: "venues/new",
-        element: (
-          <ShellPlaceholderPage
-            title="Venue Builder"
-            description="Konva parametric venue builder arrives in UTB-10."
-            ticket="UTB-10"
-          />
-        ),
+        element: <VenueBuilderPage />,
       },
       {
         path: "events",
-        element: (
-          <ShellPlaceholderPage
-            title="Organizer Events"
-            description="Event management arrives in UTB-24."
-            ticket="UTB-24"
-          />
-        ),
+        element: <OrganizerEventsPage />,
       },
       {
         path: "gate-staff",
-        element: (
-          <ShellPlaceholderPage
-            title="Gate Staff"
-            description="Gate staff management arrives in UTB-26."
-            ticket="UTB-26"
-          />
-        ),
+        element: <GateStaffPage />,
+      },
+      {
+        path: "analytics/:eventId",
+        element: <OrganizerAnalyticsPage />,
       },
     ],
   },

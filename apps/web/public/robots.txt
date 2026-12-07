@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /events
+Allow: /search
+Allow: /resale
+Allow: /about
+Allow: /faq
+Allow: /partners
+Allow: /privacy
+Allow: /terms
+
+Disallow: /admin
+Disallow: /organizer
+Disallow: /checkout
+Disallow: /wallet
+Disallow: /account
+Disallow: /gate
+Disallow: /auth/
+Disallow: /api/
+
+Sitemap: http://129.221.182.252/sitemap.xml

@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ErrorCode, LoginRequestSchema } from "@urticketbuddy/contracts";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, buttonClasses } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { env } from "@/lib/env";
+import { GoogleIcon } from "./GoogleIcon";
 
 interface LocationState {
   from?: { pathname?: string };
@@ -66,70 +67,91 @@ export function LoginPage() {
   };
 
   return (
-    <section className="mx-auto my-8 max-w-md rounded-2xl border border-border bg-surface-elevated p-6 sm:p-8">
-      <h1 className="text-2xl font-bold text-content">Sign in</h1>
-      <p className="mt-1 text-sm text-content-muted">
-        Access your tickets, orders, and organizer tools.
-      </p>
-
-      {formError && (
-        <div
-          role="alert"
-          className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-500"
-        >
-          {formError}
+    <div className="ticket-lift mx-auto my-8 max-w-[420px]">
+      <section className="overflow-hidden rounded-md border border-border-strong bg-surface-elevated">
+        <div className="bg-ink px-6 py-5 text-paper">
+          <p className="font-mono text-[11px] uppercase tracking-label text-brand-400">
+            Box Office Access
+          </p>
+          <h1 className="heading-xl mt-1.5 text-2xl text-paper">Sign in</h1>
+          <p className="mt-1 text-xs text-paper-dim">
+            Access your tickets, orders, and organizer tools.
+          </p>
         </div>
-      )}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-        <Input
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={fieldErrors.email}
-          placeholder="you@example.com"
-        />
+        <div className="p-6">
+          {formError && (
+            <div
+              role="alert"
+              className="mb-5 rounded border border-l-4 border-border border-l-red-500 bg-red-500/10 p-3 text-sm font-medium text-red-600 dark:text-red-400"
+            >
+              {formError}
+            </div>
+          )}
 
-        <Input
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={fieldErrors.password}
-          placeholder="••••••••"
-        />
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <Input
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
+              placeholder="you@example.com"
+            />
 
-        <Button type="submit" loading={submitting} className="w-full">
-          Sign in
-        </Button>
-      </form>
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={fieldErrors.password}
+              placeholder="••••••••"
+            />
 
-      <div className="my-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-border" />
-        <span className="text-xs uppercase text-content-muted">or</span>
-        <div className="h-px flex-1 bg-border" />
-      </div>
+            <Button
+              type="submit"
+              size="lg"
+              loading={submitting}
+              className="w-full"
+            >
+              Sign in
+            </Button>
+          </form>
 
-      <a
-        href={googleAuthUrl}
-        className="focus-ring flex h-10 w-full items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-medium text-content hover:bg-surface-muted"
-      >
-        Continue with Google
-      </a>
+          <div className="my-6 flex items-center gap-3">
+            <div className="h-px flex-1 bg-border" />
+            <span className="font-mono text-[11px] uppercase tracking-label text-content-muted">
+              or
+            </span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
 
-      <p className="mt-6 text-center text-sm text-content-muted">
-        New to UrTicketBuddy?{" "}
-        <Link
-          to="/register"
-          className="font-medium text-brand-500 hover:underline"
-        >
-          Create an account
-        </Link>
-      </p>
-    </section>
+          <a
+            href={googleAuthUrl}
+            className={buttonClasses(
+              "secondary",
+              "lg",
+              "w-full border-border bg-surface hover:border-content hover:bg-surface-muted hover:text-content",
+            )}
+          >
+            <GoogleIcon />
+            <span>Continue with Google</span>
+          </a>
+
+          <p className="mt-6 text-center text-sm text-content-muted">
+            New to UrTicketBuddy?{" "}
+            <Link
+              to="/register"
+              className="link-draw font-semibold text-accent"
+            >
+              Create an account
+            </Link>
+          </p>
+        </div>
+      </section>
+    </div>
   );
 }
 

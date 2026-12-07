@@ -4,7 +4,7 @@ import { UserRole } from "@urticketbuddy/contracts";
 import { GateLayout } from "@/layouts/GateLayout";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
-const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
+const GateScannerPage = lazy(() => import("@/features/gate/GateScannerPage"));
 
 export const gateRoutes: RouteObject[] = [
   {
@@ -19,13 +19,7 @@ export const gateRoutes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: (
-          <ShellPlaceholderPage
-            title="Gate Scanner"
-            description="Mobile QR scanner arrives in UTB-14 web step."
-            ticket="UTB-14"
-          />
-        ),
+        element: <GateScannerPage />,
       },
     ],
   },

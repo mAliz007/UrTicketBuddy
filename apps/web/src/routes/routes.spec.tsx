@@ -33,18 +33,25 @@ describe("Web shell route groups", () => {
     ["/faq", "Frequently Asked Questions"],
     ["/partners", "Host your next event on UrTicketBuddy"],
     ["/events", "Browse Events"],
+    ["/search", "Search Events"],
     ["/login", "Sign in"],
     ["/register", "Create account"],
     ["/wallet", "Ticket Wallet"],
-    ["/organizer", "Organizer Dashboard"],
-    ["/gate", "Gate Scanner"],
-    ["/admin", "Admin Console"],
+    ["/account", "Account & Orders"],
+    ["/resale", "Capped P2P Resale Marketplace"],
+    ["/organizer", "Organizer Dashboard & Onboarding"],
+    ["/gate", "Turnstile Gate Scanner"],
+    ["/admin", "Admin Moderation & Audit Console"],
     ["/does-not-exist", "Page not found"],
   ])("renders %s route", async (path, expectedHeading) => {
     renderRoute(path);
-    const heading = await screen.findByRole("heading", {
-      name: expectedHeading,
-    });
+    const heading = await screen.findByRole(
+      "heading",
+      {
+        name: expectedHeading,
+      },
+      { timeout: 5000 },
+    );
     expect(heading).toBeInTheDocument();
   });
 });

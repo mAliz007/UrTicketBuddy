@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { useRoutes, type RouteObject } from "react-router-dom";
-import { Spinner } from "@/components/ui";
+import { RouteMetaManager, Spinner } from "@/components/ui";
 import { publicRoutes } from "./public.routes";
 import { customerRoutes } from "./customer.routes";
 import { organizerRoutes } from "./organizer.routes";
@@ -31,6 +31,7 @@ export function AppRoutes() {
         </div>
       }
     >
+      <RouteMetaManager />
       {element}
     </Suspense>
   );

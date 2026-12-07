@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Spinner } from "@/components/ui";
+import { Badge, Spinner, buttonClasses } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
 export function OAuthCallbackPage() {
@@ -31,26 +31,42 @@ export function OAuthCallbackPage() {
 
   if (error) {
     return (
-      <section
-        role="alert"
-        className="mx-auto my-16 max-w-md rounded-2xl border border-red-500/40 bg-surface-elevated p-8 text-center"
-      >
-        <h1 className="text-xl font-bold text-content">OAuth sign-in failed</h1>
-        <p className="mt-2 text-sm text-content-muted">{error}</p>
-        <Link
-          to="/login"
-          className="focus-ring mt-6 inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+      <div className="ticket-lift mx-auto my-16 max-w-md">
+        <section
+          role="alert"
+          className="overflow-hidden rounded-md border border-border-strong bg-surface-elevated"
         >
-          Back to sign in
-        </Link>
-      </section>
+          <div className="bg-ink px-6 py-4 text-paper">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs uppercase tracking-label text-red-400">
+                OAuth Error
+              </span>
+              <Badge variant="danger">Failed</Badge>
+            </div>
+            <h1 className="heading-xl mt-2 text-xl text-paper">
+              OAuth sign-in failed
+            </h1>
+          </div>
+          <div className="space-y-5 p-6">
+            <p className="text-sm text-content-muted">{error}</p>
+            <Link
+              to="/login"
+              className={buttonClasses("primary", "md", "w-full")}
+            >
+              Back to sign in
+            </Link>
+          </div>
+        </section>
+      </div>
     );
   }
 
   return (
     <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3">
       <Spinner size="lg" label="Completing Google sign-in" />
-      <p className="text-sm text-content-muted">Completing Google sign-in...</p>
+      <p className="font-mono text-xs uppercase tracking-label text-content-muted">
+        Completing Google sign-in...
+      </p>
     </div>
   );
 }

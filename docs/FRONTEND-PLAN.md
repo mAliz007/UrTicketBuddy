@@ -375,22 +375,22 @@ Several backend tickets are still **To Do** and affect the frontend. Do **not** 
 
 ## 6. Progress checklist
 
-- [ ] Step 0 Audit
-- [ ] Step 1 UTB-4 Web shell (KAN-7)
-- [ ] Step 2 Auth screens
-- [ ] Step 3 UTB-6 Static pages + Three.js (KAN-9)
-- [ ] Step 4 UTB-27 Public events browse (KAN-30)
-- [ ] Step 5 Search UI (UTB-11 web part, KAN-14)
-- [ ] Step 6 UTB-10 Organizer venue builder (KAN-13)
-- [ ] Step 7 UTB-24 Organizer event management (KAN-27)
-- [ ] Step 8 UTB-26 Organizer onboarding + gate staff (KAN-29)
-- [ ] Step 9 UTB-12 Seat map + event page (KAN-15)
-- [ ] Step 10 UTB-28 Checkout UI (KAN-31)
-- [ ] Step 11 Wallet + QR + gate scanner
-- [ ] Step 12 UTB-25 Customer account screens (KAN-28)
-- [ ] Step 13 Resale UI
-- [ ] Step 14 Admin + analytics UI
-- [ ] Step 15 UTB-20 E2E + performance (KAN-23)
+- [x] Step 0 Audit
+- [x] Step 1 UTB-4 Web shell (KAN-7)
+- [x] Step 2 Auth screens
+- [x] Step 3 UTB-6 Static pages + Three.js (KAN-9)
+- [x] Step 4 UTB-27 Public events browse (KAN-30)
+- [x] Step 5 Search UI (UTB-11 web part, KAN-14)
+- [x] Step 6 UTB-10 Organizer venue builder (KAN-13)
+- [x] Step 7 UTB-24 Organizer event management (KAN-27)
+- [x] Step 8 UTB-26 Organizer onboarding + gate staff (KAN-29)
+- [x] Step 9 UTB-12 Seat map + event page (KAN-15)
+- [x] Step 10 UTB-28 Checkout UI (KAN-31)
+- [x] Step 11 Wallet + QR + gate scanner (KAN-38)
+- [x] Step 12 UTB-25 Customer account screens (KAN-28)
+- [x] Step 13 Resale UI (KAN-39)
+- [x] Step 14 Admin + analytics UI (KAN-40)
+- [x] Step 15 UTB-20 E2E + performance (KAN-23)
 
 ## 7. Finish every step with this summary
 

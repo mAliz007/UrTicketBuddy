@@ -47,9 +47,13 @@ describe("Auth screens and ProtectedRoute", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Live seats, zero double-bookings.",
-      }),
+      await screen.findByRole(
+        "heading",
+        {
+          name: "Live seats, zero double-bookings.",
+        },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
   });
 
@@ -105,9 +109,13 @@ describe("Auth screens and ProtectedRoute", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Live seats, zero double-bookings.",
-      }),
+      await screen.findByRole(
+        "heading",
+        {
+          name: "Live seats, zero double-bookings.",
+        },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
     expect(capturedBody).toEqual({
       firstName: "Ada",

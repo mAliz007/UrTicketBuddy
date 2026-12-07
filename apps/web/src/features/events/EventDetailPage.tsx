@@ -1,0 +1,547 @@
+import React, {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Lock, X } from "lucide-react";
+import {
+  ErrorCode,
+  SeatState,
+  type SeatNode,
+  type SeatStateEvent,
+} from "@urticketbuddy/contracts";
+import { generateGrid } from "@urticketbuddy/venue-engine";
+import { ApiError, api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { API_ENDPOINTS } from "@/lib/endpoints";
+import { env } from "@/lib/env";
+import { formatLocalDateTime, formatMoney } from "@/lib/format";
+import { queryKeys } from "@/lib/query";
+import { useSocket } from "@/lib/socket";
+import {
+  Badge,
+  Button,
+  EventPoster,
+  Skeleton,
+  buttonClasses,
+  usePageMeta,
+  useToast,
+} from "@/components/ui";
+import {
+  formatHoldCountdown,
+  initialSeatMapState,
+  seatMapReducer,
+  useSeatHoldCartStore,
+} from "@/features/seat-map/seatMapReducer";
+
+const SeatMapCanvas = lazy(() => import("@/features/seat-map/SeatMapCanvas"));
+
+interface EventDetailResponse {
+  id: string;
+  name?: string;
+  title?: string;
+  description?: string;
+  category?: string;
+  startTime?: string;
+  startsAt?: string;
+  venueName?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+  minPrice?: number;
+  layout?: { seats?: SeatNode[] };
+}
+
+export function EventDetailPage() {
+  const { eventId = "" } = useParams();
+  const navigate = useNavigate();
+  const { accessToken, isAuthenticated } = useAuth();
+  const { pushToast } = useToast();
+  const setCart = useSeatHoldCartStore((s) => s.setCart);
+
+  const [state, dispatch] = useReducer(seatMapReducer, initialSeatMapState);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const pendingEventsRef = useRef<SeatStateEvent[]>([]);
+  const rafRef = useRef<number | null>(null);
+
+  const { data: eventDetail, isLoading } = useQuery({
+    queryKey: queryKeys.events.detail(eventId),
+    queryFn: () =>
+      api.get<EventDetailResponse>(API_ENDPOINTS.events.detail(eventId)),
+    enabled: Boolean(eventId),
+  });
+
+  const { refetch: refetchSnapshot } = useQuery({
+    queryKey: queryKeys.events.seatState(eventId),
+    queryFn: async () => {
+      const res = await api.get<{
+        seats?: Record<string, SeatState>;
+        statuses?: Record<string, SeatState>;
+      }>(API_ENDPOINTS.events.seatState(eventId));
+      const statuses = res.statuses ?? res.seats ?? {};
+      dispatch({ type: "SNAPSHOT", statuses });
+      return statuses;
+    },
+    enabled: Boolean(eventId),
+  });
+
+  const seats = useMemo<SeatNode[]>(() => {
+    if (eventDetail?.layout?.seats && eventDetail.layout.seats.length > 0) {
+      return eventDetail.layout.seats;
+    }
+    return generateGrid({
+      sectionId: "FLOOR-A",
+      origin: { x: 180, y: 110 },
+      rows: 6,
+      columns: 12,
+      seatWidth: 22,
+      gapX: 10,
+      gapY: 12,
+      aisleColumns: [6],
+      aisleWidth: 28,
+    });
+  }, [eventDetail]);
+
+  const freeSeatsCount = useMemo(() => {
+    const heldSet = new Set(state.myHeldSeatIds);
+    return seats.filter((s) => {
+      if (heldSet.has(s.id)) return false;
+      const st =
+        s.state === "DISABLED"
+          ? SeatState.DISABLED
+          : (state.statuses[s.id] ?? SeatState.AVAILABLE);
+      return st === SeatState.AVAILABLE;
+    }).length;
+  }, [seats, state.statuses, state.myHeldSeatIds]);
+
+  const flushSocketBatch = useCallback(() => {
+    rafRef.current = null;
+    if (pendingEventsRef.current.length === 0) return;
+    const batch = pendingEventsRef.current;
+    pendingEventsRef.current = [];
+    dispatch({ type: "SOCKET_BATCH", events: batch });
+  }, []);
+
+  const handleSeatState = useCallback(
+    (payload: SeatStateEvent) => {
+      pendingEventsRef.current.push(payload);
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(flushSocketBatch);
+      }
+    },
+    [flushSocketBatch],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const { connected } = useSocket({
+    eventId,
+    enabled: Boolean(eventId),
+    accessToken,
+    onSeatState: handleSeatState,
+    onReconnect: () => void refetchSnapshot(),
+  });
+
+  useEffect(() => {
+    if (!state.expiresAt) return;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      if (state.expiresAt && now >= state.expiresAt) {
+        dispatch({ type: "EXPIRE_MY_HOLDS" });
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [state.expiresAt]);
+
+  const unitPriceMinor = eventDetail?.minPrice ?? 5000;
+  const eventTitle = eventDetail?.title ?? eventDetail?.name ?? "Live Event";
+  usePageMeta(
+    eventDetail ? `${eventTitle} — Live Seat Map | UrTicketBuddy` : undefined,
+    eventDetail
+      ? `Select exact seats for ${eventTitle} at ${eventDetail.venueName ?? "Main Arena"} with an atomic 10-minute hold.`
+      : undefined,
+  );
+  const countdown = formatHoldCountdown(state.expiresAt, nowMs);
+  const holdProgressPct = state.expiresAt
+    ? Math.max(0, Math.min(100, ((state.expiresAt - nowMs) / 600_000) * 100))
+    : 100;
+
+  const handleSeatClick = async (seat: SeatNode) => {
+    if (!isAuthenticated) {
+      pushToast({
+        title: "Sign in required",
+        description: "Please sign in as a customer to hold seats.",
+        variant: "info",
+      });
+      navigate("/login");
+      return;
+    }
+
+    const isMine = state.myHeldSeatIds.includes(seat.id);
+    if (isMine) {
+      dispatch({ type: "RELEASE_SEAT", seatId: seat.id });
+      try {
+        await api.delete(API_ENDPOINTS.events.seatHold(eventId), {
+          body: { seatIds: [seat.id] },
+        });
+      } catch {
+        void refetchSnapshot();
+      }
+      return;
+    }
+
+    const currentStatus =
+      seat.state === "DISABLED"
+        ? SeatState.DISABLED
+        : (state.statuses[seat.id] ?? SeatState.AVAILABLE);
+    if (currentStatus !== SeatState.AVAILABLE) return;
+
+    dispatch({ type: "OPTIMISTIC_HOLD", seatId: seat.id });
+    try {
+      const res = await api.post<{ seatIds: string[]; expiresAt: number }>(
+        API_ENDPOINTS.events.seatHold(eventId),
+        { seatIds: [seat.id] },
+      );
+      dispatch({
+        type: "HOLD_CONFIRMED",
+        seatIds: res.seatIds ?? [seat.id],
+        expiresAt: res.expiresAt ?? Date.now() + 10 * 60 * 1000,
+      });
+    } catch (err) {
+      dispatch({
+        type: "HOLD_ROLLBACK",
+        seatId: seat.id,
+        conflictState: SeatState.HELD,
+      });
+      const msg =
+        err instanceof ApiError && err.code === ErrorCode.TOO_MANY_SEATS
+          ? "Maximum seat hold limit reached."
+          : `Seat ${seat.id} is already held by another buyer.`;
+      pushToast({
+        title: "Seat unavailable",
+        description: msg,
+        variant: "error",
+      });
+    }
+  };
+
+  const handleContinueCheckout = () => {
+    setCart({
+      eventId,
+      eventTitle,
+      seatIds: state.myHeldSeatIds,
+      unitPriceMinor,
+      expiresAt: state.expiresAt,
+    });
+    navigate(`/checkout/${eventId}`);
+  };
+
+  if (isLoading) {
+    return <Skeleton className="h-[540px] w-full rounded-md" />;
+  }
+
+  const mapsQuery = encodeURIComponent(
+    `${eventDetail?.venueName ?? eventTitle} ${eventDetail?.city ?? ""}`.trim(),
+  );
+  const totalMinor = state.myHeldSeatIds.length * unitPriceMinor;
+
+  return (
+    <div className="space-y-6 pb-20 lg:pb-0">
+      {/* Event Box Office Header */}
+      <header className="flex flex-wrap items-center gap-4 border-b border-border-strong pb-5">
+        <Link to="/events" className={buttonClasses("ghost", "sm")}>
+          &larr; Events
+        </Link>
+
+        <EventPoster
+          title={eventTitle}
+          category={eventDetail?.category}
+          seed={eventId}
+          compact
+          className="hidden sm:block"
+        />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {eventDetail?.category && (
+              <Badge variant="neutral">{eventDetail.category}</Badge>
+            )}
+            <Badge variant={connected ? "success" : "neutral"}>
+              {connected ? "Live Socket" : "Snapshot"}
+            </Badge>
+          </div>
+          <h1 className="heading-xl mt-1.5 text-2xl text-content sm:text-3xl">
+            {eventTitle}
+          </h1>
+          <p className="mt-0.5 text-sm text-content-muted">
+            {eventDetail?.venueName ?? "Main Arena"}
+            {eventDetail?.city ? `, ${eventDetail.city}` : ""}
+            {eventDetail?.startsAt || eventDetail?.startTime
+              ? ` · ${formatLocalDateTime(eventDetail.startsAt ?? eventDetail.startTime ?? "")}`
+              : ""}
+          </p>
+        </div>
+
+        <ol
+          aria-label="Checkout steps"
+          className="hidden items-center gap-2 font-mono text-xs xl:flex"
+        >
+          <li className="flex items-center gap-2 font-bold text-content">
+            <span className="grid h-6 w-6 place-items-center rounded-sm bg-content text-surface">
+              1
+            </span>
+            Seats
+          </li>
+          <li className="text-content-muted">——</li>
+          <li className="flex items-center gap-2 text-content-muted">
+            <span className="grid h-6 w-6 place-items-center rounded-sm border border-border">
+              2
+            </span>
+            Pay
+          </li>
+          <li className="text-content-muted">——</li>
+          <li className="flex items-center gap-2 text-content-muted">
+            <span className="grid h-6 w-6 place-items-center rounded-sm border border-border">
+              3
+            </span>
+            Tickets
+          </li>
+        </ol>
+
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonClasses("secondary", "sm")}
+        >
+          Get Directions
+        </a>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="min-w-0 space-y-4">
+          {/* Legend Strip */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-border bg-surface-elevated px-4 py-3 text-xs">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-available" />
+              Available
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-held" />
+              Held
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-sold" />
+              Sold
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-disabled" />
+              Unavailable
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-content ring-2 ring-content ring-offset-2 ring-offset-surface-elevated" />
+              Your pick
+            </span>
+            <span className="ml-auto font-mono text-xs text-content-muted tabular">
+              <strong className="text-content">{freeSeatsCount}</strong> seats
+              free
+            </span>
+          </div>
+
+          <Suspense
+            fallback={<Skeleton className="h-[480px] w-full rounded-md" />}
+          >
+            <SeatMapCanvas
+              seats={seats}
+              statuses={state.statuses}
+              myHeldSeatIds={state.myHeldSeatIds}
+              onSeatClick={(seat) => void handleSeatClick(seat)}
+            />
+          </Suspense>
+
+          {env.VITE_GOOGLE_MAPS_KEY ? (
+            <iframe
+              title="Venue location map"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(env.VITE_GOOGLE_MAPS_KEY)}&q=${mapsQuery}`}
+              className="h-56 w-full rounded-md border border-border"
+            />
+          ) : (
+            <div className="rounded-md border border-border bg-surface-elevated p-4 font-mono text-xs text-content-muted">
+              Map preview unavailable without <code>VITE_GOOGLE_MAPS_KEY</code>.
+              Use the &ldquo;Get Directions&rdquo; button above.
+            </div>
+          )}
+        </div>
+
+        {/* Sticky Notched Cart Stub */}
+        <aside
+          aria-label="Selected seats"
+          className="lg:sticky lg:top-20 lg:self-start"
+        >
+          <div className="ticket-lift">
+            <div
+              className="ticket-notch-y overflow-hidden rounded-md border border-border bg-surface-elevated"
+              style={
+                { "--notch-y": "calc(100% - 148px)" } as React.CSSProperties
+              }
+            >
+              <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                <h2 className="font-display text-lg font-extrabold text-content">
+                  Selected Seats ({state.myHeldSeatIds.length})
+                </h2>
+                <span className="font-mono text-xs text-content-muted tabular">
+                  <strong className="text-content">
+                    {state.myHeldSeatIds.length}
+                  </strong>{" "}
+                  / 6
+                </span>
+              </div>
+
+              {state.expiresAt && !countdown.expired && (
+                <div className="border-b border-ink-line bg-ink px-5 py-3 text-paper">
+                  <div className="flex items-center justify-between font-mono text-xs">
+                    <span>Held for you</span>
+                    <strong className="tabular text-brand-400">
+                      {countdown.label}
+                    </strong>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-ink-line">
+                    <div
+                      className="h-full bg-accent-fill transition-[width] duration-1000 ease-linear"
+                      style={{ width: `${holdProgressPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {state.myHeldSeatIds.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mb-3 flex w-max items-center gap-2"
+                  >
+                    <span className="h-3 w-3 rounded-full bg-seat-available" />
+                    <span className="h-3 w-3 rounded-full bg-seat-available" />
+                    <span className="h-3 w-3 rounded-full bg-content ring-2 ring-content ring-offset-2 ring-offset-surface-elevated" />
+                  </div>
+                  <p className="text-sm font-bold text-content">
+                    Tap a green seat
+                  </p>
+                  <p className="mt-1 text-xs text-content-muted">
+                    Click any available seat on the map to place a 10-minute
+                    atomic hold.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border px-5">
+                  {state.myHeldSeatIds.map((seatId) => (
+                    <li
+                      key={seatId}
+                      className="flex items-center justify-between gap-3 py-3 text-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-xs font-bold text-content">
+                          {seatId}
+                        </p>
+                        <p className="font-mono text-xs text-content-muted tabular">
+                          {formatMoney(unitPriceMinor)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${seatId}`}
+                        onClick={() =>
+                          void handleSeatClick({
+                            id: seatId,
+                            x: 0,
+                            y: 0,
+                            rotation: 0,
+                            sectionId: "",
+                            row: "",
+                            number: "",
+                          })
+                        }
+                        className="focus-ring inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-xs text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Remove</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="perforation-x mx-5 my-2" />
+
+              <div className="px-5 pb-5 pt-3">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-sm font-semibold text-content">
+                    Total
+                  </span>
+                  <span className="display-xl tabular text-3xl text-content">
+                    {formatMoney(totalMinor)}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-content-muted">
+                  Final price shown upfront. No hidden fees at checkout.
+                </p>
+
+                <Button
+                  size="lg"
+                  className="mt-4 w-full"
+                  disabled={state.myHeldSeatIds.length === 0}
+                  onClick={handleContinueCheckout}
+                >
+                  {state.myHeldSeatIds.length === 0
+                    ? "Pick a seat to continue"
+                    : "Continue to Checkout"}
+                </Button>
+
+                <p className="mt-3 flex items-center gap-2 text-xs text-content-muted">
+                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Seats stay locked for 10 minutes while you pay.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile sticky checkout bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border-strong bg-surface-elevated p-3 lg:hidden">
+        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-xs text-content-muted tabular">
+              {state.myHeldSeatIds.length} seats held
+            </p>
+            <p className="font-display text-lg font-extrabold text-content tabular">
+              {formatMoney(totalMinor)}
+            </p>
+          </div>
+          <Button
+            disabled={state.myHeldSeatIds.length === 0}
+            onClick={handleContinueCheckout}
+          >
+            Continue to Checkout
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default EventDetailPage;

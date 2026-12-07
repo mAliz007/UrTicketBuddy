@@ -1,0 +1,556 @@
+import React, { lazy, Suspense, useMemo, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import type { SectionConfig } from "@urticketbuddy/contracts";
+import { ApiError, api } from "@/lib/api";
+import { API_ENDPOINTS } from "@/lib/endpoints";
+import { cn, formatMoney } from "@/lib/format";
+import { Badge, Button, Input, Select, Skeleton } from "@/components/ui";
+import {
+  buildVenueLayoutFromDocument,
+  commitBuilderChange,
+  createBuilderHistory,
+  createDefaultArcSection,
+  createDefaultGridSection,
+  createDefaultTableSection,
+  exportBuilderJson,
+  generateBuilderSeats,
+  importBuilderJson,
+  redoBuilder,
+  undoBuilder,
+} from "./builderStore";
+
+const VenueBuilderCanvas = lazy(() => import("./VenueBuilderCanvas"));
+
+export function VenueBuilderPage() {
+  const [history, setHistory] = useState(() => createBuilderHistory());
+  const doc = history.present;
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
+    doc.sections[0]?.id ?? null,
+  );
+  const [selectedSeatIds, setSelectedSeatIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
+  const [jsonBuffer, setJsonBuffer] = useState("");
+  const [jsonError, setJsonError] = useState<string | null>(null);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [validationDetails, setValidationDetails] = useState<string | null>(
+    null,
+  );
+
+  const seats = useMemo(() => generateBuilderSeats(doc), [doc]);
+  const selectedSection =
+    doc.sections.find((s) => s.id === selectedSectionId) ?? null;
+
+  const grossPotentialMinor = useMemo(() => {
+    const tierMap = new Map(doc.tiers.map((t) => [t.id, t.priceMinor]));
+    const fallback = doc.tiers[0]?.priceMinor ?? 0;
+    let sum = 0;
+    for (const s of seats) {
+      if (s.state === "DISABLED") continue;
+      const tierPrice = s.tierId ? tierMap.get(s.tierId) : undefined;
+      sum += tierPrice ?? fallback;
+    }
+    return sum;
+  }, [seats, doc.tiers]);
+
+  const updateDoc = (updater: (prev: typeof doc) => typeof doc) => {
+    setHistory((prev) => commitBuilderChange(prev, updater(prev.present)));
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const layout = buildVenueLayoutFromDocument(doc);
+      if (doc.venueId) {
+        return api.put<{ id?: string; version?: number }>(
+          API_ENDPOINTS.venues.updateLayout(doc.venueId),
+          { layout },
+        );
+      }
+      return api.post<{ id: string }>(API_ENDPOINTS.venues.create, {
+        name: doc.name,
+        layout,
+      });
+    },
+    onSuccess: (res) => {
+      setValidationDetails(null);
+      setSaveMessage("Draft saved");
+      if ("id" in res && typeof res.id === "string" && !doc.venueId) {
+        updateDoc((prev) => ({ ...prev, venueId: res.id }));
+      }
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 422) {
+        setValidationDetails(
+          `${err.message}${err.details ? `: ${JSON.stringify(err.details)}` : ""}`,
+        );
+      } else {
+        setValidationDetails(
+          err instanceof Error ? err.message : "Failed to save draft",
+        );
+      }
+    },
+  });
+
+  const handleAddSection = (kind: "grid" | "arc" | "table") => {
+    const nextIdx = doc.sections.length + 1;
+    const section: SectionConfig =
+      kind === "grid"
+        ? createDefaultGridSection(nextIdx)
+        : kind === "arc"
+          ? createDefaultArcSection(nextIdx)
+          : createDefaultTableSection(nextIdx);
+    updateDoc((prev) => ({
+      ...prev,
+      sections: [...prev.sections, section],
+    }));
+    setSelectedSectionId(section.id);
+  };
+
+  const handleAddObstruction = () => {
+    const idx = doc.obstructions.length + 1;
+    updateDoc((prev) => ({
+      ...prev,
+      obstructions: [
+        ...prev.obstructions,
+        {
+          id: `OBS-${idx}`,
+          name: `Pillar ${idx}`,
+          points: [
+            { x: 340 + idx * 20, y: 200 },
+            { x: 380 + idx * 20, y: 200 },
+            { x: 380 + idx * 20, y: 240 },
+            { x: 340 + idx * 20, y: 240 },
+          ],
+        },
+      ],
+    }));
+  };
+
+  const updateSelectedSection = (patch: Partial<SectionConfig>) => {
+    if (!selectedSectionId) return;
+    updateDoc((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) =>
+        s.id === selectedSectionId ? ({ ...s, ...patch } as SectionConfig) : s,
+      ),
+    }));
+  };
+
+  const handleToggleSeat = (seatId: string) => {
+    setSelectedSeatIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(seatId)) next.delete(seatId);
+      else next.add(seatId);
+      return next;
+    });
+  };
+
+  const handleAssignTierToSelectedSeats = (tierId: string) => {
+    if (selectedSeatIds.size === 0) return;
+    updateDoc((prev) => {
+      const overrides = { ...prev.seatTierOverrides };
+      for (const seatId of selectedSeatIds) {
+        overrides[seatId] = tierId;
+      }
+      return { ...prev, seatTierOverrides: overrides };
+    });
+  };
+
+  const handleOpenExport = () => {
+    setJsonError(null);
+    setJsonBuffer(exportBuilderJson(doc));
+    setJsonDrawerOpen(true);
+  };
+
+  const handleImportJson = () => {
+    try {
+      const imported = importBuilderJson(jsonBuffer);
+      updateDoc(() => imported);
+      setSelectedSectionId(imported.sections[0]?.id ?? null);
+      setJsonError(null);
+      setJsonDrawerOpen(false);
+    } catch (err) {
+      setJsonError(err instanceof Error ? err.message : "Invalid layout JSON");
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Studio Ink Drafting Toolbar */}
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-ink-line bg-ink px-5 py-4 text-paper">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] uppercase tracking-label text-brand-400">
+              Floorplan Studio
+            </span>
+            <Badge variant="warning">Draft</Badge>
+          </div>
+          <h1 className="heading-xl mt-1 text-xl text-paper sm:text-2xl">
+            Parametric Venue Builder
+          </h1>
+          <p className="mt-0.5 text-xs text-paper-dim">
+            Grid, Arc, Table Cluster, and obstruction primitives via{" "}
+            <code>@urticketbuddy/venue-engine</code>.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={history.past.length === 0}
+            onClick={() => setHistory((h) => undoBuilder(h))}
+            className="border border-ink-line text-paper hover:bg-paper/10"
+          >
+            Undo
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={history.future.length === 0}
+            onClick={() => setHistory((h) => redoBuilder(h))}
+            className="border border-ink-line text-paper hover:bg-paper/10"
+          >
+            Redo
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleOpenExport}
+            className="border border-paper/70 text-paper hover:bg-paper hover:text-ink"
+          >
+            JSON Import / Export
+          </Button>
+          <Button
+            size="sm"
+            loading={saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+          >
+            Save Draft
+          </Button>
+        </div>
+      </header>
+
+      {saveMessage && (
+        <div className="rounded-md border border-l-4 border-border border-l-emerald-500 bg-surface-elevated px-4 py-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          {saveMessage}
+        </div>
+      )}
+      {validationDetails && (
+        <div
+          role="alert"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated px-4 py-2.5 text-xs font-medium text-red-600 dark:text-red-400"
+        >
+          {validationDetails}
+        </div>
+      )}
+
+      {/* Generator Bar */}
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-border bg-surface-elevated p-4">
+        <div className="w-full max-w-xs">
+          <Input
+            label="Venue name"
+            value={doc.name}
+            onChange={(e) =>
+              updateDoc((prev) => ({ ...prev, name: e.target.value }))
+            }
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => handleAddSection("grid")}
+          >
+            + Grid
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => handleAddSection("arc")}
+          >
+            + Arc
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => handleAddSection("table")}
+          >
+            + Table Cluster
+          </Button>
+          <Button size="sm" variant="secondary" onClick={handleAddObstruction}>
+            + Obstruction
+          </Button>
+        </div>
+      </div>
+
+      {/* Main Builder Workspace */}
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="min-w-0 space-y-4">
+          <Suspense
+            fallback={<Skeleton className="h-[540px] w-full rounded-md" />}
+          >
+            <VenueBuilderCanvas
+              doc={doc}
+              seats={seats}
+              selectedSectionId={selectedSectionId}
+              selectedSeatIds={selectedSeatIds}
+              onSelectSection={setSelectedSectionId}
+              onToggleSeat={handleToggleSeat}
+            />
+          </Suspense>
+
+          <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface-elevated px-4 py-3 text-xs">
+            <span className="label-mono">Seat States</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-available" />
+              Available
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-held" />
+              Held
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-sold" />
+              Sold
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-disabled" />
+              Disabled / Obstructed
+            </span>
+          </div>
+        </div>
+
+        {/* Parametric Inspector & Tier Rail */}
+        <aside className="space-y-4">
+          {/* Live Capacity & Revenue Box */}
+          <div className="grid grid-cols-2 overflow-hidden rounded-md border border-border-strong bg-surface-elevated">
+            <div className="p-3.5">
+              <p className="label-mono">Capacity</p>
+              <p className="display-xl tabular mt-1 text-2xl text-content">
+                {seats.length}
+              </p>
+            </div>
+            <div className="border-l border-border-strong p-3.5">
+              <p className="label-mono">If Sold Out</p>
+              <p className="mt-1.5 font-display text-base font-extrabold text-content tabular">
+                {formatMoney(grossPotentialMinor)}
+              </p>
+            </div>
+          </div>
+
+          <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
+            <h2 className="font-display text-sm font-extrabold text-content">
+              Sections ({doc.sections.length})
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {doc.sections.map((section) => {
+                const active = section.id === selectedSectionId;
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => setSelectedSectionId(section.id)}
+                    className={cn(
+                      "focus-ring rounded-sm border px-2.5 py-1 font-mono text-xs font-medium transition-colors",
+                      active
+                        ? "border-content bg-content text-surface"
+                        : "border-border bg-surface text-content hover:border-content/50",
+                    )}
+                  >
+                    {section.name ?? section.id} ({section.type})
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedSection && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <Input
+                  label="Section Name"
+                  value={selectedSection.name ?? selectedSection.id}
+                  onChange={(e) =>
+                    updateSelectedSection({ name: e.target.value })
+                  }
+                />
+                {selectedSection.type === "grid" && (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Input
+                      label="Rows"
+                      type="number"
+                      min={1}
+                      value={selectedSection.rows}
+                      onChange={(e) =>
+                        updateSelectedSection({
+                          rows: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                    />
+                    <Input
+                      label="Columns"
+                      type="number"
+                      min={1}
+                      value={selectedSection.columns}
+                      onChange={(e) =>
+                        updateSelectedSection({
+                          columns: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                    />
+                  </div>
+                )}
+                {selectedSection.type === "arc" && (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Input
+                      label="Rows"
+                      type="number"
+                      min={1}
+                      value={selectedSection.rows}
+                      onChange={(e) =>
+                        updateSelectedSection({
+                          rows: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                    />
+                    <Input
+                      label="Inner Radius"
+                      type="number"
+                      min={40}
+                      unit="px"
+                      value={selectedSection.rInner}
+                      onChange={(e) =>
+                        updateSelectedSection({
+                          rInner: Math.max(40, Number(e.target.value) || 40),
+                        })
+                      }
+                    />
+                  </div>
+                )}
+                {selectedSection.type === "table" && (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Input
+                      label="Seats"
+                      type="number"
+                      min={2}
+                      value={selectedSection.seatCount}
+                      onChange={(e) =>
+                        updateSelectedSection({
+                          seatCount: Math.max(2, Number(e.target.value) || 2),
+                        })
+                      }
+                    />
+                    <Input
+                      label="Table Radius"
+                      type="number"
+                      min={16}
+                      unit="px"
+                      value={selectedSection.tableRadius}
+                      onChange={(e) =>
+                        updateSelectedSection({
+                          tableRadius: Math.max(
+                            16,
+                            Number(e.target.value) || 16,
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                )}
+                <Select
+                  label="Section Pricing Tier"
+                  value={selectedSection.tierId ?? doc.tiers[0]?.id ?? ""}
+                  onChange={(e) =>
+                    updateSelectedSection({ tierId: e.target.value })
+                  }
+                  options={doc.tiers.map((t) => ({
+                    value: t.id,
+                    label: `${t.name} (${formatMoney(t.priceMinor)})`,
+                  }))}
+                />
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-extrabold text-content">
+                Pricing Tiers
+              </h2>
+              <Badge variant="neutral">{selectedSeatIds.size} selected</Badge>
+            </div>
+            <ul className="space-y-2 text-xs">
+              {doc.tiers.map((tier) => (
+                <li
+                  key={tier.id}
+                  className="flex items-center justify-between rounded border border-border bg-surface px-3 py-2"
+                >
+                  <span className="flex items-center gap-2 font-semibold text-content">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: tier.color }}
+                    />
+                    {tier.name}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-content-muted tabular">
+                      {formatMoney(tier.priceMinor)}
+                    </span>
+                    {selectedSeatIds.size > 0 && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleAssignTierToSelectedSeats(tier.id)}
+                      >
+                        Apply
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      {jsonDrawerOpen && (
+        <section className="space-y-3 rounded-md border border-border-strong bg-surface-elevated p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-sm font-extrabold text-content">
+              Layout JSON (schemaVersion: 1)
+            </h2>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setJsonDrawerOpen(false)}
+            >
+              Close
+            </Button>
+          </div>
+          <textarea
+            aria-label="Layout JSON"
+            rows={10}
+            value={jsonBuffer}
+            onChange={(e) => setJsonBuffer(e.target.value)}
+            className="focus-ring w-full rounded border border-border bg-surface p-3 font-mono text-xs text-content"
+          />
+          {jsonError && (
+            <p
+              role="alert"
+              className="text-xs font-medium text-red-600 dark:text-red-400"
+            >
+              {jsonError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button size="sm" onClick={handleImportJson}>
+              Import Layout JSON
+            </Button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default VenueBuilderPage;

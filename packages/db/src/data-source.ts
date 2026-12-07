@@ -15,6 +15,7 @@ import { ResaleListing } from "./entities/resale-listing.entity";
 import { LedgerEntry } from "./entities/ledger-entry.entity";
 import { PlatformSetting } from "./entities/platform-setting.entity";
 import { AuditLog } from "./entities/audit-log.entity";
+import { OrganizerApplication } from "./entities/organizer-application.entity";
 
 const env = loadEnv();
 
@@ -48,6 +49,7 @@ export const AppDataSource = new DataSource({
     LedgerEntry,
     PlatformSetting,
     AuditLog,
+    OrganizerApplication,
     __dirname + "/entities/**/!(*.spec|*.test).{js,ts}",
   ],
   migrations: [__dirname + "/migrations/**/!(*.spec|*.test).{js,ts}"],

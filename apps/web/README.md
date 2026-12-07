@@ -44,7 +44,7 @@ The web application is containerized using a two-stage Alpine Dockerfile ([`apps
 
 ## Directory Structure
 
-- `src/features/<feature>`: Feature modules (see [`src/features/README.md`](src/features/README.md))
+- `src/features/<feature>`: Feature modules (see [`src/features/README.md`](src/features/README.md), including [`auth`](src/features/auth/README.md), [`marketing`](src/features/marketing/README.md), [`events`](src/features/events/README.md), [`search`](src/features/search/README.md))
 - `src/components/ui`: Accessible design-system component kit (`Button`, `Input`, `Select`, `Modal`, `Toast`, `Skeleton`, `Table`, `Badge`, `Spinner`, `ErrorBoundary`)
 - `src/layouts`: Route-group shells (`PublicLayout`, `CustomerLayout`, `OrganizerLayout`, `GateLayout`, `AdminLayout`)
 - `src/routes`: Lazy-loaded route tables per group (`public`, `customer`, `organizer`, `gate`, `admin`) + 404
