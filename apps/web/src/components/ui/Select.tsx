@@ -25,7 +25,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="text-sm font-medium text-content"
+            className="text-[13px] font-semibold text-content"
           >
             {label}
           </label>
@@ -36,7 +36,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(
-            "focus-ring h-10 w-full rounded-lg border bg-surface-elevated px-3 text-sm text-content disabled:cursor-not-allowed disabled:opacity-50",
+            "h-11 w-full cursor-pointer rounded border bg-surface-elevated px-3 text-sm text-content shadow-sm transition-colors hover:border-content/40 focus:border-content focus:outline-none focus:ring-[3px] focus:ring-accent-fill/25 disabled:cursor-not-allowed disabled:opacity-50",
             error ? "border-red-500" : "border-border",
             className,
           )}
@@ -54,7 +54,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {error && (
-          <p id={errorId} role="alert" className="text-xs text-red-500">
+          <p
+            id={errorId}
+            role="alert"
+            className="text-xs font-medium text-red-600 dark:text-red-400"
+          >
             {error}
           </p>
         )}
