@@ -1,6 +1,5 @@
 import React, { useId, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { cn } from "@/lib/format";
+import { Minus, Plus } from "lucide-react";
 
 interface FaqItem {
   question: string;
@@ -39,9 +38,10 @@ export function FaqPage() {
   };
 
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-extrabold text-content">
+    <section className="mx-auto max-w-3xl space-y-8">
+      <header className="space-y-3 border-b border-border-strong pb-6">
+        <p className="eyebrow">Box Office Policy</p>
+        <h1 className="display-xl text-4xl text-content sm:text-5xl">
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-content-muted">
@@ -50,11 +50,12 @@ export function FaqPage() {
         </p>
       </header>
 
-      <div className="divide-y divide-border rounded-2xl border border-border bg-surface-elevated">
+      <div className="divide-y divide-border rounded-md border border-border bg-surface-elevated">
         {FAQ_ITEMS.map((item, index) => {
           const isOpen = openIndex === index;
           const buttonId = `${baseId}-btn-${index}`;
           const panelId = `${baseId}-panel-${index}`;
+          const num = String(index + 1).padStart(2, "0");
 
           return (
             <div key={item.question}>
@@ -65,16 +66,26 @@ export function FaqPage() {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => toggle(index)}
-                  className="focus-ring flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-semibold text-content hover:bg-surface-muted/40"
+                  className="focus-ring flex w-full items-center gap-4 px-5 py-4 text-left text-base font-bold text-content transition-colors hover:bg-content/[0.03]"
                 >
-                  <span>{item.question}</span>
-                  <ChevronDown
+                  <span
                     aria-hidden="true"
-                    className={cn(
-                      "h-5 w-5 shrink-0 text-content-muted transition-transform",
-                      isOpen && "rotate-180",
-                    )}
-                  />
+                    className="font-mono text-xs font-bold text-accent"
+                  >
+                    {num}
+                  </span>
+                  <span className="flex-1">{item.question}</span>
+                  {isOpen ? (
+                    <Minus
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-content"
+                    />
+                  ) : (
+                    <Plus
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-content-muted"
+                    />
+                  )}
                 </button>
               </h2>
               <div
@@ -82,7 +93,7 @@ export function FaqPage() {
                 role="region"
                 aria-labelledby={buttonId}
                 hidden={!isOpen}
-                className="px-5 pb-4 text-sm text-content-muted"
+                className="px-5 pb-5 pl-14 text-sm leading-relaxed text-content-muted"
               >
                 {item.answer}
               </div>
