@@ -201,6 +201,17 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      - OTEL_SERVICE_NAME=urticketbuddy-api
+      - OTEL_SERVICE_NAMESPACE=${OTEL_SERVICE_NAMESPACE:-urticketbuddy}
+      - OTEL_TRACES_SAMPLER_ARG=${OTEL_TRACES_SAMPLER_ARG:-1.0}
+      - LOG_JSON=true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       migration:
         condition: service_completed_successfully
@@ -244,6 +255,17 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      - OTEL_SERVICE_NAME=urticketbuddy-realtime
+      - OTEL_SERVICE_NAMESPACE=${OTEL_SERVICE_NAMESPACE:-urticketbuddy}
+      - OTEL_TRACES_SAMPLER_ARG=${OTEL_TRACES_SAMPLER_ARG:-1.0}
+      - LOG_JSON=true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       redis:
         condition: service_healthy
@@ -275,6 +297,17 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      - OTEL_SERVICE_NAME=urticketbuddy-realtime-2
+      - OTEL_SERVICE_NAMESPACE=${OTEL_SERVICE_NAMESPACE:-urticketbuddy}
+      - OTEL_TRACES_SAMPLER_ARG=${OTEL_TRACES_SAMPLER_ARG:-1.0}
+      - LOG_JSON=true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       realtime:
         condition: service_healthy
@@ -317,6 +350,17 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      - OTEL_SERVICE_NAME=urticketbuddy-worker
+      - OTEL_SERVICE_NAMESPACE=${OTEL_SERVICE_NAMESPACE:-urticketbuddy}
+      - OTEL_TRACES_SAMPLER_ARG=${OTEL_TRACES_SAMPLER_ARG:-1.0}
+      - LOG_JSON=true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       redis:
         condition: service_healthy
