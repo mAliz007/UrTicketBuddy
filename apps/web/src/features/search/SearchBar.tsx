@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { SearchSuggestItem } from "@urticketbuddy/contracts";
+import { cn } from "@/lib/format";
 import { useDebouncedValue, useSearchSuggestions } from "./searchApi";
 
 export interface SearchBarProps {
@@ -89,7 +90,7 @@ export function SearchBar({
       : undefined;
 
   return (
-    <div ref={containerRef} className={`relative w-full ${className}`}>
+    <div ref={containerRef} className={cn("relative w-full", className)}>
       <div className="relative flex items-center">
         <Search
           className="pointer-events-none absolute left-3 h-4 w-4 text-content-muted"
@@ -111,9 +112,9 @@ export function SearchBar({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="focus-ring w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-10 text-sm text-content placeholder:text-content-muted"
+          className="h-11 w-full rounded border border-border bg-surface-elevated pl-10 pr-10 text-sm text-content shadow-sm transition-colors placeholder:text-content-muted/80 hover:border-content/40 focus:border-content focus:outline-none focus:ring-[3px] focus:ring-accent-fill/25"
         />
-        {value && (
+        {value ? (
           <button
             type="button"
             aria-label="Clear search"
@@ -122,10 +123,17 @@ export function SearchBar({
               setIsOpen(false);
               onSubmit("");
             }}
-            className="focus-ring absolute right-2 rounded p-1 text-content-muted hover:text-content"
+            className="focus-ring absolute right-2 rounded-sm p-1 text-content-muted hover:bg-content/[0.08] hover:text-content"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
+        ) : (
+          <kbd
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2.5 hidden rounded-sm border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] text-content-muted sm:inline-block"
+          >
+            /
+          </kbd>
         )}
       </div>
 
@@ -134,14 +142,14 @@ export function SearchBar({
           id={listboxId}
           role="listbox"
           aria-label="Search suggestions"
-          className="absolute z-30 mt-1.5 max-h-72 w-full overflow-auto rounded-xl border border-border bg-surface-elevated p-1 shadow-lg"
+          className="absolute z-30 mt-1.5 max-h-72 w-full divide-y divide-border overflow-auto rounded-md border border-border-strong bg-surface-elevated shadow-lg"
         >
           {isFetching && suggestions.length === 0 ? (
-            <li className="px-3 py-2 text-xs text-content-muted">
+            <li className="px-3.5 py-2.5 font-mono text-xs text-content-muted">
               Searching suggestions...
             </li>
           ) : suggestions.length === 0 ? (
-            <li className="px-3 py-2 text-xs text-content-muted">
+            <li className="px-3.5 py-2.5 font-mono text-xs text-content-muted">
               No matching suggestions
             </li>
           ) : (
@@ -158,17 +166,19 @@ export function SearchBar({
                     e.preventDefault();
                     chooseSuggestion(item);
                   }}
-                  className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm ${
+                  className={cn(
+                    "flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition-colors",
                     isSelected
-                      ? "bg-brand-600 text-white"
-                      : "text-content hover:bg-surface-muted"
-                  }`}
+                      ? "bg-content text-surface"
+                      : "text-content hover:bg-content/[0.04]",
+                  )}
                 >
-                  <span className="font-medium">{item.title}</span>
+                  <span className="truncate font-semibold">{item.title}</span>
                   <span
-                    className={`text-xs ${
-                      isSelected ? "text-white/80" : "text-content-muted"
-                    }`}
+                    className={cn(
+                      "shrink-0 font-mono text-xs uppercase tracking-label",
+                      isSelected ? "text-surface/75" : "text-content-muted",
+                    )}
                   >
                     {item.city}
                   </span>
