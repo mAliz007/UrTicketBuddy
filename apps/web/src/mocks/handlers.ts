@@ -69,6 +69,72 @@ export const handlers = [
     });
   }),
 
+  http.get(apiUrl(API_ENDPOINTS.search.suggest), ({ request }) => {
+    const url = new URL(request.url);
+    const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    const limit = Number(url.searchParams.get("limit") ?? "8") || 8;
+    const suggestions = MOCK_FEATURED_EVENTS.filter(
+      (ev) =>
+        !q ||
+        ev.title.toLowerCase().includes(q) ||
+        ev.city.toLowerCase().includes(q),
+    )
+      .slice(0, limit)
+      .map((ev) => ({
+        id: ev.id,
+        title: ev.title,
+        city: ev.city,
+      }));
+    return HttpResponse.json({ suggestions });
+  }),
+
+  http.get(apiUrl(API_ENDPOINTS.search.events), ({ request }) => {
+    const url = new URL(request.url);
+    const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    const city = (url.searchParams.get("city") ?? "").trim().toLowerCase();
+    const category = (url.searchParams.get("category") ?? "")
+      .trim()
+      .toLowerCase();
+    const sort = url.searchParams.get("sort") ?? "relevance";
+    const page = Number(url.searchParams.get("page") ?? "1") || 1;
+    const pageSize = Number(url.searchParams.get("pageSize") ?? "12") || 12;
+
+    const filtered = MOCK_FEATURED_EVENTS.filter((ev) => {
+      if (
+        q &&
+        !ev.title.toLowerCase().includes(q) &&
+        !ev.city.toLowerCase().includes(q) &&
+        !ev.description.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (city && !ev.city.toLowerCase().includes(city)) return false;
+      if (category && ev.category.toLowerCase() !== category) return false;
+      return true;
+    });
+
+    const sorted = [...filtered].sort((a, b) => {
+      if (sort === "price_asc") return a.minPrice - b.minPrice;
+      if (sort === "price_desc") return b.minPrice - a.minPrice;
+      if (sort === "date_asc")
+        return Date.parse(a.startsAt) - Date.parse(b.startsAt);
+      if (sort === "date_desc")
+        return Date.parse(b.startsAt) - Date.parse(a.startsAt);
+      return 0;
+    });
+
+    const start = (page - 1) * pageSize;
+    return HttpResponse.json(
+      {
+        items: sorted.slice(start, start + pageSize),
+        page,
+        pageSize,
+        total: sorted.length,
+      },
+      { headers: { "X-Search-Backend": "elasticsearch" } },
+    );
+  }),
+
   http.get(apiUrl(API_ENDPOINTS.orders.myOrders), () => {
     return HttpResponse.json({
       items: [],

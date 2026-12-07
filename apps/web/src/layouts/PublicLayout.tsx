@@ -33,6 +33,12 @@ export function PublicLayout() {
               Events
             </Link>
             <Link
+              to="/search"
+              className="focus-ring rounded px-2 py-1 hover:text-brand-500"
+            >
+              Search
+            </Link>
+            <Link
               to="/about"
               className="focus-ring rounded px-2 py-1 hover:text-brand-500"
             >
@@ -120,6 +126,13 @@ export function PublicLayout() {
               className="focus-ring rounded px-2 py-1.5"
             >
               Events
+            </Link>
+            <Link
+              to="/search"
+              onClick={() => setMobileMenuOpen(false)}
+              className="focus-ring rounded px-2 py-1.5"
+            >
+              Search
             </Link>
             <Link
               to="/about"

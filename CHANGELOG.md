@@ -4,6 +4,18 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-11-WEB] - 2026-12-07
+
+**Branch:** `feat/UTB-11-search-web` (sub-branch: `feat/UTB-11-search-web--search-ui`) | **Jira:** `KAN-14` (Web search UI)
+
+### Deliverables
+
+- **Search Bar & Autocomplete (`apps/web/src/features/search/SearchBar.tsx`, `searchApi.ts`):** Added accessible `role="combobox"` search bar with debounced `GET /api/v1/search/suggest` queries and full keyboard navigation (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`).
+- **Search Results Page (`apps/web/src/features/search/SearchPage.tsx`):** Built `/search` wired to `GET /api/v1/search/events` with URL-synced `q`, `city`, `category`, `from`, `to`, optional `lat`/`lng`/`radiusKm` geo filters, sort options, pagination, loading/empty/error states, and transparent `postgres-fallback` handling.
+- **Routes, Mocks, Tests & Docs:** Registered `/search` in `public.routes.tsx` and `PublicLayout.tsx`, added MSW handlers for `/search/suggest` and `/search/events`, added Vitest coverage in `search.spec.tsx`, and documented the module in `apps/web/src/features/search/README.md`.
+
+---
+
 ## [UTB-27] - 2026-12-04
 
 **Branch:** `feat/UTB-27-public-events-browse` (sub-branch: `feat/UTB-27-public-events-browse--events-ui`) | **Jira:** `KAN-30`
