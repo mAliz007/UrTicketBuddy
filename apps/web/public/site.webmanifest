@@ -1,0 +1,27 @@
+{
+  "name": "UrTicketBuddy — Fair Tickets, Real Seats",
+  "short_name": "UrTicketBuddy",
+  "description": "High-concurrency event ticketing with 10-minute atomic seat holds, 30-second rotating dynamic QR passes, and 110% capped P2P resale.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3EFE6",
+  "theme_color": "#17150F",
+  "icons": [
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

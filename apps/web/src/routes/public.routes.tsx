@@ -11,6 +11,10 @@ const FaqPage = lazy(() => import("@/features/marketing/FaqPage"));
 const PartnerLandingPage = lazy(
   () => import("@/features/marketing/PartnerLandingPage"),
 );
+const PrivacyPolicyPage = lazy(
+  () => import("@/features/marketing/PrivacyPolicyPage"),
+);
+const TermsPage = lazy(() => import("@/features/marketing/TermsPage"));
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const RegisterPage = lazy(() => import("@/features/auth/RegisterPage"));
 const OAuthCallbackPage = lazy(
@@ -36,6 +40,14 @@ export const publicRoutes: RouteObject[] = [
       {
         path: "partners",
         element: <PartnerLandingPage />,
+      },
+      {
+        path: "privacy",
+        element: <PrivacyPolicyPage />,
+      },
+      {
+        path: "terms",
+        element: <TermsPage />,
       },
       {
         path: "events",

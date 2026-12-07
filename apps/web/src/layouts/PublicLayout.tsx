@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { LogOut, Menu, Moon, Sun, Ticket, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useUiStore } from "@/stores/uiStore";
-import { Button, Logo, buttonClasses } from "@/components/ui";
+import { Button, CookieBanner, Logo, buttonClasses } from "@/components/ui";
 
 const PRIMARY_NAV = [
   { to: "/events", label: "Events" },
@@ -191,6 +191,18 @@ export function PublicLayout() {
                 Fair tickets, real seats. Atomic 10-minute seat holds, rotating
                 30-second QR entry passes, and 110% price-capped fan resale.
               </p>
+              <address className="not-italic font-mono text-xs leading-relaxed text-paper-dim">
+                Flat 4408, 4th Floor, Fortune Residency, Street 26,
+                <br />
+                Sector E-11/4, Islamabad, Pakistan
+                <br />
+                <a
+                  href="tel:+923369665660"
+                  className="link-draw text-paper hover:text-brand-400"
+                >
+                  +92 336 9665660
+                </a>
+              </address>
             </div>
 
             <div>
@@ -269,6 +281,16 @@ export function PublicLayout() {
                     Account &amp; Orders
                   </Link>
                 </li>
+                <li>
+                  <Link to="/privacy" className="link-draw">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/terms" className="link-draw">
+                    Terms &amp; Conditions
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
@@ -289,6 +311,8 @@ export function PublicLayout() {
           </div>
         </div>
       </footer>
+
+      <CookieBanner />
     </div>
   );
 }

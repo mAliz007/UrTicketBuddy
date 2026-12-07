@@ -486,6 +486,21 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Persistent Mobile Sticky CTA */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t-2 border-border-strong bg-surface-elevated px-4 py-2.5 sm:hidden">
+        <span className="font-mono text-xs font-bold uppercase tracking-label text-content">
+          Live Drops
+        </span>
+        <div className="flex items-center gap-2">
+          <Link to="/resale" className={buttonClasses("secondary", "sm")}>
+            Resale
+          </Link>
+          <Link to="/events" className={buttonClasses("primary", "sm")}>
+            Browse Events
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

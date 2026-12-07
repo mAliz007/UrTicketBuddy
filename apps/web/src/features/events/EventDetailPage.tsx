@@ -31,6 +31,7 @@ import {
   EventPoster,
   Skeleton,
   buttonClasses,
+  usePageMeta,
   useToast,
 } from "@/components/ui";
 import {
@@ -166,6 +167,12 @@ export function EventDetailPage() {
 
   const unitPriceMinor = eventDetail?.minPrice ?? 5000;
   const eventTitle = eventDetail?.title ?? eventDetail?.name ?? "Live Event";
+  usePageMeta(
+    eventDetail ? `${eventTitle} — Live Seat Map | UrTicketBuddy` : undefined,
+    eventDetail
+      ? `Select exact seats for ${eventTitle} at ${eventDetail.venueName ?? "Main Arena"} with an atomic 10-minute hold.`
+      : undefined,
+  );
   const countdown = formatHoldCountdown(state.expiresAt, nowMs);
   const holdProgressPct = state.expiresAt
     ? Math.max(0, Math.min(100, ((state.expiresAt - nowMs) / 600_000) * 100))

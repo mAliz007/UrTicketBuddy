@@ -62,12 +62,37 @@ export function AboutPage() {
         </div>
       </section>
 
+      <section className="rounded-md border border-border-strong bg-surface-elevated p-6">
+        <p className="label-mono">Registered Office &amp; Box Office Desk</p>
+        <h2 className="mt-1.5 font-display text-lg font-extrabold text-content">
+          Contact UrTicketBuddy
+        </h2>
+        <address className="mt-2 not-italic text-sm leading-relaxed text-content-muted">
+          Flat 4408, 4th Floor, Fortune Residency, Street 26, Sector E-11/4,
+          Islamabad, Pakistan
+          <br />
+          Phone:{" "}
+          <a
+            href="tel:+923369665660"
+            className="link-draw font-mono font-semibold text-content"
+          >
+            +92 336 9665660
+          </a>
+        </address>
+      </section>
+
       <div className="flex flex-wrap gap-3">
         <Link to="/events" className={buttonClasses("primary", "md")}>
           Explore Events
         </Link>
         <Link to="/faq" className={buttonClasses("secondary", "md")}>
           Read FAQ
+        </Link>
+        <Link to="/privacy" className={buttonClasses("ghost", "md")}>
+          Privacy Policy
+        </Link>
+        <Link to="/terms" className={buttonClasses("ghost", "md")}>
+          Terms &amp; Conditions
         </Link>
       </div>
     </article>

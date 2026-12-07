@@ -80,4 +80,35 @@ describe("Marketing static pages & 3D hero fallback", () => {
     await user.click(secondQuestion);
     expect(secondQuestion).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("renders Privacy Policy, Terms, per-route SEO meta, and cookie banner", async () => {
+    const user = userEvent.setup();
+    renderMarketing("/privacy");
+
+    expect(
+      await screen.findByRole("heading", { name: "Privacy Policy" }),
+    ).toBeInTheDocument();
+    expect(document.title).toContain("Privacy Policy");
+    expect(
+      screen.getAllByText(/Fortune Residency, Street 26/i).length,
+    ).toBeGreaterThan(0);
+
+    const cookieAck = screen.queryByRole("button", {
+      name: /Acknowledge cookie notice/i,
+    });
+    if (cookieAck) {
+      await user.click(cookieAck);
+      expect(
+        screen.queryByRole("button", { name: /Acknowledge cookie notice/i }),
+      ).not.toBeInTheDocument();
+    }
+
+    await user.click(
+      screen.getAllByRole("link", { name: /Terms & Conditions/i })[0]!,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Terms and Conditions" }),
+    ).toBeInTheDocument();
+    expect(document.title).toContain("Terms & Conditions");
+  });
 });

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { useRoutes, type RouteObject } from "react-router-dom";
-import { Spinner } from "@/components/ui";
+import { RouteMetaManager, Spinner } from "@/components/ui";
 import { publicRoutes } from "./public.routes";
 import { customerRoutes } from "./customer.routes";
 import { organizerRoutes } from "./organizer.routes";
@@ -24,14 +24,17 @@ export const appRoutes: RouteObject[] = [
 export function AppRoutes() {
   const element = useRoutes(appRoutes);
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[40vh] items-center justify-center">
-          <Spinner size="lg" label="Loading page" />
-        </div>
-      }
-    >
-      {element}
-    </Suspense>
+    <>
+      <RouteMetaManager />
+      <Suspense
+        fallback={
+          <div className="flex min-h-[40vh] items-center justify-center">
+            <Spinner size="lg" label="Loading page" />
+          </div>
+        }
+      >
+        {element}
+      </Suspense>
+    </>
   );
 }
