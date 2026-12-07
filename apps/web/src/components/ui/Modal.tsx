@@ -42,32 +42,32 @@ export function Modal({
       aria-labelledby={titleId}
     >
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 bg-ink/70"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-2xl border border-border bg-surface-elevated p-6 shadow-xl",
+          "relative z-10 w-full max-w-lg animate-fade-up rounded-xl border border-content/80 bg-surface-elevated shadow-xl",
           className,
         )}
       >
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 id={titleId} className="text-lg font-semibold text-content">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+          <h2 id={titleId} className="text-lg font-bold text-content">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="focus-ring rounded-lg p-1.5 text-content-muted hover:bg-surface-muted hover:text-content"
+            className="focus-ring -mr-2 rounded p-1.5 text-content-muted hover:bg-content/[0.08] hover:text-content"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="text-sm text-content">{children}</div>
+        <div className="px-6 py-5 text-sm text-content">{children}</div>
         {footer && (
-          <div className="mt-6 flex items-center justify-end gap-3">
+          <div className="flex items-center justify-end gap-3 border-t border-border bg-surface/60 px-6 py-4">
             {footer}
           </div>
         )}
