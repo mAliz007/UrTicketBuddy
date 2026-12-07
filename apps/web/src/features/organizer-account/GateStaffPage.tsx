@@ -60,9 +60,10 @@ export function GateStaffPage() {
   const staff = data?.items ?? [];
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-content">
+    <div className="space-y-8">
+      <header className="space-y-2 border-b border-border-strong pb-6">
+        <p className="eyebrow">Turnstile Credentials</p>
+        <h1 className="display-xl text-3xl text-content sm:text-4xl">
           Gate Staff Management
         </h1>
         <p className="text-sm text-content-muted">
@@ -76,7 +77,7 @@ export function GateStaffPage() {
           e.preventDefault();
           createMutation.mutate();
         }}
-        className="grid gap-4 rounded-2xl border border-border bg-surface-elevated p-5 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-4 rounded-md border border-border bg-surface-elevated p-5 sm:grid-cols-2 lg:grid-cols-4"
       >
         <Input
           label="Scanner Email"
@@ -104,13 +105,16 @@ export function GateStaffPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3 sm:col-span-2 lg:col-span-4">
           {errorMsg ? (
-            <p role="alert" className="text-xs text-red-500">
+            <p
+              role="alert"
+              className="text-xs font-medium text-red-600 dark:text-red-400"
+            >
               {errorMsg}
             </p>
           ) : (
-            <span className="text-xs text-content-muted">
+            <span className="font-mono text-xs text-content-muted">
               Role is locked to <code>GATE_STAFF</code> for your tenant.
             </span>
           )}
@@ -121,26 +125,28 @@ export function GateStaffPage() {
       </form>
 
       {isLoading ? (
-        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-md" />
       ) : staff.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-8 text-center text-sm text-content-muted">
+        <div className="rounded-md border border-dashed border-border bg-surface-elevated p-10 text-center text-sm text-content-muted">
           No gate-staff scanner accounts provisioned yet.
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface-elevated">
           {staff.map((member) => {
             const isDisabled =
               disabledIds.has(member.id) || member.isActive === false;
             return (
               <li
                 key={member.id}
-                className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated px-4 py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm"
               >
                 <div>
-                  <p className="font-medium text-content">
+                  <p className="font-semibold text-content">
                     {member.firstName} {member.lastName}
                   </p>
-                  <p className="text-xs text-content-muted">{member.email}</p>
+                  <p className="font-mono text-xs text-content-muted">
+                    {member.email}
+                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge variant={isDisabled ? "danger" : "success"}>
