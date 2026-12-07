@@ -28,19 +28,19 @@ export function Table<T>({
   return (
     <div
       className={cn(
-        "w-full overflow-x-auto rounded-xl border border-border bg-surface-elevated",
+        "w-full overflow-x-auto rounded-lg border border-border bg-surface-elevated",
         className,
       )}
     >
       <table className="w-full border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="border-b border-border bg-surface-muted/60 text-xs uppercase tracking-wider text-content-muted">
+        <thead className="border-b border-content/70 font-mono text-[11px] uppercase tracking-label text-content-muted">
           <tr>
             {columns.map((col) => (
               <th
                 key={col.key}
                 scope="col"
-                className={cn("px-4 py-3 font-semibold", col.className)}
+                className={cn("px-4 py-3 font-medium", col.className)}
               >
                 {col.header}
               </th>
@@ -52,7 +52,7 @@ export function Table<T>({
             <tr>
               <td
                 colSpan={columns.length}
-                className="px-4 py-8 text-center text-content-muted"
+                className="px-4 py-12 text-center text-content-muted"
               >
                 {emptyMessage}
               </td>
@@ -61,7 +61,7 @@ export function Table<T>({
             data.map((row, index) => (
               <tr
                 key={keyExtractor(row, index)}
-                className="transition-colors hover:bg-surface-muted/40"
+                className="transition-colors hover:bg-content/[0.03]"
               >
                 {columns.map((col) => (
                   <td key={col.key} className={cn("px-4 py-3", col.className)}>
