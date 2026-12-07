@@ -139,8 +139,9 @@ export function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold text-content">
+      <header className="space-y-2 border-b border-border-strong pb-6">
+        <p className="eyebrow">Platform Governance</p>
+        <h1 className="display-xl text-3xl text-content sm:text-4xl">
           Admin Moderation &amp; Audit Console
         </h1>
         <p className="text-sm text-content-muted">
@@ -152,22 +153,25 @@ export function AdminDashboardPage() {
       {banner && (
         <div
           role={banner.tone === "error" ? "alert" : "status"}
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-md border border-l-4 border-border bg-surface-elevated px-4 py-3 text-sm font-medium ${
             banner.tone === "error"
-              ? "border-red-500/40 bg-red-500/10 text-red-500"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-500"
+              ? "border-l-red-500 text-red-600 dark:text-red-400"
+              : "border-l-emerald-500 text-emerald-600 dark:text-emerald-400"
           }`}
         >
           {banner.text}
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* Global Commission */}
-        <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-5">
-          <h2 className="text-base font-semibold text-content">
-            Global Commission Rate (%)
-          </h2>
+        <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-extrabold text-content">
+              Global Commission Rate (%)
+            </h2>
+            <Badge variant="neutral">Resale Fee</Badge>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -175,24 +179,31 @@ export function AdminDashboardPage() {
             }}
             className="flex items-end gap-3"
           >
-            <Input
-              label="Commission % (0 - 50)"
-              type="number"
-              min={0}
-              max={50}
-              step="0.5"
-              value={commissionInput}
-              onChange={(e) => setCommissionInput(e.target.value)}
-            />
-            <Button type="submit" loading={commissionMutation.isPending}>
+            <div className="flex-1">
+              <Input
+                label="Commission % (0 - 50)"
+                type="number"
+                min={0}
+                max={50}
+                step="0.5"
+                unit="%"
+                value={commissionInput}
+                onChange={(e) => setCommissionInput(e.target.value)}
+              />
+            </div>
+            <Button
+              type="submit"
+              className="h-11"
+              loading={commissionMutation.isPending}
+            >
               Update Rate
             </Button>
           </form>
         </section>
 
         {/* Organizer Approvals */}
-        <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-5">
-          <h2 className="text-base font-semibold text-content">
+        <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-5">
+          <h2 className="font-display text-base font-extrabold text-content">
             Organizer Approval / Rejection
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -201,6 +212,7 @@ export function AdminDashboardPage() {
               placeholder="UUID"
               value={organizerId}
               onChange={(e) => setOrganizerId(e.target.value)}
+              className="font-mono text-xs"
             />
             <Input
               label="Rejection Reason"
@@ -209,7 +221,7 @@ export function AdminDashboardPage() {
               onChange={(e) => setRejectReason(e.target.value)}
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
               disabled={!organizerId.trim()}
@@ -237,20 +249,24 @@ export function AdminDashboardPage() {
         </section>
 
         {/* Flag Order & Suspend User */}
-        <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-5">
-          <h2 className="text-base font-semibold text-content">
+        <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-5">
+          <h2 className="font-display text-base font-extrabold text-content">
             Fraud Controls (Flag Order / Suspend User)
           </h2>
           <div className="flex items-end gap-2">
-            <Input
-              label="Order ID to Flag"
-              placeholder="Order UUID"
-              value={orderId}
-              onChange={(e) => setOrderId(e.target.value)}
-            />
+            <div className="flex-1">
+              <Input
+                label="Order ID to Flag"
+                placeholder="Order UUID"
+                value={orderId}
+                onChange={(e) => setOrderId(e.target.value)}
+                className="font-mono text-xs"
+              />
+            </div>
             <Button
               size="sm"
               variant="danger"
+              className="h-11"
               disabled={!orderId.trim()}
               onClick={() =>
                 setPendingConfirm({
@@ -264,15 +280,19 @@ export function AdminDashboardPage() {
             </Button>
           </div>
           <div className="flex items-end gap-2">
-            <Input
-              label="User ID to Suspend"
-              placeholder="User UUID"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-            />
+            <div className="flex-1">
+              <Input
+                label="User ID to Suspend"
+                placeholder="User UUID"
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
+                className="font-mono text-xs"
+              />
+            </div>
             <Button
               size="sm"
               variant="danger"
+              className="h-11"
               disabled={!userId.trim()}
               onClick={() =>
                 setPendingConfirm({
@@ -288,8 +308,8 @@ export function AdminDashboardPage() {
         </section>
 
         {/* Revoke Ticket */}
-        <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-5">
-          <h2 className="text-base font-semibold text-content">
+        <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-5">
+          <h2 className="font-display text-base font-extrabold text-content">
             Revoke Ticket
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -298,6 +318,7 @@ export function AdminDashboardPage() {
               placeholder="Ticket UUID"
               value={ticketId}
               onChange={(e) => setTicketId(e.target.value)}
+              className="font-mono text-xs"
             />
             <Input
               label="Revocation Reason (required)"
@@ -324,51 +345,59 @@ export function AdminDashboardPage() {
       </div>
 
       {/* Immutable Audit Log */}
-      <section className="space-y-4 rounded-2xl border border-border bg-surface-elevated p-5">
+      <section className="space-y-4 rounded-md border border-border bg-surface-elevated p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-base font-semibold text-content">
-            Append-Only Audit Log
-          </h2>
-          <Input
-            label="Filter by action"
-            placeholder="e.g. REVOKE_TICKET"
-            value={actionFilter}
-            onChange={(e) => {
-              setPage(1);
-              setActionFilter(e.target.value);
-            }}
-            className="max-w-xs"
-          />
+          <div>
+            <p className="label-mono">Immutable Ledger</p>
+            <h2 className="mt-1 font-display text-lg font-extrabold text-content">
+              Append-Only Audit Log
+            </h2>
+          </div>
+          <div className="w-full max-w-xs">
+            <Input
+              label="Filter by action"
+              placeholder="e.g. REVOKE_TICKET"
+              value={actionFilter}
+              onChange={(e) => {
+                setPage(1);
+                setActionFilter(e.target.value);
+              }}
+              className="font-mono text-xs"
+            />
+          </div>
         </div>
 
         {auditLoading ? (
-          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-28 w-full rounded-md" />
         ) : logs.length === 0 ? (
-          <p className="text-sm text-content-muted">
+          <p className="py-6 text-center text-sm text-content-muted">
             No audit log entries match this filter.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border text-content-muted">
+              <thead className="border-b border-content/70 font-mono text-[11px] uppercase tracking-label text-content-muted">
                 <tr>
-                  <th className="py-2 pr-4">Action</th>
-                  <th className="py-2 pr-4">Actor</th>
-                  <th className="py-2 pr-4">Target</th>
-                  <th className="py-2">Timestamp</th>
+                  <th className="py-2.5 pr-4 font-medium">Action</th>
+                  <th className="py-2.5 pr-4 font-medium">Actor</th>
+                  <th className="py-2.5 pr-4 font-medium">Target</th>
+                  <th className="py-2.5 font-medium">Timestamp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {logs.map((entry) => (
-                  <tr key={entry.id}>
-                    <td className="py-2 pr-4">
+                  <tr
+                    key={entry.id}
+                    className="transition-colors hover:bg-content/[0.03]"
+                  >
+                    <td className="py-2.5 pr-4">
                       <Badge variant="neutral">{entry.action}</Badge>
                     </td>
-                    <td className="py-2 pr-4 font-mono">{entry.actorId}</td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2.5 pr-4 font-mono">{entry.actorId}</td>
+                    <td className="py-2.5 pr-4 font-mono">
                       {entry.entityType}:{entry.entityId.slice(0, 8)}
                     </td>
-                    <td className="py-2 text-content-muted">
+                    <td className="py-2.5 font-mono text-content-muted tabular">
                       {formatLocalDateTime(String(entry.createdAt))}
                     </td>
                   </tr>
@@ -378,7 +407,7 @@ export function AdminDashboardPage() {
           </div>
         )}
 
-        <nav className="flex items-center justify-between pt-2">
+        <nav className="flex items-center justify-between border-t border-border-strong pt-4">
           <Button
             size="sm"
             variant="secondary"
@@ -387,7 +416,7 @@ export function AdminDashboardPage() {
           >
             Previous
           </Button>
-          <span className="text-xs text-content-muted">
+          <span className="font-mono text-xs uppercase tracking-label text-content-muted tabular">
             Page {page} of {totalPages}
           </span>
           <Button
@@ -408,7 +437,7 @@ export function AdminDashboardPage() {
       >
         {pendingConfirm && (
           <div className="space-y-4">
-            <p className="text-sm text-content-muted">
+            <p className="text-sm leading-relaxed text-content-muted">
               Are you sure you want to execute{" "}
               <strong className="text-content">{pendingConfirm.kind}</strong> on{" "}
               <code className="font-mono">{pendingConfirm.targetId}</code>?
