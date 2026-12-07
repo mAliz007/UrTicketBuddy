@@ -122,5 +122,24 @@ describe("Production Dockerization & CD Pipeline Validation [UTB-18]", () => {
       expect(content).toContain("MAX_ATTEMPTS=");
       expect(content).toContain("DELAY=");
     });
+
+    it("should manage standalone LGTM observability stack without exposing public ports [UTB-37]", () => {
+      const obsComposePath = path.join(
+        rootDir,
+        "docker-compose.observability.yml",
+      );
+      expect(fs.existsSync(obsComposePath)).toBe(true);
+      const obsContent = fs.readFileSync(obsComposePath, "utf-8");
+
+      expect(obsContent).toContain("grafana/otel-lgtm:");
+      expect(obsContent).toContain("127.0.0.1:${GRAFANA_PORT:-3005}:3000");
+      expect(obsContent).toContain("127.0.0.1:4318:4318");
+      expect(obsContent).not.toMatch(/"0\.0\.0\.0:/);
+      expect(obsContent).toContain("lgtm_data:/data");
+
+      const cdContent = fs.readFileSync(cdWorkflowPath, "utf-8");
+      expect(cdContent).toContain("docker-compose.observability.yml");
+      expect(cdContent).toContain("--alias lgtm");
+    });
   });
 });

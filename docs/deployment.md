@@ -153,6 +153,7 @@ UrTicketBuddy is live and serving traffic from the OCI Always Free instance:
 - **API Health**: [http://129.221.182.252/api/v1/health](http://129.221.182.252/api/v1/health)
 - **WebSockets**: `ws://129.221.182.252/socket.io/`
 - **Proxy Status**: [http://129.221.182.252/healthz](http://129.221.182.252/healthz)
+- **Grafana LGTM (SSH Tunnel Only)**: `ssh -L 3005:127.0.0.1:3005 ubuntu@129.221.182.252` $\rightarrow$ `http://localhost:3005` (decoupled via `docker-compose.observability.yml`; see [`infra/observability/README.md`](../infra/observability/README.md) and [`ADR-0003`](adr/0003-minimal-otel-lgtm-observability.md))
 
 ---
 

@@ -37,6 +37,10 @@ graph TD
     Realtime --> Redis
     Worker["NestJS Worker (worker:3002)"] --> Redis
     Worker --> PgBouncer
+
+    API -.->|OTLP HTTP :4318| LGTM["Grafana LGTM (utb_lgtm)\nPrometheus + Loki + Tempo\n127.0.0.1:3005"]
+    Realtime -.->|OTLP HTTP :4318| LGTM
+    Worker -.->|OTLP HTTP :4318| LGTM
 ```
 
 ---
@@ -162,21 +166,22 @@ This starts:
 
 ## Ports & Services Reference
 
-| Service              | Port    | Access Type    | Description                                                                           |
-| :------------------- | :------ | :------------- | :------------------------------------------------------------------------------------ |
-| **Nginx Proxy**      | `80`    | External       | Unified reverse proxy routing `/` to Web, `/api` to API, and `/socket.io` to Realtime |
-| **Web SPA**          | `5173`  | Direct / Proxy | React 18 single-page application built with Vite and Tailwind CSS                     |
-| **Endpoint Tester**  | `5174`  | Direct         | Standalone Postman-like API workbench (`apps/tester`) for testing REST endpoints      |
-| **Core API**         | `3000`  | Direct / Proxy | NestJS modular monolith REST API serving endpoints under `/api/v1`                    |
-| **Realtime Service** | `3001`  | Direct / Proxy | Socket.io WebSocket gateway for live seat locks and room subscriptions                |
-| **Worker Service**   | `3002`  | Direct         | NestJS standalone BullMQ queue processor exposing `/api/v1/health`                    |
-| **PostgreSQL**       | `5432`  | Direct         | PostgreSQL 16 database (direct DBA / migration access)                                |
-| **PgBouncer**        | `6432`  | Apps Only      | Transaction-pooling connection pooler; **all backend apps connect here**              |
-| **MongoDB**          | `27017` | Direct         | MongoDB 7 document store for parametric venue layouts                                 |
-| **Redis Stack**      | `6379`  | Direct         | Redis Stack (includes RedisBloom `bf:tickets` filter and fast seat locks)             |
-| **RedisInsight**     | `8001`  | Browser UI     | Web-based Redis visualization GUI (included with Redis Stack)                         |
-| **Elasticsearch**    | `9200`  | Direct         | Elasticsearch 8 single-node search engine for events and venues                       |
-| **pgAdmin 4**        | `5050`  | Browser UI     | PostgreSQL web administration console (login: `admin@urticketbuddy.local` / `admin`)  |
+| Service              | Port    | Access Type     | Description                                                                                   |
+| :------------------- | :------ | :-------------- | :-------------------------------------------------------------------------------------------- |
+| **Nginx Proxy**      | `80`    | External        | Unified reverse proxy routing `/` to Web, `/api` to API, and `/socket.io` to Realtime         |
+| **Web SPA**          | `5173`  | Direct / Proxy  | React 18 single-page application built with Vite and Tailwind CSS                             |
+| **Endpoint Tester**  | `5174`  | Direct          | Standalone Postman-like API workbench (`apps/tester`) for testing REST endpoints              |
+| **Core API**         | `3000`  | Direct / Proxy  | NestJS modular monolith REST API serving endpoints under `/api/v1`                            |
+| **Realtime Service** | `3001`  | Direct / Proxy  | Socket.io WebSocket gateway for live seat locks and room subscriptions                        |
+| **Worker Service**   | `3002`  | Direct          | NestJS standalone BullMQ queue processor exposing `/api/v1/health`                            |
+| **PostgreSQL**       | `5432`  | Direct          | PostgreSQL 16 database (direct DBA / migration access)                                        |
+| **PgBouncer**        | `6432`  | Apps Only       | Transaction-pooling connection pooler; **all backend apps connect here**                      |
+| **MongoDB**          | `27017` | Direct          | MongoDB 7 document store for parametric venue layouts                                         |
+| **Redis Stack**      | `6379`  | Direct          | Redis Stack (includes RedisBloom `bf:tickets` filter and fast seat locks)                     |
+| **RedisInsight**     | `8001`  | Browser UI      | Web-based Redis visualization GUI (included with Redis Stack)                                 |
+| **Elasticsearch**    | `9200`  | Direct          | Elasticsearch 8 single-node search engine for events and venues                               |
+| **pgAdmin 4**        | `5050`  | Browser UI      | PostgreSQL web administration console (login: `admin@urticketbuddy.local` / `admin`)          |
+| **Grafana LGTM**     | `3005`  | Localhost / SSH | Grafana UI + Prometheus (`:9090`) + OTLP (`:4317/:4318`) via `pnpm obs:up` (`127.0.0.1` only) |
 
 ---
 
@@ -201,9 +206,10 @@ UrTicketBuddy/
 │   ├── nginx/           # Nginx reverse proxy configuration with rate limiting & gzip
 │   ├── k8s/             # Kubernetes deployment manifests (kind-validated)
 │   ├── loadtests/       # 1,000-VU k6 stress scenarios, 5,000-seat seeder & DB/Redis invariant verifier
+│   ├── observability/   # Provisioned Grafana dashboards & OpenTelemetry LGTM docs (UTB-37)
 │   └── scripts/         # Automation and database maintenance scripts
 └── docs/
-    ├── adr/             # Architecture Decision Records (ADR-0001: Decisions D-1 to D-7)
+    ├── adr/             # Architecture Decision Records (ADR-0001..0003)
     ├── proposal/        # Project proposal and requirements specifications
     ├── reports/         # Analysis and performance reports
     └── runbooks/        # Operational playbooks
@@ -244,6 +250,9 @@ All common workflow tasks are orchestrated via Turborepo:
 | **Stop Infra**         | `pnpm down`           | Stop and remove all infrastructure containers                   |
 | **Start Prod Stack**   | `pnpm up:prod`        | Build and start all production containers with health checks    |
 | **Stop Prod Stack**    | `pnpm down:prod`      | Stop and remove all production containers                       |
+| **Start LGTM Stack**   | `pnpm obs:up`         | Start standalone `grafana/otel-lgtm` observability container    |
+| **Stop LGTM Stack**    | `pnpm obs:down`       | Stop standalone LGTM observability container                    |
+| **Tail LGTM Logs**     | `pnpm obs:logs`       | Stream logs from `utb_lgtm` container                           |
 | **Architecture Graph** | `pnpm graphify`       | Generate architectural knowledge graph and visual studio report |
 
 ---
@@ -256,6 +265,7 @@ Automated Continuous Deployment runs on push to `main` via GitHub Actions (`.git
 - **Microservices Dockerization**: Production-optimized, multi-stage Alpine Dockerfiles (`apps/api`, `apps/realtime`, `apps/worker`) running as unprivileged `node` user with stripped `devDependencies`.
 - **Production Orchestration**: [`docker-compose.prod.yml`](docker-compose.prod.yml) tying together API, Realtime, Worker, PostgreSQL, PgBouncer, MongoDB, Redis Stack (RedisBloom), and Nginx reverse proxy.
 - **Zero-Downtime Pipeline**: Automated SSH deployment executing rolling restarts and post-deploy health check pings on `GET /api/v1/health`.
+- **Observability & OpenTelemetry LGTM Stack (`UTB-37`)**: Standalone single-container `grafana/otel-lgtm` stack ([`docker-compose.observability.yml`](docker-compose.observability.yml), [`infra/observability/README.md`](infra/observability/README.md), [`ADR-0003`](docs/adr/0003-minimal-otel-lgtm-observability.md)) collecting distributed traces (Tempo), metrics (Prometheus), and secret-redacted OTLP logs (Loki) across `api`, `realtime`, and `worker` while binding strictly to `127.0.0.1:3005` for SSH-tunneled Grafana access.
 
 ---
 
@@ -334,6 +344,20 @@ UrTicketBuddy validates 1,000-concurrent-user booking integrity and sub-250ms p9
   - `ws-fanout-1000.js`: 1,000 ramped Socket.IO WebSocket connections verifying `seats-updated` fan-out latency.
 - **Database & Redis Invariant Verifier (`infra/loadtests/verify-invariants.ts`)**: Enforces (1) Zero Double-Booking (backed by PostgreSQL partial unique index `uq_active_ticket_seat`), (2) Redis `seat_sold` vs `seat_lock`/`hold_expiry` exclusivity, (3) Redis `SCARD` $\leftrightarrow$ PostgreSQL `SOLD` parity, and (4) Conservation of Money ($\sum \text{Orders} \equiv \sum \text{OrderItems} \equiv \sum \text{Tickets}$).
 - **CI Workflows ([`.github/workflows/loadtest.yml`](.github/workflows/loadtest.yml))**: Runs `pr-smoke` (50 VUs / 30s + `concurrency-invariants.e2e-spec.ts` + `verify-invariants.ts`) on every PR and `nightly-stress-1000` (1,000 VUs) on schedule.
+
+---
+
+## Observability & OpenTelemetry LGTM Stack (UTB-37)
+
+UrTicketBuddy ships a minimal, decoupled **Logs (Loki) + Dashboards (Grafana) + Distributed Traces (Tempo) + Metrics (Prometheus)** stack powered by Grafana's multi-arch `grafana/otel-lgtm` container ([`docker-compose.observability.yml`](docker-compose.observability.yml), [`infra/observability/README.md`](infra/observability/README.md), [`docs/adr/0003-minimal-otel-lgtm-observability.md`](docs/adr/0003-minimal-otel-lgtm-observability.md)):
+
+- **Zero-Config Single Container (`utb_lgtm`)**: Capped at `1536m` RAM with persistent `/data` storage (`lgtm_data`), auto-provisioned home dashboard (**UrTicketBuddy — System & Concurrency Overview**), and decoupled lifecycle so `cd.yml` deployments never interrupt Grafana or prune its image.
+- **Direct OTLP Instrumentation (`api`, `realtime`, `worker`)**: Early-load `telemetry.ts` (`@opentelemetry/sdk-node` + `@opentelemetry/auto-instrumentations-node`) captures Express, NestJS, TypeORM/`pg`, Mongoose, command-only `ioredis` spans, Socket.IO, and V8 runtime metrics while ignoring `/health` probes and remaining inert when `OTEL_ENABLED=false` or `NODE_ENV=test`.
+- **Zero-Trust Secret Redaction & Trace Correlation**: `OtelNestLogger` (`apps/api/src/common/telemetry/README.md`) strips `Bearer` tokens, passwords, cookies, and dynamic QR secrets before emitting `trace_id`/`span_id`-correlated OTLP logs, paired with `X-Request-Id` header propagation.
+- **Strict Loopback Security**: All host ports bind strictly to `127.0.0.1` (`:3005` Grafana, `:4317/:4318` OTLP, `:9090` Prometheus). Access OCI production Grafana exclusively via SSH tunnel:
+  ```bash
+  ssh -i <your-oci.key> -L 3005:127.0.0.1:3005 ubuntu@129.221.182.252
+  ```
 
 ---
 

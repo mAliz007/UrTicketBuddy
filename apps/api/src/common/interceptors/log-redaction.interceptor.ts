@@ -95,6 +95,11 @@ export class LogRedactionInterceptor implements NestInterceptor {
     const method = req?.method || "GET";
     const rawUrl = req?.originalUrl || req?.url || "/";
     const url = sanitizeUrl(rawUrl);
+    const reqIdHeader = req?.headers?.["x-request-id"];
+    const reqIdSuffix =
+      typeof reqIdHeader === "string" && reqIdHeader.length > 0
+        ? ` [reqId=${reqIdHeader}]`
+        : "";
     const startTime = Date.now();
 
     return next.handle().pipe(
@@ -102,7 +107,9 @@ export class LogRedactionInterceptor implements NestInterceptor {
         next: (_responseBody) => {
           const duration = Date.now() - startTime;
           const statusCode = res?.statusCode || 200;
-          this.logger.log(`[${method}] ${url} ${statusCode} - ${duration}ms`);
+          this.logger.log(
+            `[${method}] ${url} ${statusCode} - ${duration}ms${reqIdSuffix}`,
+          );
         },
         error: (err) => {
           const duration = Date.now() - startTime;
@@ -115,7 +122,7 @@ export class LogRedactionInterceptor implements NestInterceptor {
                 )
               : "Internal Error";
           this.logger.warn(
-            `[${method}] ${url} ${statusCode} - ${duration}ms - Error: ${safeError}`,
+            `[${method}] ${url} ${statusCode} - ${duration}ms${reqIdSuffix} - Error: ${safeError}`,
           );
         },
       }),

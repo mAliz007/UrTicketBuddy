@@ -10,6 +10,7 @@ Background processing engine powered by NestJS, `@nestjs/schedule`, BullMQ, and 
 - `ioredis`
 - `bullmq`
 - TypeORM (`@urticketbuddy/db`, optional PostgreSQL sync)
+- OpenTelemetry (`@opentelemetry/sdk-node`, `@opentelemetry/auto-instrumentations-node`, `@opentelemetry/api`, `@opentelemetry/api-logs`)
 
 ## Port & Endpoints
 
@@ -50,6 +51,7 @@ Configured via `@urticketbuddy/config` (`loadEnv()`):
 - `WORKER_PORT` (default `3002`)
 - `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`
 - `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (optional for `event_seats` sync)
+- `OTEL_ENABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` (`urticketbuddy-worker`), `OTEL_SERVICE_NAMESPACE`, `OTEL_TRACES_SAMPLER_ARG`, `LOG_JSON` (see [Observability Stack](../../infra/observability/README.md))
 
 ## BullMQ Processors & Queues
 
@@ -66,6 +68,11 @@ Run `pnpm search:reindex` (from root) or `pnpm --filter @urticketbuddy/worker se
 
 - `ELASTICSEARCH_NODE`, `ELASTICSEARCH_USERNAME`, `ELASTICSEARCH_PASSWORD`, `ELASTICSEARCH_API_KEY`, `ELASTICSEARCH_INDEX_ALIAS` (defaults to `events`)
 
+## Observability & OpenTelemetry (`UTB-37`)
+
+- **Telemetry Bootstrap (`src/telemetry.ts`)**: Loaded first in `src/main.ts` when `OTEL_ENABLED=true` (disabled automatically in `NODE_ENV=test`), exporting TypeORM/`pg`, `ioredis` (command-name-only spans for `expire_due.lua` sweeps and BullMQ operations), and V8 heap/runtime metrics over OTLP HTTP while ignoring `/health` probes.
+- **Secret-Safe Worker Logs (`src/otel-logger.ts`)**: `OtelNestLogger` scrubs `masterTicketSecret`, `Bearer` tokens, and credentials before writing structured JSON logs (`LOG_JSON=true`) and correlated OTLP log records to Loki.
+
 ## Testing
 
 ```bash
@@ -73,5 +80,5 @@ Run `pnpm search:reindex` (from root) or `pnpm --filter @urticketbuddy/worker se
 pnpm --filter @urticketbuddy/worker test
 
 # Unit tests only
-pnpm --filter @urticketbuddy/worker test -- test/expiry.service.spec.ts src/health/health.controller.spec.ts
+pnpm --filter @urticketbuddy/worker test -- test/expiry.service.spec.ts src/health/health.controller.spec.ts src/telemetry.spec.ts
 ```
