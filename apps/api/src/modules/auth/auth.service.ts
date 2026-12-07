@@ -10,11 +10,16 @@ import {
   NotFoundException,
   Logger,
 } from "@nestjs/common";
-import { Repository } from "typeorm";
+import { DataSource, Repository } from "typeorm";
 import { JwtService } from "@nestjs/jwt";
 import * as crypto from "crypto";
 import type { Response } from "express";
-import { User, RefreshToken, AuditLog } from "@urticketbuddy/db";
+import {
+  User,
+  RefreshToken,
+  AuditLog,
+  OrganizerApplication,
+} from "@urticketbuddy/db";
 import { loadEnv } from "@urticketbuddy/config";
 import { hashPasswordArgon2id, verifyPasswordArgon2id } from "./password.util";
 import {
@@ -28,10 +33,14 @@ import {
   AuthUser,
   CreateGateStaffRequest,
   CreateGateStaffRequestSchema,
+  CreateOrganizerApplicationRequest,
+  CreateOrganizerApplicationSchema,
+  OrganizerApplicationStatus,
   UpdateProfileRequest,
   UpdateProfileRequestSchema,
 } from "@urticketbuddy/contracts";
 import {
+  DATA_SOURCE,
   USER_REPOSITORY,
   REFRESH_TOKEN_REPOSITORY,
   AUDIT_LOG_REPOSITORY,
@@ -50,6 +59,9 @@ export class AuthService {
     @Optional()
     @Inject(AUDIT_LOG_REPOSITORY)
     private readonly auditLogRepository?: Repository<AuditLog>,
+    @Optional()
+    @Inject(DATA_SOURCE)
+    private readonly dataSource?: DataSource,
   ) {}
 
   async register(
@@ -452,6 +464,60 @@ export class AuthService {
       });
     }
     return this.sanitizeUser(user);
+  }
+
+  async submitOrganizerApplication(
+    userId: string,
+    data: CreateOrganizerApplicationRequest,
+  ) {
+    const parsed = CreateOrganizerApplicationSchema.safeParse(data);
+    if (!parsed.success) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.VALIDATION_ERROR,
+        message: "Invalid organizer application payload",
+        details: parsed.error.issues,
+      });
+    }
+
+    const appRepo = this.dataSource?.getRepository(OrganizerApplication);
+    if (!appRepo) {
+      throw new BadRequestException({
+        code: ErrorCode.INTERNAL_SERVER_ERROR,
+        message: "Database connection unavailable for organizer applications",
+      });
+    }
+
+    const existingPending = await appRepo.findOne({
+      where: { userId, status: OrganizerApplicationStatus.PENDING },
+    });
+    if (existingPending) {
+      throw new ConflictException({
+        code: ErrorCode.CONFLICT,
+        message: "You already have a pending organizer application",
+      });
+    }
+
+    const application = appRepo.create({
+      userId,
+      organizationName: parsed.data.organizationName,
+      contactEmail: parsed.data.contactEmail,
+      venueDescription: parsed.data.venueDescription ?? null,
+      status: OrganizerApplicationStatus.PENDING,
+      rejectionReason: null,
+    });
+    return appRepo.save(application);
+  }
+
+  async getMyOrganizerApplication(userId: string) {
+    const appRepo = this.dataSource?.getRepository(OrganizerApplication);
+    if (!appRepo) {
+      return null;
+    }
+    const latest = await appRepo.findOne({
+      where: { userId },
+      order: { createdAt: "DESC" },
+    });
+    return latest ?? null;
   }
 
   setRefreshTokenCookie(res: Response, token: string): void {

@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   UseGuards,
@@ -11,6 +12,7 @@ import {
   UserRole,
   AuthUser,
   CreateGateStaffRequest,
+  CreateOrganizerApplicationRequest,
 } from "@urticketbuddy/contracts";
 import { AuditLogInterceptor } from "../admin/audit-log.interceptor";
 import { AuthService } from "./auth.service";
@@ -24,6 +26,32 @@ import { CurrentUser } from "./decorators/current-user.decorator";
 @UseInterceptors(AuditLogInterceptor)
 export class OrganizerController {
   constructor(private readonly authService: AuthService) {}
+
+  @Roles(
+    UserRole.CUSTOMER,
+    UserRole.ORGANIZER,
+    UserRole.GATE_STAFF,
+    UserRole.ADMIN,
+  )
+  @Post("applications")
+  @HttpCode(HttpStatus.CREATED)
+  async submitApplication(
+    @CurrentUser() user: AuthUser,
+    @Body() body: CreateOrganizerApplicationRequest,
+  ) {
+    return this.authService.submitOrganizerApplication(user.id, body);
+  }
+
+  @Roles(
+    UserRole.CUSTOMER,
+    UserRole.ORGANIZER,
+    UserRole.GATE_STAFF,
+    UserRole.ADMIN,
+  )
+  @Get("applications/me")
+  async getMyApplication(@CurrentUser() user: AuthUser) {
+    return this.authService.getMyOrganizerApplication(user.id);
+  }
 
   @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
   @Post("gate-staff")
