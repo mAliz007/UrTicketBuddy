@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import type { SectionConfig } from "@urticketbuddy/contracts";
 import { ApiError, api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
-import { formatMoney } from "@/lib/format";
+import { cn, formatMoney } from "@/lib/format";
 import { Badge, Button, Input, Select, Skeleton } from "@/components/ui";
 import {
   buildVenueLayoutFromDocument,
@@ -41,6 +41,18 @@ export function VenueBuilderPage() {
   const seats = useMemo(() => generateBuilderSeats(doc), [doc]);
   const selectedSection =
     doc.sections.find((s) => s.id === selectedSectionId) ?? null;
+
+  const grossPotentialMinor = useMemo(() => {
+    const tierMap = new Map(doc.tiers.map((t) => [t.id, t.priceMinor]));
+    const fallback = doc.tiers[0]?.priceMinor ?? 0;
+    let sum = 0;
+    for (const s of seats) {
+      if (s.state === "DISABLED") continue;
+      const tierPrice = s.tierId ? tierMap.get(s.tierId) : undefined;
+      sum += tierPrice ?? fallback;
+    }
+    return sum;
+  }, [seats, doc.tiers]);
 
   const updateDoc = (updater: (prev: typeof doc) => typeof doc) => {
     setHistory((prev) => commitBuilderChange(prev, updater(prev.present)));
@@ -164,36 +176,50 @@ export function VenueBuilderPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Studio Ink Drafting Toolbar */}
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-ink-line bg-ink px-5 py-4 text-paper">
         <div>
-          <h1 className="text-2xl font-bold text-content">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] uppercase tracking-label text-brand-400">
+              Floorplan Studio
+            </span>
+            <Badge variant="warning">Draft</Badge>
+          </div>
+          <h1 className="heading-xl mt-1 text-xl text-paper sm:text-2xl">
             Parametric Venue Builder
           </h1>
-          <p className="text-sm text-content-muted">
-            Design seating layouts with Grid, Arc, Table Cluster, and
-            obstruction primitives powered by{" "}
+          <p className="mt-0.5 text-xs text-paper-dim">
+            Grid, Arc, Table Cluster, and obstruction primitives via{" "}
             <code>@urticketbuddy/venue-engine</code>.
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             disabled={history.past.length === 0}
             onClick={() => setHistory((h) => undoBuilder(h))}
+            className="border border-ink-line text-paper hover:bg-paper/10"
           >
             Undo
           </Button>
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             disabled={history.future.length === 0}
             onClick={() => setHistory((h) => redoBuilder(h))}
+            className="border border-ink-line text-paper hover:bg-paper/10"
           >
             Redo
           </Button>
-          <Button variant="secondary" size="sm" onClick={handleOpenExport}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleOpenExport}
+            className="border border-paper/70 text-paper hover:bg-paper hover:text-ink"
+          >
             JSON Import / Export
           </Button>
           <Button
@@ -207,30 +233,31 @@ export function VenueBuilderPage() {
       </header>
 
       {saveMessage && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-500">
+        <div className="rounded-md border border-l-4 border-border border-l-emerald-500 bg-surface-elevated px-4 py-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
           {saveMessage}
         </div>
       )}
       {validationDetails && (
         <div
           role="alert"
-          className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-500"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated px-4 py-2.5 text-xs font-medium text-red-600 dark:text-red-400"
         >
           {validationDetails}
         </div>
       )}
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-elevated p-3">
-        <Input
-          label="Venue name"
-          value={doc.name}
-          onChange={(e) =>
-            updateDoc((prev) => ({ ...prev, name: e.target.value }))
-          }
-          className="max-w-xs"
-        />
-        <div className="flex flex-wrap items-end gap-2 pt-5">
+      {/* Generator Bar */}
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-border bg-surface-elevated p-4">
+        <div className="w-full max-w-xs">
+          <Input
+            label="Venue name"
+            value={doc.name}
+            onChange={(e) =>
+              updateDoc((prev) => ({ ...prev, name: e.target.value }))
+            }
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant="secondary"
@@ -258,11 +285,11 @@ export function VenueBuilderPage() {
         </div>
       </div>
 
-      {/* Main 3-column builder workspace */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-4">
+      {/* Main Builder Workspace */}
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="min-w-0 space-y-4">
           <Suspense
-            fallback={<Skeleton className="h-[540px] w-full rounded-2xl" />}
+            fallback={<Skeleton className="h-[540px] w-full rounded-md" />}
           >
             <VenueBuilderCanvas
               doc={doc}
@@ -274,53 +301,72 @@ export function VenueBuilderPage() {
             />
           </Suspense>
 
-          {/* Seat state legend */}
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface-elevated px-4 py-3 text-xs">
-            <span className="font-semibold text-content">Legend:</span>
+          <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface-elevated px-4 py-3 text-xs">
+            <span className="label-mono">Seat States</span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-available" />
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-available" />
               Available
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-held" />
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-held" />
               Held
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-sold" />
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-sold" />
               Sold
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-seat-disabled" />
+              <span className="h-2.5 w-2.5 rounded-full bg-seat-disabled" />
               Disabled / Obstructed
             </span>
           </div>
         </div>
 
-        {/* Property & Tier Panels */}
+        {/* Parametric Inspector & Tier Rail */}
         <aside className="space-y-4">
-          <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-4">
-            <h2 className="text-sm font-semibold text-content">
+          {/* Live Capacity & Revenue Box */}
+          <div className="grid grid-cols-2 overflow-hidden rounded-md border border-border-strong bg-surface-elevated">
+            <div className="p-3.5">
+              <p className="label-mono">Capacity</p>
+              <p className="display-xl tabular mt-1 text-2xl text-content">
+                {seats.length}
+              </p>
+            </div>
+            <div className="border-l border-border-strong p-3.5">
+              <p className="label-mono">If Sold Out</p>
+              <p className="mt-1.5 font-display text-base font-extrabold text-content tabular">
+                {formatMoney(grossPotentialMinor)}
+              </p>
+            </div>
+          </div>
+
+          <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
+            <h2 className="font-display text-sm font-extrabold text-content">
               Sections ({doc.sections.length})
             </h2>
             <div className="flex flex-wrap gap-1.5">
-              {doc.sections.map((section) => (
-                <button
-                  key={section.id}
-                  type="button"
-                  onClick={() => setSelectedSectionId(section.id)}
-                  className={`focus-ring rounded-lg border px-2.5 py-1 text-xs font-medium ${
-                    section.id === selectedSectionId
-                      ? "border-brand-500 bg-brand-600 text-white"
-                      : "border-border bg-surface text-content hover:bg-surface-muted"
-                  }`}
-                >
-                  {section.name ?? section.id} ({section.type})
-                </button>
-              ))}
+              {doc.sections.map((section) => {
+                const active = section.id === selectedSectionId;
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => setSelectedSectionId(section.id)}
+                    className={cn(
+                      "focus-ring rounded-sm border px-2.5 py-1 font-mono text-xs font-medium transition-colors",
+                      active
+                        ? "border-content bg-content text-surface"
+                        : "border-border bg-surface text-content hover:border-content/50",
+                    )}
+                  >
+                    {section.name ?? section.id} ({section.type})
+                  </button>
+                );
+              })}
             </div>
 
             {selectedSection && (
-              <div className="space-y-2 border-t border-border pt-3">
+              <div className="space-y-3 border-t border-border pt-3">
                 <Input
                   label="Section Name"
                   value={selectedSection.name ?? selectedSection.id}
@@ -329,7 +375,7 @@ export function VenueBuilderPage() {
                   }
                 />
                 {selectedSection.type === "grid" && (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <Input
                       label="Rows"
                       type="number"
@@ -355,7 +401,7 @@ export function VenueBuilderPage() {
                   </div>
                 )}
                 {selectedSection.type === "arc" && (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <Input
                       label="Rows"
                       type="number"
@@ -371,6 +417,7 @@ export function VenueBuilderPage() {
                       label="Inner Radius"
                       type="number"
                       min={40}
+                      unit="px"
                       value={selectedSection.rInner}
                       onChange={(e) =>
                         updateSelectedSection({
@@ -381,7 +428,7 @@ export function VenueBuilderPage() {
                   </div>
                 )}
                 {selectedSection.type === "table" && (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <Input
                       label="Seats"
                       type="number"
@@ -397,6 +444,7 @@ export function VenueBuilderPage() {
                       label="Table Radius"
                       type="number"
                       min={16}
+                      unit="px"
                       value={selectedSection.tableRadius}
                       onChange={(e) =>
                         updateSelectedSection({
@@ -424,9 +472,9 @@ export function VenueBuilderPage() {
             )}
           </section>
 
-          <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-4">
+          <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-content">
+              <h2 className="font-display text-sm font-extrabold text-content">
                 Pricing Tiers
               </h2>
               <Badge variant="neutral">{selectedSeatIds.size} selected</Badge>
@@ -435,17 +483,17 @@ export function VenueBuilderPage() {
               {doc.tiers.map((tier) => (
                 <li
                   key={tier.id}
-                  className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2"
+                  className="flex items-center justify-between rounded border border-border bg-surface px-3 py-2"
                 >
-                  <span className="flex items-center gap-2 font-medium text-content">
+                  <span className="flex items-center gap-2 font-semibold text-content">
                     <span
-                      className="h-3 w-3 rounded-full"
+                      className="h-2.5 w-2.5 rounded-full"
                       style={{ backgroundColor: tier.color }}
                     />
                     {tier.name}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-content-muted">
+                    <span className="font-mono text-content-muted tabular">
                       {formatMoney(tier.priceMinor)}
                     </span>
                     {selectedSeatIds.size > 0 && (
@@ -466,9 +514,9 @@ export function VenueBuilderPage() {
       </div>
 
       {jsonDrawerOpen && (
-        <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-4">
+        <section className="space-y-3 rounded-md border border-border-strong bg-surface-elevated p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-content">
+            <h2 className="font-display text-sm font-extrabold text-content">
               Layout JSON (schemaVersion: 1)
             </h2>
             <Button
@@ -484,10 +532,13 @@ export function VenueBuilderPage() {
             rows={10}
             value={jsonBuffer}
             onChange={(e) => setJsonBuffer(e.target.value)}
-            className="focus-ring w-full rounded-xl border border-border bg-surface p-3 font-mono text-xs text-content"
+            className="focus-ring w-full rounded border border-border bg-surface p-3 font-mono text-xs text-content"
           />
           {jsonError && (
-            <p role="alert" className="text-xs text-red-500">
+            <p
+              role="alert"
+              className="text-xs font-medium text-red-600 dark:text-red-400"
+            >
               {jsonError}
             </p>
           )}
