@@ -20,10 +20,10 @@ export interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const VARIANT_CLASSES: Record<ToastVariant, string> = {
-  info: "border-brand-500/40 bg-surface-elevated text-content",
-  success: "border-emerald-500/40 bg-surface-elevated text-content",
-  warning: "border-amber-500/40 bg-surface-elevated text-content",
-  error: "border-red-500/40 bg-surface-elevated text-content",
+  info: "border-l-accent-fill",
+  success: "border-l-emerald-500",
+  warning: "border-l-amber-500",
+  error: "border-l-red-500",
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -55,14 +55,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             role="status"
             className={cn(
-              "flex items-start justify-between gap-3 rounded-xl border p-4 shadow-lg",
+              "flex animate-fade-up items-start justify-between gap-3 rounded-md border border-l-4 border-ink-line bg-ink p-4 text-paper shadow-lg",
               VARIANT_CLASSES[toast.variant ?? "info"],
             )}
           >
             <div className="min-w-0">
               <p className="text-sm font-semibold">{toast.title}</p>
               {toast.description && (
-                <p className="mt-1 text-xs text-content-muted">
+                <p className="mt-1 text-xs text-paper-dim">
                   {toast.description}
                 </p>
               )}
@@ -71,7 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label="Dismiss notification"
-              className="focus-ring rounded p-1 text-content-muted hover:bg-surface-muted hover:text-content"
+              className="focus-ring rounded p-1 text-paper-dim hover:bg-paper/10 hover:text-paper"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
