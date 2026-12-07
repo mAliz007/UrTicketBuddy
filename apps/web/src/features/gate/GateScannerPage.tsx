@@ -19,27 +19,27 @@ const RESULT_STYLES: Record<
   { bg: string; label: string; badge: "success" | "warning" | "danger" }
 > = {
   [ScanResult.VALID]: {
-    bg: "border-emerald-500 bg-emerald-500/15 text-emerald-400",
+    bg: "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
     label: "VALID ENTRY",
     badge: "success",
   },
   [ScanResult.USED]: {
-    bg: "border-amber-500 bg-amber-500/15 text-amber-400",
+    bg: "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-400",
     label: "ALREADY USED",
     badge: "warning",
   },
   [ScanResult.INVALID]: {
-    bg: "border-red-500 bg-red-500/15 text-red-400",
+    bg: "border-red-500 bg-red-500/15 text-red-700 dark:text-red-400",
     label: "INVALID TICKET",
     badge: "danger",
   },
   [ScanResult.EXPIRED]: {
-    bg: "border-red-500 bg-red-500/15 text-red-400",
+    bg: "border-red-500 bg-red-500/15 text-red-700 dark:text-red-400",
     label: "QR EXPIRED",
     badge: "danger",
   },
   [ScanResult.WRONG_EVENT]: {
-    bg: "border-red-500 bg-red-500/15 text-red-400",
+    bg: "border-red-500 bg-red-500/15 text-red-700 dark:text-red-400",
     label: "WRONG EVENT",
     badge: "danger",
   },
@@ -124,8 +124,9 @@ export function GateScannerPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-content">
+      <header className="space-y-1.5 border-b border-border-strong pb-4">
+        <p className="eyebrow">Entry Verification</p>
+        <h1 className="heading-xl text-2xl text-content sm:text-3xl">
           Turnstile Gate Scanner
         </h1>
         <p className="text-xs text-content-muted">
@@ -138,28 +139,36 @@ export function GateScannerPage() {
         label="Active Event ID"
         value={eventId}
         onChange={(e) => setEventId(e.target.value)}
+        className="font-mono text-xs"
       />
 
       {lastScan && resultStyle && (
         <section
           role="status"
           aria-live="assertive"
-          className={`space-y-2 rounded-2xl border-2 p-5 text-center ${resultStyle.bg}`}
+          className={`space-y-2 rounded-md border-2 p-6 text-center ${resultStyle.bg}`}
         >
           <Badge variant={resultStyle.badge}>{resultStyle.label}</Badge>
-          <p className="text-base font-bold">{lastScan.message}</p>
+          <p className="font-display text-lg font-extrabold">
+            {lastScan.message}
+          </p>
           {lastScan.seatId && (
-            <p className="font-mono text-xs">Seat: {lastScan.seatId}</p>
+            <p className="font-mono text-xs font-bold">
+              Seat: {lastScan.seatId}
+            </p>
           )}
         </section>
       )}
 
-      <section className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-4">
+      {/* High-contrast Camera Viewfinder with vermilion corner brackets */}
+      <section className="space-y-3 rounded-md border border-ink-line bg-ink p-4 text-paper">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-content">Camera Scanner</h2>
+          <h2 className="font-mono text-xs font-bold uppercase tracking-label text-paper">
+            Camera Scanner
+          </h2>
           <Button
             size="sm"
-            variant="secondary"
+            variant={cameraActive ? "danger" : "primary"}
             onClick={() => {
               setCameraError(null);
               setCameraActive((prev) => !prev);
@@ -169,16 +178,40 @@ export function GateScannerPage() {
           </Button>
         </div>
 
-        {cameraActive && (
-          <video
-            ref={videoRef}
-            className="h-56 w-full rounded-xl bg-black object-cover"
-            muted
-            playsInline
+        <div className="relative overflow-hidden rounded-sm border border-ink-line bg-ink-soft">
+          {cameraActive ? (
+            <video
+              ref={videoRef}
+              className="h-56 w-full object-cover"
+              muted
+              playsInline
+            />
+          ) : (
+            <div className="dot-grid-ink grid h-40 place-items-center font-mono text-xs text-paper-dim">
+              CAMERA STANDBY · TAP START CAMERA
+            </div>
+          )}
+          {/* Targeting corner brackets */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-3 h-4 w-4 border-l-2 border-t-2 border-accent-fill"
           />
-        )}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-3 h-4 w-4 border-r-2 border-t-2 border-accent-fill"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 border-b-2 border-l-2 border-accent-fill"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2 border-accent-fill"
+          />
+        </div>
+
         {cameraError && (
-          <p role="alert" className="text-xs text-amber-500">
+          <p role="alert" className="font-mono text-xs text-amber-400">
             {cameraError}
           </p>
         )}
@@ -186,9 +219,9 @@ export function GateScannerPage() {
 
       <form
         onSubmit={handleManualSubmit}
-        className="space-y-3 rounded-2xl border border-border bg-surface-elevated p-4"
+        className="space-y-3 rounded-md border border-border bg-surface-elevated p-5"
       >
-        <h2 className="text-sm font-semibold text-content">
+        <h2 className="font-display text-sm font-extrabold text-content">
           Manual Token Fallback
         </h2>
         <Input
@@ -196,9 +229,11 @@ export function GateScannerPage() {
           placeholder="Paste scanned token payload"
           value={manualToken}
           onChange={(e) => setManualToken(e.target.value)}
+          className="font-mono text-xs"
         />
         <Button
           type="submit"
+          size="lg"
           className="w-full"
           loading={scanMutation.isPending}
         >
@@ -207,22 +242,22 @@ export function GateScannerPage() {
       </form>
 
       {metrics && (
-        <section className="grid grid-cols-3 gap-3 rounded-2xl border border-border bg-surface-elevated p-4 text-center text-xs">
-          <div>
-            <p className="text-content-muted">Valid</p>
-            <p className="text-lg font-bold text-emerald-500">
+        <section className="grid grid-cols-3 overflow-hidden rounded-md border border-border-strong bg-surface-elevated text-center">
+          <div className="p-3.5">
+            <p className="label-mono">Valid</p>
+            <p className="display-xl tabular mt-1 text-2xl text-emerald-600 dark:text-emerald-400">
               {metrics.validScans}
             </p>
           </div>
-          <div>
-            <p className="text-content-muted">Rejected</p>
-            <p className="text-lg font-bold text-red-500">
+          <div className="border-x border-border p-3.5">
+            <p className="label-mono">Rejected</p>
+            <p className="display-xl tabular mt-1 text-2xl text-red-600 dark:text-red-400">
               {metrics.rejectedScans}
             </p>
           </div>
-          <div>
-            <p className="text-content-muted">Velocity/min</p>
-            <p className="text-lg font-bold text-content">
+          <div className="p-3.5">
+            <p className="label-mono">Velocity/min</p>
+            <p className="display-xl tabular mt-1 text-2xl text-content">
               {metrics.entryVelocityPerMinute}
             </p>
           </div>
