@@ -5,6 +5,7 @@ import { CustomerLayout } from "@/layouts/CustomerLayout";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
 const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
+const CheckoutPage = lazy(() => import("@/features/checkout/CheckoutPage"));
 
 export const customerRoutes: RouteObject[] = [
   {
@@ -53,13 +54,7 @@ export const customerRoutes: RouteObject[] = [
       },
       {
         path: "checkout/:eventId",
-        element: (
-          <ShellPlaceholderPage
-            title="Checkout"
-            description="Order checkout flow arrives in UTB-28."
-            ticket="UTB-28"
-          />
-        ),
+        element: <CheckoutPage />,
       },
     ],
   },
