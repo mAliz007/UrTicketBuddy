@@ -14,6 +14,7 @@ import {
   EventSeat,
   User,
   RefreshToken,
+  OrganizerApplication,
 } from "@urticketbuddy/db";
 import {
   OrderStatus,
@@ -323,6 +324,18 @@ export class AdminService {
 
     await this.userRepository.save(user);
 
+    if (typeof this.dataSource?.getRepository === "function") {
+      const appRepo = this.dataSource.getRepository(OrganizerApplication);
+      const pendingApp = await appRepo?.findOne?.({
+        where: { userId, status: "PENDING" },
+      });
+      if (pendingApp) {
+        pendingApp.status = "APPROVED";
+        pendingApp.rejectionReason = null;
+        await appRepo.save(pendingApp);
+      }
+    }
+
     const { actorId, actorRole } = this.extractActor(adminUser);
     await this.auditService.recordLog({
       actorId,
@@ -376,6 +389,18 @@ export class AdminService {
     user.organizerTenantId = null;
 
     await this.userRepository.save(user);
+
+    if (typeof this.dataSource?.getRepository === "function") {
+      const appRepo = this.dataSource.getRepository(OrganizerApplication);
+      const pendingApp = await appRepo?.findOne?.({
+        where: { userId, status: "PENDING" },
+      });
+      if (pendingApp) {
+        pendingApp.status = "REJECTED";
+        pendingApp.rejectionReason = reason || null;
+        await appRepo.save(pendingApp);
+      }
+    }
 
     const { actorId, actorRole } = this.extractActor(adminUser);
     await this.auditService.recordLog({
