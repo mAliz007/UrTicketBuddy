@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { Menu, Moon, Sun, Ticket, X } from "lucide-react";
+import { LogOut, Menu, Moon, Sun, Ticket, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useUiStore } from "@/stores/uiStore";
 import { Button, Logo, buttonClasses } from "@/components/ui";
@@ -23,6 +23,19 @@ export function PublicLayout() {
 
   const isActive = (to: string) =>
     pathname === to || (to !== "/" && pathname.startsWith(`${to}/`));
+
+  const displayName = user
+    ? `${user.firstName} ${user.lastName}`.trim() ||
+      user.email.split("@")[0] ||
+      "Account"
+    : "";
+  const initials = user
+    ? (
+        `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}` ||
+        user.email[0] ||
+        "U"
+      ).toUpperCase()
+    : "";
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-surface text-content">
@@ -94,13 +107,31 @@ export function PublicLayout() {
             </Button>
 
             {isAuthenticated && user ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void logout()}
-              >
-                Sign out ({user.role})
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  to="/account"
+                  aria-label={`Account profile for ${displayName}`}
+                  className="focus-ring inline-flex h-8 max-w-[160px] items-center gap-2 rounded border border-border bg-surface-elevated px-2 text-[13px] font-semibold text-content transition-colors hover:border-content"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid h-5 w-5 shrink-0 place-items-center rounded-sm bg-accent-fill font-mono text-[10px] font-bold text-accent-ink"
+                  >
+                    {initials}
+                  </span>
+                  <span className="truncate">{displayName}</span>
+                </Link>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void logout()}
+                  aria-label="Sign out"
+                  className="px-2 sm:px-3"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Sign out</span>
+                </Button>
+              </div>
             ) : (
               <Link to="/login" className={buttonClasses("secondary", "sm")}>
                 Sign in
@@ -128,18 +159,20 @@ export function PublicLayout() {
             aria-label="Mobile"
             className="flex flex-col divide-y divide-border border-t border-border-strong bg-surface-elevated px-4 py-2 text-sm md:hidden"
           >
-            {[...PRIMARY_NAV, { to: "/wallet", label: "Wallet" }].map(
-              (item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="focus-ring py-2.5 font-medium text-content hover:text-accent"
-                >
-                  {item.label}
-                </Link>
-              ),
-            )}
+            {[
+              ...PRIMARY_NAV,
+              { to: "/wallet", label: "Wallet" },
+              { to: "/account", label: "Account & Profile" },
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileMenuOpen(false)}
+                className="focus-ring py-2.5 font-medium text-content hover:text-accent"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         )}
       </header>
