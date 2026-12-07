@@ -3,6 +3,11 @@ import type { RouteObject } from "react-router-dom";
 import { PublicLayout } from "@/layouts/PublicLayout";
 
 const ShellPlaceholderPage = lazy(() => import("@/pages/ShellPlaceholderPage"));
+const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
+const RegisterPage = lazy(() => import("@/features/auth/RegisterPage"));
+const OAuthCallbackPage = lazy(
+  () => import("@/features/auth/OAuthCallbackPage"),
+);
 
 export const publicRoutes: RouteObject[] = [
   {
@@ -30,23 +35,19 @@ export const publicRoutes: RouteObject[] = [
       },
       {
         path: "login",
-        element: (
-          <ShellPlaceholderPage
-            title="Sign In"
-            description="Authentication screens arrive in UTB-3 web step."
-            ticket="UTB-3"
-          />
-        ),
+        element: <LoginPage />,
       },
       {
         path: "register",
-        element: (
-          <ShellPlaceholderPage
-            title="Create Account"
-            description="Customer registration arrives in UTB-3 web step."
-            ticket="UTB-3"
-          />
-        ),
+        element: <RegisterPage />,
+      },
+      {
+        path: "auth/callback",
+        element: <OAuthCallbackPage />,
+      },
+      {
+        path: "auth/google/callback",
+        element: <OAuthCallbackPage />,
       },
     ],
   },

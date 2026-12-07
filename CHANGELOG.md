@@ -4,6 +4,18 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-3-WEB] - 2026-12-04
+
+**Branch:** `feat/UTB-3-auth-web` (sub-branches: `feat/UTB-3-auth-web--auth-store`, `--pages`) | **Jira:** `KAN-6` (Web auth gap)
+
+### Deliverables
+
+- **In-Memory Auth Store & Real `useAuth()` (`apps/web/src/stores/authStore.ts`, `apps/web/src/lib/auth.ts`):** Replaced mock auth with real cookie-backed `AuthProvider` (silent refresh via `POST /api/v1/auth/refresh`, `X-XSRF-TOKEN` CSRF hook, in-memory Zustand access token only, logout).
+- **Auth Screens & Guards (`apps/web/src/features/auth`):** Built zod-validated `LoginPage` (including `429` throttling UX and Google OAuth button), `RegisterPage` (strictly without a `role` field), `OAuthCallbackPage`, `ProtectedRoute`, and `ForbiddenPage` (403).
+- **Routes & Tests:** Wired `/login`, `/register`, `/auth/callback`, and role-gated route groups (`customer`, `organizer`, `gate`, `admin`); added Vitest suites in `auth.spec.tsx` and updated `routes.spec.tsx`.
+
+---
+
 ## [UTB-4] - 2026-12-04
 
 **Branch:** `feat/UTB-4-web-shell` (sub-branches: `feat/UTB-4-web-shell--design-system`, `--ui-kit`, `--api-auth-socket`, `--router-stores`, `--tests-docs`) | **Jira:** `KAN-7`
