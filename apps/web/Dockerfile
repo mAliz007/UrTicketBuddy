@@ -12,7 +12,7 @@ COPY apps/tester/package.json ./apps/tester/
 COPY apps/web/ ./apps/web/
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
   pnpm install --frozen-lockfile
-RUN pnpm --filter @urticketbuddy/web build
+RUN pnpm --filter @urticketbuddy/web... build
 
 FROM nginx:alpine AS runner
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
