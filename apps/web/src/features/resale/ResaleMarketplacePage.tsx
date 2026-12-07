@@ -22,8 +22,8 @@ export interface ResaleListingItem {
 }
 
 export function ResaleMarketplacePage() {
-  const qc = useQueryClient();
   const { user } = useAuth();
+  const qc = useQueryClient();
   const [eventFilter, setEventFilter] = useState("");
   const [banner, setBanner] = useState<{
     tone: "ok" | "error";
@@ -86,14 +86,16 @@ export function ResaleMarketplacePage() {
   const listings = data ?? [];
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-content">
+    <div className="space-y-8">
+      <header className="space-y-2 border-b border-border-strong pb-6">
+        <p className="eyebrow">Fan-to-Fan Exchange · Max 110%</p>
+        <h1 className="display-xl text-4xl text-content sm:text-5xl">
           Capped P2P Resale Marketplace
         </h1>
-        <p className="text-sm text-content-muted">
+        <p className="max-w-2xl text-sm text-content-muted">
           Verified face-value-capped resale (max 110%). Every transfer rotates
-          the ticket&apos;s cryptographic seed.
+          the ticket&apos;s cryptographic seed so seller screenshots immediately
+          expire.
         </p>
       </header>
 
@@ -109,10 +111,10 @@ export function ResaleMarketplacePage() {
       {banner && (
         <div
           role={banner.tone === "error" ? "alert" : "status"}
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-md border border-l-4 border-border bg-surface-elevated px-4 py-3 text-sm font-medium ${
             banner.tone === "error"
-              ? "border-red-500/40 bg-red-500/10 text-red-500"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-500"
+              ? "border-l-red-500 text-red-600 dark:text-red-400"
+              : "border-l-emerald-500 text-emerald-600 dark:text-emerald-400"
           }`}
         >
           {banner.text}
@@ -120,56 +122,90 @@ export function ResaleMarketplacePage() {
       )}
 
       {isLoading ? (
-        <Skeleton className="h-32 w-full rounded-2xl" />
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-52 w-full rounded-md" />
+          <Skeleton className="h-52 w-full rounded-md" />
+          <Skeleton className="h-52 w-full rounded-md" />
+        </div>
       ) : listings.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-8 text-center text-sm text-content-muted">
-          No active resale listings found.
+        <div className="flex flex-col items-center rounded-md border border-dashed border-border bg-surface-elevated p-12 text-center">
+          <div
+            aria-hidden="true"
+            className="ticket-notch-y mb-4 grid h-14 w-20 place-items-center rounded-sm border-2 border-dashed border-border font-mono text-xs text-content-muted"
+            style={{ "--notch": "6px" } as React.CSSProperties}
+          >
+            — —
+          </div>
+          <p className="text-base font-bold text-content">
+            No active resale listings found.
+          </p>
+          <p className="mt-1 text-sm text-content-muted">
+            Fan listings appear here at or below 110% of original face value.
+          </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {listings.map((item) => {
             const isSeller = user?.id === item.sellerId;
+            const ratioPct =
+              item.faceValueMinor > 0
+                ? Math.round(
+                    (item.askingPriceMinor / item.faceValueMinor) * 100,
+                  )
+                : 100;
             return (
-              <article
-                key={item.id}
-                className="flex flex-col justify-between space-y-4 rounded-2xl border border-border bg-surface-elevated p-5"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <Badge variant="success">{item.status}</Badge>
-                    <span className="font-mono text-xs text-content-muted">
-                      #{item.id.slice(0, 8)}
-                    </span>
-                  </div>
-                  <p className="pt-2 text-lg font-bold text-content">
-                    {formatMoney(item.askingPriceMinor)}
-                  </p>
-                  <p className="text-xs text-content-muted">
-                    Original face value: {formatMoney(item.faceValueMinor)}
-                  </p>
-                </div>
+              <article key={item.id} className="ticket-lift">
+                <div
+                  className="ticket-notch-y flex h-full flex-col justify-between rounded-md border border-border bg-surface-elevated"
+                  style={
+                    { "--notch-y": "calc(100% - 68px)" } as React.CSSProperties
+                  }
+                >
+                  <div className="space-y-3 p-5 pb-4">
+                    <div className="flex items-center justify-between">
+                      <Badge variant="success">{item.status}</Badge>
+                      <span className="font-mono text-xs text-content-muted">
+                        #{item.id.slice(0, 8).toUpperCase()}
+                      </span>
+                    </div>
 
-                <div className="flex gap-2">
-                  {isSeller ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="w-full"
-                      loading={withdrawMutation.isPending}
-                      onClick={() => withdrawMutation.mutate(item.id)}
-                    >
-                      Withdraw Listing
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      className="w-full"
-                      loading={purchaseMutation.isPending}
-                      onClick={() => purchaseMutation.mutate(item.id)}
-                    >
-                      Buy Resale Ticket
-                    </Button>
-                  )}
+                    <div>
+                      <p className="label-mono">Asking Price</p>
+                      <p className="display-xl tabular mt-1 text-3xl text-content">
+                        {formatMoney(item.askingPriceMinor)}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between font-mono text-xs text-content-muted tabular">
+                      <span>Face: {formatMoney(item.faceValueMinor)}</span>
+                      <Badge variant="neutral">{ratioPct}% of face</Badge>
+                    </div>
+                  </div>
+
+                  <div className="perforation-x mx-5" />
+
+                  <div className="p-5 pt-4">
+                    {isSeller ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="w-full"
+                        loading={withdrawMutation.isPending}
+                        onClick={() => withdrawMutation.mutate(item.id)}
+                      >
+                        Withdraw Listing
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        loading={purchaseMutation.isPending}
+                        onClick={() => purchaseMutation.mutate(item.id)}
+                      >
+                        Buy Resale Ticket
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </article>
             );
