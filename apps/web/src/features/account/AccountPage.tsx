@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { formatLocalDateTime, formatMoney } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
-import { Badge, Button, Input, Skeleton } from "@/components/ui";
+import { Badge, Button, Input, Skeleton, buttonClasses } from "@/components/ui";
 
 interface UserProfile {
   firstName: string;
@@ -73,8 +73,9 @@ export function AccountPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold text-content">
+      <header className="space-y-2 border-b border-border-strong pb-6">
+        <p className="eyebrow">Member Ledger</p>
+        <h1 className="display-xl text-4xl text-content sm:text-5xl">
           Account &amp; Orders
         </h1>
         <p className="text-sm text-content-muted">
@@ -82,90 +83,122 @@ export function AccountPage() {
         </p>
       </header>
 
-      <section className="max-w-xl space-y-4 rounded-2xl border border-border bg-surface-elevated p-6">
-        <h2 className="text-base font-semibold text-content">Profile</h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            saveProfileMutation.mutate();
-          }}
-          className="space-y-4"
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="First Name"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-            />
-            <Input
-              label="Last Name"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
+      <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+        {/* Profile Card */}
+        <section className="self-start overflow-hidden rounded-md border border-border-strong bg-surface-elevated">
+          <div className="flex items-center justify-between bg-ink px-5 py-4 text-paper">
+            <div>
+              <h2 className="font-display text-base font-extrabold text-paper">
+                Profile
+              </h2>
+              {(profile?.email || user?.email) && (
+                <p className="mt-0.5 font-mono text-xs text-paper-dim">
+                  {profile?.email ?? user?.email}
+                </p>
+              )}
+            </div>
+            {user?.role && <Badge variant="brand">{user.role}</Badge>}
           </div>
-          <Input
-            label="Phone (optional)"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          {profileBanner && (
-            <p
-              role={profileBanner.tone === "error" ? "alert" : "status"}
-              className={`text-xs ${
-                profileBanner.tone === "error"
-                  ? "text-red-500"
-                  : "text-emerald-500"
-              }`}
-            >
-              {profileBanner.text}
-            </p>
-          )}
-          <Button type="submit" loading={saveProfileMutation.isPending}>
-            Save Profile
-          </Button>
-        </form>
-      </section>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-content">Order History</h2>
-        {ordersLoading ? (
-          <Skeleton className="h-24 w-full rounded-2xl" />
-        ) : orders.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-surface-elevated p-8 text-center text-sm text-content-muted">
-            You have no completed orders yet.
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {orders.map((order) => (
-              <li
-                key={order.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface-elevated p-4 text-sm"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveProfileMutation.mutate();
+            }}
+            className="space-y-4 p-5"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="First Name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+              <Input
+                label="Last Name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+              />
+            </div>
+            <Input
+              label="Phone (optional)"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            {profileBanner && (
+              <p
+                role={profileBanner.tone === "error" ? "alert" : "status"}
+                className={`rounded border border-l-4 border-border p-2.5 text-xs font-medium ${
+                  profileBanner.tone === "error"
+                    ? "border-l-red-500 bg-red-500/10 text-red-600 dark:text-red-400"
+                    : "border-l-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                }`}
               >
-                <div>
-                  <p className="font-mono text-xs text-content-muted">
-                    Order #{order.id.slice(0, 8)}
-                  </p>
-                  <p className="font-semibold text-content">
-                    {formatMoney(order.totalAmount, order.currency)}
-                  </p>
-                  <p className="text-xs text-content-muted">
-                    {formatLocalDateTime(String(order.createdAt))}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge variant="success">{order.status}</Badge>
-                  <Link
-                    to="/wallet"
-                    className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-brand-500 hover:bg-surface-muted"
+                {profileBanner.text}
+              </p>
+            )}
+            <Button
+              type="submit"
+              className="w-full"
+              loading={saveProfileMutation.isPending}
+            >
+              Save Profile
+            </Button>
+          </form>
+        </section>
+
+        {/* Order History Ledger */}
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between border-b border-border pb-3">
+            <h2 className="heading-xl text-2xl text-content">Order History</h2>
+            <span className="font-mono text-xs uppercase tracking-label text-content-muted tabular">
+              {orders.length} {orders.length === 1 ? "order" : "orders"}
+            </span>
+          </div>
+
+          {ordersLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-24 w-full rounded-md" />
+              <Skeleton className="h-24 w-full rounded-md" />
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="rounded-md border border-dashed border-border bg-surface-elevated p-10 text-center text-sm text-content-muted">
+              You have no completed orders yet.
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {orders.map((order) => (
+                <li key={order.id} className="ticket-lift">
+                  <div
+                    className="ticket-notch-x flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface-elevated p-5 text-sm"
+                    style={{ "--notch-x": "74%" } as React.CSSProperties}
                   >
-                    View Tickets
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <div className="space-y-1">
+                      <p className="font-mono text-xs text-content-muted">
+                        Order #{order.id.slice(0, 8).toUpperCase()}
+                      </p>
+                      <p className="font-display text-xl font-extrabold text-content tabular">
+                        {formatMoney(order.totalAmount, order.currency)}
+                      </p>
+                      <p className="font-mono text-xs text-content-muted">
+                        {formatLocalDateTime(String(order.createdAt))}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge variant="success">{order.status}</Badge>
+                      <Link
+                        to="/wallet"
+                        className={buttonClasses("secondary", "sm")}
+                      >
+                        View Tickets
+                      </Link>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
