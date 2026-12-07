@@ -1,8 +1,16 @@
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { SearchSort } from "@urticketbuddy/contracts";
-import { Badge, Button, Input, Select, Skeleton } from "@/components/ui";
-import { formatLocalDateTime, formatMoney } from "@/lib/format";
+import {
+  Button,
+  EventPoster,
+  Input,
+  Select,
+  Skeleton,
+  buttonClasses,
+  formatDateStamp,
+} from "@/components/ui";
+import { formatMoney } from "@/lib/format";
 import { SearchBar } from "./SearchBar";
 import { useSearchEvents } from "./searchApi";
 
@@ -153,8 +161,11 @@ export function SearchPage() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-extrabold text-content">Search Events</h1>
+      <header className="space-y-2 border-b border-border-strong pb-6">
+        <p className="eyebrow">Directory &amp; Geo Lookup</p>
+        <h1 className="display-xl text-4xl text-content sm:text-5xl">
+          Search Events
+        </h1>
         <p className="text-sm text-content-muted">
           Find live events by keyword, city, category, date range, or distance.
         </p>
@@ -162,23 +173,23 @@ export function SearchPage() {
 
       <form
         onSubmit={handleFilterFormSubmit}
-        className="space-y-4 rounded-2xl border border-border bg-surface-elevated p-5"
+        className="space-y-4 rounded-md border border-border bg-surface-elevated p-5"
       >
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-2.5 sm:flex-row">
           <SearchBar
             value={queryInput}
             onChange={setQueryInput}
             onSubmit={handleSubmitSearch}
             onSelectSuggestion={(item) => handleSubmitSearch(item.title)}
           />
-          <Button type="submit" className="shrink-0">
+          <Button type="submit" className="h-11 shrink-0">
             Search
           </Button>
           <Button
             type="button"
             variant="secondary"
             onClick={handleReset}
-            className="shrink-0"
+            className="h-11 shrink-0"
           >
             Clear
           </Button>
@@ -232,8 +243,8 @@ export function SearchPage() {
           />
         </div>
 
-        <details className="rounded-xl border border-border bg-surface p-3">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-content-muted">
+        <details className="rounded border border-border bg-surface p-3.5">
+          <summary className="cursor-pointer font-mono text-xs font-medium uppercase tracking-label text-content-muted hover:text-content">
             Location &amp; Radius Filter (optional)
           </summary>
           <div className="mt-3 grid gap-4 sm:grid-cols-3">
@@ -265,6 +276,7 @@ export function SearchPage() {
               min="1"
               step="any"
               placeholder="25"
+              unit="km"
               value={radiusInput}
               onChange={(e) => {
                 setPage(1);
@@ -273,7 +285,10 @@ export function SearchPage() {
             />
           </div>
           {geoIncomplete && (
-            <p role="alert" className="mt-2 text-xs text-red-500">
+            <p
+              role="alert"
+              className="mt-2 text-xs font-medium text-red-600 dark:text-red-400"
+            >
               Provide latitude, longitude, and a positive radius (km) together
               to search by location.
             </p>
@@ -283,16 +298,16 @@ export function SearchPage() {
 
       {isLoading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-88 w-full rounded-md" />
+          <Skeleton className="h-88 w-full rounded-md" />
+          <Skeleton className="h-88 w-full rounded-md" />
         </div>
       ) : isError ? (
         <div
           role="alert"
-          className="rounded-2xl border border-red-500/40 bg-surface-elevated p-6 text-center"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated p-6 text-left"
         >
-          <p className="text-sm text-red-500">
+          <p className="text-sm font-medium text-red-600 dark:text-red-400">
             Search is temporarily unavailable. Please try again.
           </p>
           <Button
@@ -305,8 +320,15 @@ export function SearchPage() {
           </Button>
         </div>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-10 text-center">
-          <p className="text-base font-semibold text-content">
+        <div className="flex flex-col items-center rounded-md border border-dashed border-border bg-surface-elevated p-12 text-center">
+          <div
+            aria-hidden="true"
+            className="ticket-notch-y mb-4 grid h-14 w-20 place-items-center rounded-sm border-2 border-dashed border-border font-mono text-xs text-content-muted"
+            style={{ "--notch": "6px" } as React.CSSProperties}
+          >
+            — —
+          </div>
+          <p className="text-base font-bold text-content">
             No matching events found
           </p>
           <p className="mt-1 text-sm text-content-muted">
@@ -323,53 +345,85 @@ export function SearchPage() {
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between text-xs text-content-muted">
+          <div className="flex items-center justify-between border-b border-border pb-3 font-mono text-xs uppercase tracking-label text-content-muted tabular">
             <span>
               Showing {data.items.length} of {data.total}{" "}
               {data.total === 1 ? "event" : "events"}
             </span>
+            <span>Sort: {sort}</span>
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((ev) => (
-              <article
-                key={ev.id}
-                className="flex flex-col justify-between rounded-2xl border border-border bg-surface-elevated p-5 transition-colors hover:border-brand-500/60"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="neutral">{ev.category}</Badge>
-                    <span className="text-xs text-content-muted">
-                      {ev.city}
-                    </span>
-                  </div>
-                  <h2 className="text-lg font-semibold text-content">
-                    {ev.title}
-                  </h2>
-                  <p className="text-sm text-content-muted">
-                    {ev.venueName ? `${ev.venueName} · ` : ""}
-                    {formatLocalDateTime(ev.startsAt)}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-                  <span className="text-sm font-semibold text-content">
-                    From {formatMoney(ev.minPrice)}
-                  </span>
-                  <Link
-                    to={`/events/${ev.id}`}
-                    className="focus-ring rounded text-sm font-medium text-brand-500 hover:underline"
+            {data.items.map((ev) => {
+              const stamp = formatDateStamp(ev.startsAt);
+              return (
+                <article
+                  key={ev.id}
+                  className="ticket-lift group transition-transform duration-200 hover:-translate-y-1"
+                >
+                  <div
+                    className="ticket-notch-y flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface-elevated"
+                    style={{ "--notch-y": "208px" } as React.CSSProperties}
                   >
-                    Select seats
-                  </Link>
-                </div>
-              </article>
-            ))}
+                    <EventPoster
+                      title={ev.title}
+                      category={ev.category}
+                      subtitle={ev.city}
+                      seed={ev.id}
+                    />
+
+                    <div className="flex flex-1 gap-4 p-5 pb-4">
+                      <div className="w-12 shrink-0 border-r border-border pr-3 text-center">
+                        <p className="font-mono text-[11px] font-bold text-accent">
+                          {stamp.month}
+                        </p>
+                        <p className="display-xl tabular mt-0.5 text-[28px] text-content">
+                          {stamp.day}
+                        </p>
+                        <p className="font-mono text-[11px] text-content-muted">
+                          {stamp.weekday}
+                        </p>
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h2 className="truncate font-display text-lg font-extrabold text-content">
+                          {ev.title}
+                        </h2>
+                        <p className="truncate text-sm text-content-muted">
+                          {ev.venueName ? `${ev.venueName} · ` : ""}
+                          {ev.city}
+                        </p>
+                        <p className="font-mono text-xs text-content-muted">
+                          Starts {stamp.time}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="perforation-x mx-5" />
+
+                    <div className="flex items-center justify-between gap-3 p-5 pt-4">
+                      <div>
+                        <p className="label-mono">From</p>
+                        <p className="tabular font-display text-lg font-extrabold text-content">
+                          {formatMoney(ev.minPrice)}
+                        </p>
+                      </div>
+                      <Link
+                        to={`/events/${ev.id}`}
+                        className={buttonClasses("primary", "sm")}
+                      >
+                        Select seats
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
           <nav
             aria-label="Search pagination"
-            className="flex items-center justify-between border-t border-border pt-4"
+            className="flex items-center justify-between border-t border-border-strong pt-5"
           >
             <Button
               variant="secondary"
@@ -379,7 +433,7 @@ export function SearchPage() {
             >
               Previous
             </Button>
-            <span className="text-sm text-content-muted">
+            <span className="font-mono text-xs uppercase tracking-label text-content-muted tabular">
               Page {page} of {totalPages}
             </span>
             <Button
