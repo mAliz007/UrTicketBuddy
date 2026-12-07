@@ -6,7 +6,15 @@ import { ApiError, api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { formatLocalDateTime, formatMoney } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
-import { Badge, Button, Input, Modal, Select, Skeleton } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Input,
+  Modal,
+  Select,
+  Skeleton,
+  buttonClasses,
+} from "@/components/ui";
 
 export interface OrganizerEventRecord {
   id: string;
@@ -162,10 +170,13 @@ export function OrganizerEventsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-content">My Events</h1>
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-strong pb-6">
+        <div className="space-y-2">
+          <p className="eyebrow">Schedule &amp; Publishing</p>
+          <h1 className="display-xl text-3xl text-content sm:text-4xl">
+            My Events
+          </h1>
           <p className="text-sm text-content-muted">
             Create, edit, publish, and monitor live availability for your
             tenant&apos;s events.
@@ -179,10 +190,10 @@ export function OrganizerEventsPage() {
       {actionBanner && (
         <div
           role={actionBanner.tone === "error" ? "alert" : "status"}
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-md border border-l-4 border-border bg-surface-elevated px-4 py-3 text-sm font-medium ${
             actionBanner.tone === "error"
-              ? "border-red-500/40 bg-red-500/10 text-red-500"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-500"
+              ? "border-l-red-500 text-red-600 dark:text-red-400"
+              : "border-l-emerald-500 text-emerald-600 dark:text-emerald-400"
           }`}
         >
           {actionBanner.text}
@@ -195,63 +206,73 @@ export function OrganizerEventsPage() {
             e.preventDefault();
             createMutation.mutate();
           }}
-          className="space-y-4 rounded-2xl border border-border bg-surface-elevated p-5"
+          className="space-y-4 overflow-hidden rounded-md border border-border-strong bg-surface-elevated"
         >
-          <h2 className="text-base font-semibold text-content">
-            New Draft Event
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Event title"
-              placeholder="Summer Rock Festival"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <Input
-              label="Venue ID"
-              value={venueId}
-              onChange={(e) => setVenueId(e.target.value)}
-            />
-            <Input
-              label="Start date & time"
-              type="datetime-local"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <Input
-                label="Default Tier"
-                value={tierName}
-                onChange={(e) => setTierName(e.target.value)}
-              />
-              <Input
-                label="Price (minor units)"
-                type="number"
-                min={0}
-                value={tierPrice}
-                onChange={(e) => setTierPrice(e.target.value)}
-              />
-            </div>
+          <div className="bg-ink px-5 py-3.5 text-paper">
+            <h2 className="font-display text-base font-extrabold text-paper">
+              New Draft Event
+            </h2>
           </div>
-          <p className="text-xs text-content-muted">
-            Display preview: {formatMoney(Number(tierPrice) || 0)}
-          </p>
-          {formError && (
-            <p role="alert" className="text-xs text-red-500">
-              {formError}
+
+          <div className="space-y-4 p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Event title"
+                placeholder="Summer Rock Festival"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <Input
+                label="Venue ID"
+                value={venueId}
+                onChange={(e) => setVenueId(e.target.value)}
+                className="font-mono text-xs"
+              />
+              <Input
+                label="Start date & time"
+                type="datetime-local"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+              />
+              <div className="grid grid-cols-2 gap-2.5">
+                <Input
+                  label="Default Tier"
+                  value={tierName}
+                  onChange={(e) => setTierName(e.target.value)}
+                />
+                <Input
+                  label="Price (minor units)"
+                  type="number"
+                  min={0}
+                  unit="minor"
+                  value={tierPrice}
+                  onChange={(e) => setTierPrice(e.target.value)}
+                />
+              </div>
+            </div>
+            <p className="font-mono text-xs text-content-muted tabular">
+              Display preview: {formatMoney(Number(tierPrice) || 0)}
             </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setFormOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" loading={createMutation.isPending}>
-              Save Draft Event
-            </Button>
+            {formError && (
+              <p
+                role="alert"
+                className="rounded border border-l-4 border-border border-l-red-500 bg-red-500/10 p-3 text-xs font-medium text-red-600 dark:text-red-400"
+              >
+                {formError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 border-t border-border pt-3">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setFormOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" loading={createMutation.isPending}>
+                Save Draft Event
+              </Button>
+            </div>
           </div>
         </form>
       )}
@@ -270,13 +291,13 @@ export function OrganizerEventsPage() {
 
       {isLoading ? (
         <div className="space-y-3">
-          <Skeleton className="h-20 w-full rounded-xl" />
-          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-md" />
+          <Skeleton className="h-20 w-full rounded-md" />
         </div>
       ) : isForbidden ? (
         <div
           role="alert"
-          className="rounded-2xl border border-amber-500/40 bg-surface-elevated p-6 text-sm text-amber-500"
+          className="rounded-md border border-l-4 border-border border-l-amber-500 bg-surface-elevated p-6 text-sm font-medium text-amber-600 dark:text-amber-400"
         >
           You can only view and manage events owned by your organizer tenant
           (403 Forbidden).
@@ -284,73 +305,76 @@ export function OrganizerEventsPage() {
       ) : isError ? (
         <div
           role="alert"
-          className="rounded-2xl border border-red-500/40 bg-surface-elevated p-6 text-sm text-red-500"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated p-6 text-sm font-medium text-red-600 dark:text-red-400"
         >
           Could not load organizer events.
         </div>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-8 text-center text-sm text-content-muted">
+        <div className="rounded-md border border-dashed border-border bg-surface-elevated p-10 text-center text-sm text-content-muted">
           No events found for this filter.
         </div>
       ) : (
-        <div className="space-y-3">
-          {data.items.map((ev) => (
-            <article
-              key={ev.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface-elevated p-4"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold text-content">
-                    {ev.name || ev.title}
-                  </h2>
-                  <Badge
-                    variant={
-                      ev.status === "PUBLISHED"
-                        ? "success"
-                        : ev.status === "CANCELLED"
-                          ? "danger"
-                          : "neutral"
-                    }
-                  >
-                    {ev.status}
-                  </Badge>
+        <div className="space-y-4">
+          <div className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface-elevated">
+            {data.items.map((ev) => (
+              <article
+                key={ev.id}
+                className="flex flex-wrap items-center justify-between gap-4 p-5"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-base font-extrabold text-content">
+                      {ev.name || ev.title}
+                    </h2>
+                    <Badge
+                      variant={
+                        ev.status === "PUBLISHED"
+                          ? "success"
+                          : ev.status === "CANCELLED"
+                            ? "danger"
+                            : "neutral"
+                      }
+                    >
+                      {ev.status}
+                    </Badge>
+                  </div>
+                  <p className="font-mono text-xs text-content-muted tabular">
+                    {ev.startTime ? formatLocalDateTime(ev.startTime) : "TBD"}
+                    {ev.totalSeats !== undefined
+                      ? ` · ${ev.availableSeats ?? 0}/${ev.totalSeats} seats available`
+                      : ""}
+                  </p>
                 </div>
-                <p className="text-xs text-content-muted">
-                  {ev.startTime ? formatLocalDateTime(ev.startTime) : "TBD"}
-                  {ev.totalSeats !== undefined
-                    ? ` · ${ev.availableSeats ?? 0}/${ev.totalSeats} seats available`
-                    : ""}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to={`/organizer/analytics/${ev.id}`}
-                  className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-content hover:bg-surface-muted"
-                >
-                  Analytics
-                </Link>
-                {ev.status === "DRAFT" && (
-                  <Button size="sm" onClick={() => setPublishTarget(ev)}>
-                    Publish
-                  </Button>
-                )}
-                {ev.status !== "CANCELLED" && (
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() => cancelMutation.mutate(ev.id)}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to={`/organizer/analytics/${ev.id}`}
+                    className={buttonClasses("secondary", "sm")}
                   >
-                    Cancel Event
-                  </Button>
-                )}
-              </div>
-            </article>
-          ))}
+                    Analytics
+                  </Link>
+                  {ev.status === "DRAFT" && (
+                    <Button size="sm" onClick={() => setPublishTarget(ev)}>
+                      Publish
+                    </Button>
+                  )}
+                  {ev.status !== "CANCELLED" && (
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onClick={() => cancelMutation.mutate(ev.id)}
+                    >
+                      Cancel Event
+                    </Button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
 
           <nav
             aria-label="Organizer events pagination"
-            className="flex items-center justify-between pt-2"
+            className="flex items-center justify-between border-t border-border-strong pt-4"
           >
             <Button
               size="sm"
@@ -360,7 +384,7 @@ export function OrganizerEventsPage() {
             >
               Previous
             </Button>
-            <span className="text-xs text-content-muted">
+            <span className="font-mono text-xs uppercase tracking-label text-content-muted tabular">
               Page {page} of {totalPages}
             </span>
             <Button
@@ -380,7 +404,7 @@ export function OrganizerEventsPage() {
         onClose={() => setPublishTarget(null)}
         title="Publish event & lock venue layout?"
       >
-        <p className="text-sm text-content-muted">
+        <p className="text-sm leading-relaxed text-content-muted">
           Publishing{" "}
           <strong className="text-content">
             {publishTarget?.name || publishTarget?.title}
