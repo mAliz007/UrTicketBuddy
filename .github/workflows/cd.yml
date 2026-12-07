@@ -223,8 +223,42 @@ jobs:
             echo "==> [OCI CD] Stopping and pruning any conflicting legacy containers..."
             sudo docker compose -f docker-compose.prod.yml down --remove-orphans || true
 
-            echo "==> [OCI CD] Building and starting production containers..."
-            if ! sudo docker compose -f docker-compose.prod.yml up -d --build --remove-orphans; then
+            echo "==> [OCI CD] Disk usage before cleanup:"
+            df -h /
+
+            echo "==> [OCI CD] Reclaiming disk space from unused containers, old app images, and build cache (preserving data volumes)..."
+            sudo docker container prune -f || true
+            sudo docker builder prune -af || true
+            sudo docker image prune -f || true
+            (sudo docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^urticketbuddy' | xargs -r sudo docker rmi -f) || true
+            sudo journalctl --vacuum-size=100M || true
+
+            AVAIL_KB=$(df --output=avail / | tail -n 1 | tr -d ' ')
+            if [ "${AVAIL_KB:-0}" -lt 8388608 ]; then
+              echo "==> [OCI CD] Less than 8GB free on / (${AVAIL_KB}KB). Running full unused image prune (preserving data volumes)..."
+              sudo docker image prune -af || true
+            fi
+
+            echo "==> [OCI CD] Disk usage after cleanup:"
+            df -h /
+
+            echo "==> [OCI CD] Building production images sequentially to stay within OCI disk limits..."
+            for svc in migration api realtime worker web; do
+              echo "==> [OCI CD] Building service: $svc"
+              if ! sudo DOCKER_BUILDKIT=1 docker compose -f docker-compose.prod.yml build "$svc"; then
+                echo "::error::Docker build failed for service: $svc"
+                df -h /
+                exit 1
+              fi
+            done
+
+            echo "==> [OCI CD] Pruning intermediate Docker build cache before container startup (preserving images and data volumes)..."
+            sudo docker builder prune -af || true
+            sudo docker image prune -f || true
+            df -h /
+
+            echo "==> [OCI CD] Starting production containers..."
+            if ! sudo docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans; then
               echo "::error::Docker compose up failed during container startup. Dumping full service logs:"
               sudo docker compose -f docker-compose.prod.yml ps -a
               echo "==> [OCI CD] Migration container logs:"

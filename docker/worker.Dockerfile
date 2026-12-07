@@ -18,7 +18,8 @@ COPY apps/worker/package.json ./apps/worker/
 COPY apps/web/package.json ./apps/web/
 COPY apps/tester/package.json ./apps/tester/
 
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+  pnpm install --frozen-lockfile
 
 # Stage 2: Build applications and shared packages
 FROM deps AS build
@@ -34,7 +35,8 @@ RUN pnpm --filter @urticketbuddy/worker... build
 FROM build AS prod-deps
 WORKDIR /app
 
-RUN pnpm --filter @urticketbuddy/worker deploy --prod --prefer-offline /out/worker
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+  pnpm --filter @urticketbuddy/worker deploy --prod --prefer-offline /out/worker
 
 # Stage 4: Minimal production runtime image
 FROM node:22-alpine AS production
