@@ -3,6 +3,25 @@ import * as dotenv from "dotenv";
 import * as path from "path";
 import * as fs from "fs";
 
+const parseBooleanEnv = (defaultValue: boolean) =>
+  z.preprocess((val) => {
+    if (val === undefined) return undefined;
+    if (typeof val === "boolean") return val;
+    if (typeof val === "string") {
+      const normalized = val.trim().toLowerCase();
+      if (normalized === "true" || normalized === "1") return true;
+      if (normalized === "false" || normalized === "0" || normalized === "") {
+        return false;
+      }
+    }
+    return val;
+  }, z.boolean().default(defaultValue));
+
+const optionalNonEmptyString = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+  z.string().min(1).optional(),
+);
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -73,6 +92,17 @@ export const envSchema = z
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:5173,http://localhost:3000"),
+
+    // Observability & OpenTelemetry (UTB-37)
+    OTEL_ENABLED: parseBooleanEnv(false),
+    OTEL_EXPORTER_OTLP_ENDPOINT: z
+      .string()
+      .url()
+      .default("http://127.0.0.1:4318"),
+    OTEL_SERVICE_NAME: optionalNonEmptyString,
+    OTEL_SERVICE_NAMESPACE: z.string().min(1).default("urticketbuddy"),
+    OTEL_TRACES_SAMPLER_ARG: z.coerce.number().min(0).max(1).default(1),
+    LOG_JSON: parseBooleanEnv(false),
   })
   .refine(
     (data) => {

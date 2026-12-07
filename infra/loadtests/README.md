@@ -13,7 +13,7 @@
 | `ws-fanout-1000.js`    | 1,000 concurrent Socket.IO WebSocket connections (with connection ramping) to `apps/realtime` (`:3001`) joining `event:{eventId}` and measuring `seats-updated` broadcast latency.                                                                                                                                               |
 | `verify-invariants.ts` | Post-run CLI and library verifier (with 1-second quiescence delay) checking: (1) Zero Double-Booking, (2) State Exclusivity (`seat_sold` vs `seat_lock`/`hold_expiry`), (3) Redis-PostgreSQL `SOLD` count parity, and (4) Conservation of Money ($\sum \text{Orders} \equiv \sum \text{OrderItems} \equiv \sum \text{Tickets}$). |
 
-> See also: [Infrastructure Overview](../README.md) | [Load Test Benchmark Report](../../docs/load-test-report.md)
+> See also: [Infrastructure Overview](../README.md) | [Load Test Benchmark Report](../../docs/load-test-report.md) | [Observability Stack](../observability/README.md)
 
 ## Usage
 
@@ -36,3 +36,12 @@ pnpm --filter @urticketbuddy/db exec ts-node ../../infra/loadtests/verify-invari
 # 4. Run Automated 1,000-User Contention Jest Suite
 pnpm --filter @urticketbuddy/api test -- test/concurrency-invariants.e2e-spec.ts
 ```
+
+## Live Grafana Profiling & Trace Sampling (`UTB-37`)
+
+- **Trace Sampling Under 1,000-VU Contention**: When `OTEL_ENABLED=true`, set `OTEL_TRACES_SAMPLER_ARG=0.1` (10% ratio) in `.env` during full 1,000-VU k6 runs so span export overhead stays negligible while still capturing representative Tempo traces.
+- **Stream Live `k6` Metrics into Prometheus/Grafana**: With `pnpm obs:up` running locally (exposing Prometheus on `127.0.0.1:9090`), stream live k6 metrics straight into `utb_lgtm`:
+  ```bash
+  K6_PROMETHEUS_RW_SERVER_URL=http://127.0.0.1:9090/api/v1/write \
+    k6 run -o experimental-prometheus-rw infra/loadtests/same-seat-1000.js
+  ```

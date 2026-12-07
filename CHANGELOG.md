@@ -30,6 +30,26 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 - **Search Results Page (`apps/web/src/features/search/SearchPage.tsx`):** Built `/search` wired to `GET /api/v1/search/events` with URL-synced `q`, `city`, `category`, `from`, `to`, optional `lat`/`lng`/`radiusKm` geo filters, sort options, pagination, loading/empty/error states, and transparent `postgres-fallback` handling.
 - **Routes, Mocks, Tests & Docs:** Registered `/search` in `public.routes.tsx` and `PublicLayout.tsx`, added MSW handlers for `/search/suggest` and `/search/events`, added Vitest coverage in `search.spec.tsx`, and documented the module in `apps/web/src/features/search/README.md`.
 
+## [UTB-37] - 2026-12-07
+
+**Jira Ticket:** `KAN-37` (`[UTB-37] Minimal OpenTelemetry LGTM observability stack (grafana/otel-lgtm)`)
+**Branch:** `feat/UTB-37-otel-lgtm-observability` (Sub-branches: `feat/UTB-37-otel-lgtm-observability-infra-config`, `feat/UTB-37-otel-lgtm-observability-app-telemetry`, `feat/UTB-37-otel-lgtm-observability-cd-docs-graph`)
+
+### Deliverables
+
+- **Configuration (`packages/config`, `.env.example`):** Added validated OpenTelemetry and structured logging schema fields (`OTEL_ENABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_SERVICE_NAMESPACE`, `OTEL_TRACES_SAMPLER_ARG`, `LOG_JSON`) with string-boolean safety (`"false"` $\rightarrow$ `false`) and unit tests in `packages/config/src/index.spec.ts`.
+- **Standalone LGTM Infrastructure (`docker-compose.observability.yml`, `infra/observability/`, `docker-compose.prod.yml`):**
+  - Added single-container multi-arch (`linux/arm64`, `linux/amd64`) `grafana/otel-lgtm` stack (`utb_lgtm`) capped at `1536m` RAM with persistent `lgtm_data` volume, `json-file` log rotation, and strict `127.0.0.1` loopback bindings (`:3005` Grafana, `:4317/:4318` OTLP, `:9090` Prometheus).
+  - Provisioned default home dashboard `infra/observability/dashboards/urticketbuddy-overview.json` (RPS, `p50`/`p95` latency, `409` contention & `5xx` errors, Node V8 heap, redacted Loki log stream with TraceID $\rightarrow$ Tempo jump, and distributed trace table).
+  - Wired `OTEL_*` environment variables and Docker log rotation into `api`, `realtime`, `realtime_2`, and `worker` in `docker-compose.prod.yml`, plus `obs:up`, `obs:down`, and `obs:logs` root scripts.
+- **Backend OpenTelemetry Instrumentation (`apps/api`, `apps/realtime`, `apps/worker`):**
+  - Added early-load `telemetry.ts` (`@opentelemetry/sdk-node` + `@opentelemetry/auto-instrumentations-node`) filtering `/health` probes, disabling `fs` noise, and restricting `ioredis` spans to command names only (`dbStatementSerializer`).
+  - Implemented `OtelNestLogger` extending NestJS 11 `ConsoleLogger` to redact `Bearer` tokens, passwords, cookies, and QR HMAC secrets before emitting correlated (`trace_id`, `span_id`, `nestjs.context`) OTLP log records; added `X-Request-Id` generation & log tagging in `apps/api`.
+  - Added unit tests (`telemetry.spec.ts` in `api`, `realtime`, `worker`) verifying inert test/disabled behavior and secret redaction.
+- **OCI CD Integration & Documentation (`.github/workflows/cd.yml`, `docs/adr/0003-minimal-otel-lgtm-observability.md`, `infra/observability/README.md`):**
+  - Updated `deploy-oracle` in `cd.yml` to auto-generate a unique production `GRAFANA_ADMIN_PASSWORD`, preserve `utb_lgtm` across `docker-compose.prod.yml down` and image prunes, attach `--alias lgtm` on startup, and verify `/api/health`; added regression assertions in `packages/config/src/docker-cd.spec.ts`.
+  - Created `apps/api/src/common/telemetry/README.md` and synchronized all relevant service, package, infrastructure, and root READMEs (`apps/api/README.md`, `apps/realtime/README.md`, `apps/worker/README.md`, `apps/README.md`, `packages/README.md`, `packages/config/README.md`, `infra/README.md`, `infra/docker/README.md`, `infra/loadtests/README.md`, `docs/deployment.md`, `README.md`).
+
 ---
 
 ## [UTB-27] - 2026-12-04

@@ -32,3 +32,4 @@ All applications are containerized and live on Oracle Cloud Infrastructure (OCI)
 
 - Apps never import from each other directly.
 - Shared domain logic, schemas, contracts, and math live exclusively in `packages/*`.
+- All three backend apps (`api`, `realtime`, `worker`) initialize OpenTelemetry (`telemetry.ts`) and secret-redacting OTLP logging (`OtelNestLogger`) when `OTEL_ENABLED=true` (see [`apps/api/src/common/telemetry/README.md`](./api/src/common/telemetry/README.md) and [`infra/observability/README.md`](../infra/observability/README.md)).

@@ -51,15 +51,21 @@ All configuration is parsed and validated at process startup through `loadEnv()`
 
 Refer to [`.env.example`](../../.env.example) at the repository root for all available keys and defaults:
 
-| Variable               | Default (Dev)                             | Description                                                  |
-| :--------------------- | :---------------------------------------- | :----------------------------------------------------------- |
-| `NODE_ENV`             | `development`                             | Environment mode (`development`, `production`, `test`)       |
-| `API_PORT`             | `3000`                                    | Port for NestJS REST API                                     |
-| `REALTIME_PORT`        | `3001`                                    | Port for Socket.io WebSocket Gateway                         |
-| `WORKER_PORT`          | `3002`                                    | Port for BullMQ standalone worker                            |
-| `POSTGRES_PORT`        | `6432`                                    | Applications connect to Postgres via **PgBouncer** on 6432   |
-| `MONGO_URI`            | `mongodb://localhost:27017/urticketbuddy` | MongoDB layout database                                      |
-| `REDIS_PORT`           | `6379`                                    | Redis Stack server port                                      |
-| `MASTER_TICKET_SECRET` | _32-char dev key_                         | HMAC base key for time-decaying dynamic QR ticket generation |
-| `JWT_SECRET`           | _16-char dev key_                         | Access token signing secret                                  |
-| `JWT_REFRESH_SECRET`   | _16-char dev key_                         | Refresh token signing secret                                 |
+| Variable                      | Default (Dev)                             | Description                                                  |
+| :---------------------------- | :---------------------------------------- | :----------------------------------------------------------- |
+| `NODE_ENV`                    | `development`                             | Environment mode (`development`, `production`, `test`)       |
+| `API_PORT`                    | `3000`                                    | Port for NestJS REST API                                     |
+| `REALTIME_PORT`               | `3001`                                    | Port for Socket.io WebSocket Gateway                         |
+| `WORKER_PORT`                 | `3002`                                    | Port for BullMQ standalone worker                            |
+| `POSTGRES_PORT`               | `6432`                                    | Applications connect to Postgres via **PgBouncer** on 6432   |
+| `MONGO_URI`                   | `mongodb://localhost:27017/urticketbuddy` | MongoDB layout database                                      |
+| `REDIS_PORT`                  | `6379`                                    | Redis Stack server port                                      |
+| `MASTER_TICKET_SECRET`        | _32-char dev key_                         | HMAC base key for time-decaying dynamic QR ticket generation |
+| `JWT_SECRET`                  | _16-char dev key_                         | Access token signing secret                                  |
+| `JWT_REFRESH_SECRET`          | _16-char dev key_                         | Refresh token signing secret                                 |
+| `OTEL_ENABLED`                | `false`                                   | Enables OpenTelemetry traces, metrics, and OTLP logs         |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://127.0.0.1:4318`                   | Base OTLP HTTP collector URL (`http://lgtm:4318` in prod)    |
+| `OTEL_SERVICE_NAME`           | _per-service default_                     | Optional service name override (`urticketbuddy-api`, etc.)   |
+| `OTEL_SERVICE_NAMESPACE`      | `urticketbuddy`                           | OpenTelemetry `service.namespace` resource attribute         |
+| `OTEL_TRACES_SAMPLER_ARG`     | `1.0`                                     | Parent-based trace sampling ratio (`0.0` to `1.0`)           |
+| `LOG_JSON`                    | `false`                                   | Emits structured JSON logs via NestJS `ConsoleLogger`        |
