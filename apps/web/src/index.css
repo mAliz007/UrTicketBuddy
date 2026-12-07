@@ -1,3 +1,33 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --color-surface: 248 250 252;
+    --color-surface-elevated: 255 255 255;
+    --color-surface-muted: 241 245 249;
+    --color-content: 15 23 42;
+    --color-content-muted: 100 116 139;
+    --color-border: 226 232 240;
+  }
+
+  .dark {
+    --color-surface: 15 23 42;
+    --color-surface-elevated: 30 41 59;
+    --color-surface-muted: 51 65 85;
+    --color-content: 248 250 252;
+    --color-content-muted: 148 163 184;
+    --color-border: 51 65 85;
+  }
+
+  body {
+    @apply bg-surface text-content antialiased transition-colors duration-150;
+  }
+}
+
+@layer utilities {
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface;
+  }
+}

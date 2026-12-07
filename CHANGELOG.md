@@ -26,6 +26,56 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-27] - 2026-12-04
+
+**Branch:** `feat/UTB-27-public-events-browse` (sub-branch: `feat/UTB-27-public-events-browse--events-ui`) | **Jira:** `KAN-30`
+
+### Deliverables
+
+- **Public Events Browse (`apps/web/src/features/events`):** Added `eventsApi.ts` (`fetchPublicEvents`, `usePublicEvents`, `normalizeEventItem`) and `EventsPage.tsx` with search/date filters, pagination, loading/empty/error states, and links to `/search` and `/events/:eventId`.
+- **Live Featured Events (`apps/web/src/features/marketing/useFeaturedEvents.ts`):** Switched `useFeaturedEvents` from static mock return to TanStack Query backed by `GET /api/v1/events`, retaining `MOCK_FEATURED_EVENTS` for unit tests and MSW.
+- **Tests & Docs:** Added `events.spec.tsx`, `apps/web/src/features/events/README.md`, and MSW handler for `GET /api/v1/events`.
+
+---
+
+## [UTB-6] - 2026-12-04
+
+**Branch:** `feat/UTB-6-static-3d-showcase` (sub-branches: `feat/UTB-6-static-3d-showcase--hero-3d`, `--pages`) | **Jira:** `KAN-9`
+
+### Deliverables
+
+- **Three.js Hero & Fallback (`apps/web/src/features/marketing`):** Added lazy-loaded plain `three` arena showcase (`HeroShowcase.tsx`, `HeroStageCanvas.tsx`) with full geometry/material/renderer disposal on unmount and `HeroStaticFallback.tsx` for `prefers-reduced-motion` and WebGL-unavailable environments.
+- **Static Pages & Featured Events:** Built `HomePage.tsx` (featured events grid via `useFeaturedEvents.ts` typed with `SearchEventItem`), `AboutPage.tsx`, `FaqPage.tsx` (accessible `aria-expanded` accordion), and `PartnerLandingPage.tsx`; updated responsive navbar/footer in `PublicLayout.tsx` and routes in `public.routes.tsx`.
+- **Tests & Docs:** Added `marketing.spec.tsx`, `apps/web/src/features/marketing/README.md`, and updated `routes.spec.tsx`.
+
+---
+
+## [UTB-3-WEB] - 2026-12-04
+
+**Branch:** `feat/UTB-3-auth-web` (sub-branches: `feat/UTB-3-auth-web--auth-store`, `--pages`) | **Jira:** `KAN-6` (Web auth gap)
+
+### Deliverables
+
+- **In-Memory Auth Store & Real `useAuth()` (`apps/web/src/stores/authStore.ts`, `apps/web/src/lib/auth.ts`):** Replaced mock auth with real cookie-backed `AuthProvider` (silent refresh via `POST /api/v1/auth/refresh`, `X-XSRF-TOKEN` CSRF hook, in-memory Zustand access token only, logout).
+- **Auth Screens & Guards (`apps/web/src/features/auth`):** Built zod-validated `LoginPage` (including `429` throttling UX and Google OAuth button), `RegisterPage` (strictly without a `role` field), `OAuthCallbackPage`, `ProtectedRoute`, and `ForbiddenPage` (403).
+- **Routes & Tests:** Wired `/login`, `/register`, `/auth/callback`, and role-gated route groups (`customer`, `organizer`, `gate`, `admin`); added Vitest suites in `auth.spec.tsx` and updated `routes.spec.tsx`.
+
+---
+
+## [UTB-4] - 2026-12-04
+
+**Branch:** `feat/UTB-4-web-shell` (sub-branches: `feat/UTB-4-web-shell--design-system`, `--ui-kit`, `--api-auth-socket`, `--router-stores`, `--tests-docs`) | **Jira:** `KAN-7`
+
+### Deliverables
+
+- **Design System & Config (`apps/web`):** Configured Tailwind light/dark theme tokens, fixed `seat.*` color tokens, typography/spacing, `.env.example` `VITE_*` variables, zod-validated `src/lib/env.ts`, centralized `src/lib/endpoints.ts`, and `src/lib/format.ts` (`formatMoney`, `formatLocalDateTime`, `cn`).
+- **Accessible UI Component Kit (`apps/web/src/components/ui`):** Built `Button`, `Input`, `Select`, `Modal`, `Toast` (`ToastProvider` + `useToast`), `Skeleton`, `Table`, `Badge`, `Spinner`, and `ErrorBoundary` with ARIA attributes and keyboard/focus-ring support.
+- **API, Auth, Socket & MSW (`apps/web/src/lib`, `apps/web/src/mocks`):** Implemented `api.ts` (error envelope parser, single-flight 401 cookie-refresh retry, `Idempotency-Key` support, CSRF hook point), stable `useAuth()` contract + mock provider in `auth.ts`, typed `useSocket()` hook in `socket.ts`, and MSW v2 browser/test handlers.
+- **Router, Layouts, Query & Stores (`apps/web/src/routes`, `layouts`, `stores`):** Added lazy-loaded route groups (`public`, `customer`, `organizer`, `gate`, `admin`), layout shells, 404 page, TanStack Query `queryClient` + `queryKeys`, and documented Zustand `useUiStore`.
+- **Tests & Docs:** Added Vitest + Testing Library suites (`ui-kit.spec.tsx`, `api.spec.ts`, `routes.spec.tsx`), `apps/web/src/features/README.md`, `apps/web/src/stores/README.md`, and updated `apps/web/README.md`.
+
+---
+
 ## [UTB-11] - 2026-11-27
 
 **Branch:** `feat/UTB-11-elasticsearch-search` (Contracts commit `feat(contracts): add search-index job and search schemas [UTB-11]`)

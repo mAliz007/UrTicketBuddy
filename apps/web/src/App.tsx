@@ -1,31 +1,43 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { BrowserRouter } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import type { AuthUser } from "@urticketbuddy/contracts";
+import { ErrorBoundary, ToastProvider } from "@/components/ui";
+import { AuthProvider } from "@/lib/auth";
+import { queryClient } from "@/lib/query";
+import { AppRoutes } from "@/routes";
+import { useUiStore } from "@/stores/uiStore";
+
+export interface AppProvidersProps {
+  children: React.ReactNode;
+  initialUser?: AuthUser | null;
+}
+
+export function AppProviders({ children, initialUser }: AppProvidersProps) {
+  const theme = useUiStore((s) => s.theme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider initialUser={initialUser}>
+          <ToastProvider>{children}</ToastProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
+}
 
 export function App() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-8">
-      <header className="text-center max-w-xl">
-        <h1 className="text-4xl font-extrabold tracking-tight text-white mb-4">
-          UrTicketBuddy
-        </h1>
-        <p className="text-slate-400 text-lg mb-6">
-          High-concurrency event ticketing platform.
-        </p>
-        <div className="flex justify-center gap-4">
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-seat-available"></span>
-            <span className="text-sm">Available</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-seat-held"></span>
-            <span className="text-sm">Held</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-seat-sold"></span>
-            <span className="text-sm">Sold</span>
-          </div>
-        </div>
-      </header>
-    </div>
+    <AppProviders>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppProviders>
   );
 }
 
