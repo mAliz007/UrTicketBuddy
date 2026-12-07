@@ -402,4 +402,103 @@ export class OrdersService {
 
     return order;
   }
+
+  private derivePaymentStatus(order: Order): string {
+    if (order.status === OrderStatus.COMPLETED) return "PAID";
+    if (order.status === OrderStatus.REFUNDED) return "REFUNDED";
+    if (order.status === OrderStatus.CANCELLED) return "CANCELLED";
+    if (order.status === OrderStatus.FLAGGED) return "FLAGGED";
+    return "PENDING";
+  }
+
+  async getUserOrders(userId: string, rawPage = 1, rawPageSize = 20) {
+    const page = Math.max(1, Number(rawPage) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number(rawPageSize) || 20));
+
+    const [orders, total] = await this.orderRepository.findAndCount({
+      where: { userId },
+      relations: ["event"],
+      order: { createdAt: "DESC" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    });
+
+    const ticketRepo = this.dataSource.getRepository(Ticket);
+    const items = await Promise.all(
+      orders.map(async (order) => {
+        const tickets = await ticketRepo.find({
+          where: { orderId: order.id },
+          select: ["id"],
+        });
+        return {
+          id: order.id,
+          userId: order.userId,
+          eventId: order.eventId,
+          totalAmount: Number(order.totalAmount),
+          currency: order.currency,
+          status: order.status,
+          paymentStatus: this.derivePaymentStatus(order),
+          paymentGatewayRef: order.paymentGatewayRef ?? null,
+          event: order.event
+            ? {
+                id: order.event.id,
+                name: order.event.name,
+                startTime: order.event.startTime ?? null,
+              }
+            : null,
+          ticketIds: tickets.map((t) => t.id),
+          createdAt: order.createdAt,
+          updatedAt: order.updatedAt,
+        };
+      }),
+    );
+
+    return { items, page, pageSize, total };
+  }
+
+  async getUserOrderDetail(userId: string, orderId: string) {
+    const order = await this.orderRepository.findOne({
+      where: { id: orderId, userId },
+      relations: ["items", "event"],
+    });
+
+    if (!order) {
+      throw new NotFoundException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Order with id ${orderId} not found`,
+      });
+    }
+
+    const tickets = await this.dataSource.getRepository(Ticket).find({
+      where: { orderId: order.id },
+      select: ["id"],
+    });
+
+    return {
+      id: order.id,
+      userId: order.userId,
+      eventId: order.eventId,
+      totalAmount: Number(order.totalAmount),
+      currency: order.currency,
+      status: order.status,
+      paymentStatus: this.derivePaymentStatus(order),
+      paymentGatewayRef: order.paymentGatewayRef ?? null,
+      event: order.event
+        ? {
+            id: order.event.id,
+            name: order.event.name,
+            startTime: order.event.startTime ?? null,
+          }
+        : null,
+      items: (order.items || []).map((item) => ({
+        id: item.id,
+        orderId: item.orderId,
+        eventSeatId: item.eventSeatId,
+        price: Number(item.price),
+      })),
+      ticketIds: tickets.map((t) => t.id),
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+    };
+  }
 }
