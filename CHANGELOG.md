@@ -16,6 +16,7 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 - **Wallet, Dynamic QR & Gate Scanner (`UTB-14-WEB` / `KAN-38`):** Server-aligned 30s rotating QR passes (`qrcode.react`) with countdown ring (`features/wallet`) and `@zxing/browser` mobile gate scanner with manual token fallback, haptics, and metrics (`features/gate`).
 - **Customer Account & Capped Resale (`UTB-25` / `KAN-28`, `UTB-15-WEB` / `KAN-39`):** Profile editor and order history (`features/account`), plus 110% face-value-capped `ListResaleModal` and `ResaleMarketplacePage` with `409` lost-race handling (`features/resale`).
 - **Admin Console, Analytics & E2E/Perf (`UTB-16-WEB` / `KAN-40`, `UTB-20` / `KAN-23`):** Admin moderation console with confirmation modals, commission settings, and paginated audit logs; Recharts 5-minute entry velocity analytics (`features/admin`); Playwright E2E suite (`apps/web/e2e`) and `docs/frontend-perf.md`.
+- **Backend Order History & Organizer Applications (`UTB-23` / `KAN-26`):** Added `GET /api/v1/users/me/orders`, `GET /api/v1/users/me/orders/:orderId` (404 for non-owners), `POST /api/v1/organizer/applications` (one open `PENDING` application per user), `GET /api/v1/organizer/applications/me`, `OrganizerApplication` entity + reversible migration `1795436850000-UTB-23-organizer-applications.ts`, admin approve/reject application sync, contracts in `packages/contracts/src/organizer-applications.ts`, and Jest coverage in `apps/api/test/user-orders-applications.e2e-spec.ts`.
 
 ---
 
