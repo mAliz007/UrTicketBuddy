@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: "UrTicketBuddy Dashboards"
+    orgId: 1
+    folder: "UrTicketBuddy"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /otel-lgtm/grafana/conf/provisioning/dashboards/urticketbuddy
+      foldersFromFilesStructure: false
