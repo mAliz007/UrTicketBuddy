@@ -49,25 +49,26 @@ Multi-stage build compiling the React SPA into static assets and serving them th
 `@urticketbuddy/config` enforces strict environment schema validation via Zod:
 
 - In `NODE_ENV=production`, `MASTER_TICKET_SECRET` **must not** equal the development default (`dev-master-ticket-secret-32-chars-long-key`).
-- The CD pipeline automatically generates a cryptographically secure 64-character hex secret (`openssl rand -hex 32`) on the host VM if not already set.
+- The CD pipeline automatically generates a cryptographically secure 64-character hex secret (`openssl rand -hex 32`) on the host VM if not already set, along with a unique `GRAFANA_ADMIN_PASSWORD` (`openssl rand -hex 20`) for the LGTM observability stack.
 - `JWT_SECRET` and `JWT_REFRESH_SECRET` must have a minimum length of 16 characters.
 
 ---
 
 ## Service Matrix (`docker-compose.prod.yml`)
 
-| Service           | Image                               | Internal Port |  Host Port  | Role                                                      |
-| :---------------- | :---------------------------------- | :-----------: | :---------: | :-------------------------------------------------------- |
-| **postgres**      | `postgres:16-alpine`                |    `5432`     |   `5432`    | Relational database (users, tickets, orders, audit logs)  |
-| **pgbouncer**     | `edoburu/pgbouncer:latest`          |    `6432`     |   `6432`    | Connection pooler in transaction mode                     |
-| **mongo**         | `mongo:7.0`                         |    `27017`    |   `27017`   | Document database for parametric venue layouts            |
-| **redis**         | `redis/redis-stack-server:latest`   |    `6379`     |   `6379`    | In-memory store with RedisBloom and seat lock Lua scripts |
-| **elasticsearch** | `elasticsearch:8.17.2`              |    `9200`     |   `9200`    | Read-model search engine                                  |
-| **api**           | `urticketbuddy/api:production`      |    `3000`     |   `3000`    | Core NestJS REST API                                      |
-| **realtime**      | `urticketbuddy/realtime:production` |    `3001`     |   `3001`    | Socket.io WebSocket gateway                               |
-| **worker**        | `urticketbuddy/worker:production`   |    `3002`     |   `3002`    | BullMQ background queue processors                        |
-| **web**           | `urticketbuddy/web:production`      |     `80`      |      -      | Compiled Vite React SPA                                   |
-| **nginx**         | `nginx:alpine`                      |     `80`      | `80`, `443` | Reverse proxy routing `/` to web and `/api` to backend    |
+| Service                | Image                               | Internal Port  |    Host Port     | Role                                                                                                 |
+| :--------------------- | :---------------------------------- | :------------: | :--------------: | :--------------------------------------------------------------------------------------------------- |
+| **postgres**           | `postgres:16-alpine`                |     `5432`     |      `5432`      | Relational database (users, tickets, orders, audit logs)                                             |
+| **pgbouncer**          | `edoburu/pgbouncer:latest`          |     `6432`     |      `6432`      | Connection pooler in transaction mode                                                                |
+| **mongo**              | `mongo:7.0`                         |    `27017`     |     `27017`      | Document database for parametric venue layouts                                                       |
+| **redis**              | `redis/redis-stack-server:latest`   |     `6379`     |      `6379`      | In-memory store with RedisBloom and seat lock Lua scripts                                            |
+| **elasticsearch**      | `elasticsearch:8.17.2`              |     `9200`     |      `9200`      | Read-model search engine                                                                             |
+| **api**                | `urticketbuddy/api:production`      |     `3000`     |      `3000`      | Core NestJS REST API                                                                                 |
+| **realtime**           | `urticketbuddy/realtime:production` |     `3001`     |      `3001`      | Socket.io WebSocket gateway (`realtime` + `realtime_2`)                                              |
+| **worker**             | `urticketbuddy/worker:production`   |     `3002`     |      `3002`      | BullMQ background queue processors                                                                   |
+| **web**                | `urticketbuddy/web:production`      |      `80`      |        -         | Compiled Vite React SPA                                                                              |
+| **nginx**              | `nginx:alpine`                      |      `80`      |   `80`, `443`    | Reverse proxy routing `/` to web and `/api` to backend                                               |
+| **lgtm** _(decoupled)_ | `grafana/otel-lgtm:latest`          | `3000`, `4318` | `127.0.0.1:3005` | Standalone OTel Collector + Prometheus + Loki + Tempo + Grafana (`docker-compose.observability.yml`) |
 
 ---
 
@@ -82,4 +83,9 @@ docker compose -f docker-compose.prod.yml ps
 
 # Teardown stack
 pnpm down:prod
+
+# Start / inspect / stop standalone LGTM observability stack (see ../observability/README.md)
+pnpm obs:up
+pnpm obs:logs
+pnpm obs:down
 ```

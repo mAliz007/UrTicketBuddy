@@ -8,6 +8,7 @@ Core backend REST API for UrTicketBuddy built as a NestJS modular monolith.
 - TypeScript
 - TypeORM (Postgres via PgBouncer on port 6432)
 - ioredis, Mongoose, Elasticsearch
+- OpenTelemetry (`@opentelemetry/sdk-node`, `@opentelemetry/auto-instrumentations-node`, `@opentelemetry/api`, `@opentelemetry/api-logs`)
 
 ## Port & Endpoints
 
@@ -36,7 +37,8 @@ Core backend REST API for UrTicketBuddy built as a NestJS modular monolith.
 ## Directory Structure
 
 - `src/modules/<module>`: Domain modules (auth, users, admin, analytics, search, venues, events, seats, checkout, orders, tickets, gate, resale)
-- `src/common`: Ports, Zod schemas, DTO types, enums, error codes, and guards
+- `src/common`: Ports, Zod schemas, DTO types, enums, error codes, guards, and OpenTelemetry logger ([`src/common/telemetry/README.md`](src/common/telemetry/README.md))
+- `src/telemetry.ts`: Early-load OpenTelemetry SDK bootstrap imported first in `src/main.ts`
 
 ## Security Hardening & Production Safeguards
 
@@ -47,6 +49,12 @@ Core backend REST API for UrTicketBuddy built as a NestJS modular monolith.
 - **Zero-Trust Log Redaction**: `LogRedactionInterceptor` recursively scrubs sensitive tokens and credentials (`password`, `passwordHash`, `accessToken`, `refreshToken`, `Authorization`, `Cookie`, `token`, `qrPayload`, `totpSecret`) from log payloads before output.
 - **Tenant Isolation**: `OwnershipGuard` verifies organizer resource tenancy (`organizerId === user.organizerTenantId || organizerId === user.id`) across venues, events, analytics, and gate operations (`ADMIN` bypasses).
 - **Route Authorization Verification**: Global `JwtAuthGuard` and `RolesGuard` (`APP_GUARD` in `AuthModule`) protect all routes by default unless `@Public()` is explicitly declared; automated route metadata scanner and persona matrix in `test/security-audit.e2e-spec.ts` guarantee compliance.
+
+## Observability & OpenTelemetry (`UTB-37`)
+
+- **Distributed Traces & Metrics (`src/telemetry.ts`)**: When `OTEL_ENABLED=true` (and `NODE_ENV !== "test"`), initializes `@opentelemetry/sdk-node` (`startNodeSdk`) exporting OTLP HTTP traces, metrics, and logs to `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://127.0.0.1:4318`, `http://lgtm:4318` in production). Filters out `/health` probes and `fs` spans, and restricts `ioredis` spans to command names only.
+- **Secret-Safe OTLP Logs (`src/common/telemetry/otel-logger.ts`)**: `OtelNestLogger` extends NestJS 11 `ConsoleLogger` (`LOG_JSON=true` in production), scrubbing `Bearer` tokens, passwords, cookies, and dynamic QR secrets before emitting `trace_id`/`span_id`-correlated log records to Loki.
+- **Request ID Correlation**: `src/main.ts` assigns or propagates `X-Request-Id` on every request, attaching `[reqId=...]` in `LogRedactionInterceptor` and `requestId` in `GlobalHttpExceptionFilter` error envelopes. See [Telemetry Module](src/common/telemetry/README.md) and [Observability Stack](../../infra/observability/README.md).
 
 ## Testing & Concurrency Verification
 

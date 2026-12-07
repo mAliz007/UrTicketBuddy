@@ -7,6 +7,7 @@ High-concurrency WebSocket gateway for seat state updates and room broadcasts.
 - NestJS 11
 - Socket.io with Redis adapter
 - ioredis
+- OpenTelemetry (`@opentelemetry/sdk-node`, `@opentelemetry/auto-instrumentations-node`, `@opentelemetry/api`, `@opentelemetry/api-logs`)
 
 ## Port & Endpoints
 
@@ -17,3 +18,16 @@ High-concurrency WebSocket gateway for seat state updates and room broadcasts.
   - **Redis Adapter**: Configured with `@socket.io/redis-adapter` for horizontal multi-replica room broadcasting behind Nginx `realtime_upstream`.
   - **Room Management**: Client emits `room:join` / `room:leave` with `{ eventId }` (or `join-event`) to join/leave `event:{eventId}`.
   - **State Broadcasts**: Server subscribes to Redis Pub/Sub channel `seat.state` (and `seat-updates:*`) and emits `seat:state` (and `seats-updated`) to room `event:{eventId}`.
+
+## Observability & OpenTelemetry (`UTB-37`)
+
+- **Early-Load SDK Bootstrap (`src/telemetry.ts`)**: Imported first in `src/main.ts` to auto-instrument HTTP, Socket.IO, `ioredis` (command-name-only spans), and V8 runtime metrics when `OTEL_ENABLED=true` (inert when `false` or `NODE_ENV=test`). Supports per-replica `OTEL_SERVICE_NAME` overrides (`urticketbuddy-realtime`, `urticketbuddy-realtime-2`).
+- **Redacted OTLP Logging (`src/otel-logger.ts`)**: Extends NestJS `ConsoleLogger` (`LOG_JSON`) to strip `Bearer` and handshake `token` secrets before forwarding `trace_id`/`span_id`-correlated logs over OTLP HTTP to `grafana/otel-lgtm` (see [Observability Stack](../../infra/observability/README.md)).
+
+## Testing
+
+```bash
+pnpm --filter @urticketbuddy/realtime lint
+pnpm --filter @urticketbuddy/realtime typecheck
+pnpm --filter @urticketbuddy/realtime test
+```
