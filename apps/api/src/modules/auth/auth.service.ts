@@ -522,10 +522,15 @@ export class AuthService {
 
   setRefreshTokenCookie(res: Response, token: string): void {
     const env = loadEnv();
-    const isProd = env.NODE_ENV === "production";
+    const req = (res as Response & { req?: Request }).req;
+    const forwardedProto = req?.headers?.["x-forwarded-proto"];
+    const proto = Array.isArray(forwardedProto)
+      ? forwardedProto[0]
+      : forwardedProto;
+    const isSecureRequest = Boolean(req?.secure || proto === "https");
     res.cookie("refreshToken", token, {
       httpOnly: true,
-      secure: isProd,
+      secure: isSecureRequest,
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       path: "/api/v1/auth",
@@ -542,7 +547,7 @@ export class AuthService {
     });
     res.cookie("XSRF-TOKEN", csrfToken, {
       httpOnly: false,
-      secure: isProd,
+      secure: isSecureRequest,
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
       path: "/",

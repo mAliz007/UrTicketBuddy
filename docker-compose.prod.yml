@@ -164,6 +164,7 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://129.221.182.252,https://129.221.182.252}
     depends_on:
       postgres:
         condition: service_healthy
@@ -201,6 +202,7 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://129.221.182.252,https://129.221.182.252}
       - OTEL_ENABLED=${OTEL_ENABLED:-true}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
       - OTEL_SERVICE_NAME=urticketbuddy-api
@@ -255,6 +257,7 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://129.221.182.252,https://129.221.182.252}
       - OTEL_ENABLED=${OTEL_ENABLED:-true}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
       - OTEL_SERVICE_NAME=urticketbuddy-realtime
@@ -297,6 +300,7 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://129.221.182.252,https://129.221.182.252}
       - OTEL_ENABLED=${OTEL_ENABLED:-true}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
       - OTEL_SERVICE_NAME=urticketbuddy-realtime-2
@@ -350,6 +354,7 @@ services:
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://129.221.182.252,https://129.221.182.252}
       - OTEL_ENABLED=${OTEL_ENABLED:-true}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
       - OTEL_SERVICE_NAME=urticketbuddy-worker

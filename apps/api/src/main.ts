@@ -84,48 +84,54 @@ async function bootstrap() {
 
   app.setGlobalPrefix("api/v1");
 
-  // Strict CORS allowlist loaded from environment config (CORS_ORIGINS)
+  // Strict CORS allowlist loaded from environment config (CORS_ORIGINS) + same-origin behind reverse proxy
   const allowedOrigins = (env.CORS_ORIGINS || "")
     .split(",")
     .map((s: string) => s.trim())
     .filter(Boolean);
 
-  app.enableCors({
-    origin: (
-      origin: string | undefined,
-      callback: (err: Error | null, allow?: boolean) => void,
-    ) => {
-      // Allow non-browser requests (mobile apps, server-to-server, curl)
-      if (!origin) {
-        return callback(null, true);
-      }
-      const isLocalhost =
-        env.NODE_ENV !== "production" &&
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  app.enableCors((req: Request, callback) => {
+    const origin = req.headers.origin;
+    const forwardedHost = req.headers["x-forwarded-host"];
+    const requestHost =
+      (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ||
+      req.headers.host;
 
-      if (allowedOrigins.includes(origin) || isLocalhost) {
-        return callback(null, true);
+    let isSameOrigin = false;
+    if (origin && requestHost) {
+      try {
+        isSameOrigin = new URL(origin).host === requestHost;
+      } catch {
+        isSameOrigin = false;
       }
-      return callback(
-        new Error(`CORS policy violation: Origin '${origin}' is not allowed`),
-        false,
-      );
-    },
-    methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
-    credentials: true,
-    allowedHeaders: [
-      "Origin",
-      "X-Requested-With",
-      "Content-Type",
-      "Accept",
-      "Authorization",
-      "Idempotency-Key",
-      "X-Refresh-Token",
-      "X-XSRF-TOKEN",
-      "X-CSRF-TOKEN",
-      "x-request-id",
-    ],
-    exposedHeaders: ["Date", "X-Request-Id"],
+    }
+
+    const isLocalhost =
+      Boolean(origin) &&
+      env.NODE_ENV !== "production" &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin!);
+
+    const isAllowed =
+      !origin || isSameOrigin || allowedOrigins.includes(origin) || isLocalhost;
+
+    callback(null, {
+      origin: isAllowed,
+      methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
+      credentials: true,
+      allowedHeaders: [
+        "Origin",
+        "X-Requested-With",
+        "Content-Type",
+        "Accept",
+        "Authorization",
+        "Idempotency-Key",
+        "X-Refresh-Token",
+        "X-XSRF-TOKEN",
+        "X-CSRF-TOKEN",
+        "x-request-id",
+      ],
+      exposedHeaders: ["Date", "X-Request-Id"],
+    });
   });
 
   const port = env.API_PORT || 3000;

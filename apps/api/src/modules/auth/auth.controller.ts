@@ -53,18 +53,34 @@ export class AuthController {
 
     const originHeader = req.headers?.origin;
     const refererHeader = req.headers?.referer;
+    const forwardedHost = req.headers?.["x-forwarded-host"];
+    const requestHost =
+      (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ||
+      req.headers?.host;
+
+    const isSameHostUrl = (candidate: string): boolean => {
+      if (!requestHost) return false;
+      try {
+        return new URL(candidate).host === requestHost;
+      } catch {
+        return false;
+      }
+    };
 
     if (originHeader && allowedOrigins.length > 0) {
-      if (!allowedOrigins.includes(originHeader)) {
+      if (
+        !allowedOrigins.includes(originHeader) &&
+        !isSameHostUrl(originHeader)
+      ) {
         throw new ForbiddenException({
           code: ErrorCode.FORBIDDEN,
           message: "CSRF check failed: untrusted Origin header",
         });
       }
     } else if (refererHeader && allowedOrigins.length > 0) {
-      const matchesAllowed = allowedOrigins.some((allowed) =>
-        refererHeader.startsWith(allowed),
-      );
+      const matchesAllowed =
+        allowedOrigins.some((allowed) => refererHeader.startsWith(allowed)) ||
+        isSameHostUrl(refererHeader);
       if (!matchesAllowed) {
         throw new ForbiddenException({
           code: ErrorCode.FORBIDDEN,
