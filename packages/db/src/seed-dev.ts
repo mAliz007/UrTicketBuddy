@@ -68,17 +68,21 @@ async function upsertUser(params: {
 }) {
   const userRepo = AppDataSource.getRepository(User);
   const existing = await userRepo.findOne({ where: { email: params.email } });
-  const passwordHash = hashPassword(params.password);
 
   if (existing) {
+    if (process.env.SEED_OVERWRITE !== "true") {
+      return existing;
+    }
     existing.firstName = params.firstName;
     existing.lastName = params.lastName;
     existing.role = params.role;
     existing.organizerTenantId = params.organizerTenantId ?? null;
-    existing.passwordHash = passwordHash;
+    existing.passwordHash = hashPassword(params.password);
     existing.isSuspended = false;
     return userRepo.save(existing);
   }
+
+  const passwordHash = hashPassword(params.password);
 
   const created = userRepo.create({
     email: params.email,
@@ -252,11 +256,17 @@ async function seedDev() {
     }
   }
 
-  console.info("\n=== UrTicketBuddy Dev Seed Complete ===");
-  console.info(`Admin:     moeez@ticketbuddy.com     / ${adminPassword}`);
-  console.info(`Organizer: organizer@ticketbuddy.com / ${defaultPassword}`);
-  console.info(`Gate:      gate@ticketbuddy.com      / ${defaultPassword}`);
-  console.info(`Customer:  customer@ticketbuddy.com  / ${defaultPassword}`);
+  console.info("\n=== UrTicketBuddy Demo Seed Complete ===");
+  if (process.env.NODE_ENV !== "production") {
+    console.info(`Admin:     moeez@ticketbuddy.com     / ${adminPassword}`);
+    console.info(`Organizer: organizer@ticketbuddy.com / ${defaultPassword}`);
+    console.info(`Gate:      gate@ticketbuddy.com      / ${defaultPassword}`);
+    console.info(`Customer:  customer@ticketbuddy.com  / ${defaultPassword}`);
+  } else {
+    console.info(
+      "Seeded one-time demo accounts (moeez@ticketbuddy.com, organizer@ticketbuddy.com, gate@ticketbuddy.com, customer@ticketbuddy.com).",
+    );
+  }
   console.info(
     `Venue:     ${venue.name} (${venue.id}) | Events: ${DEV_EVENT_1_ID}, ${DEV_EVENT_2_ID} (72 seats each)\n`,
   );

@@ -296,6 +296,21 @@ jobs:
             sudo docker compose -f docker-compose.prod.yml ps -a
             sudo docker compose -f docker-compose.observability.yml ps -a
 
+            echo "==> [OCI CD] Checking if one-time demo accounts need seeding..."
+            HAS_DEMO=$(sudo docker exec utb_postgres_prod psql -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-urticketbuddy}" -tAc "SELECT 1 FROM users WHERE email='moeez@ticketbuddy.com' LIMIT 1;" 2>/dev/null || echo "")
+            if [ -z "$HAS_DEMO" ]; then
+              echo "==> [OCI CD] Seeding one-time demo accounts, venue, and sample events..."
+              set +x
+              sudo docker compose -f docker-compose.prod.yml run --rm \
+                -e SEED_ADMIN_PASSWORD="${{ secrets.SEED_ADMIN_PASSWORD }}" \
+                -e SEED_DEV_PASSWORD="${{ secrets.SEED_DEV_PASSWORD }}" \
+                migration pnpm --filter @urticketbuddy/db db:seed
+              set -x
+              sudo docker compose -f docker-compose.prod.yml exec -T worker node dist/scripts/search-reindex.js || true
+            else
+              echo "✓ Demo accounts already present — skipping one-time seed."
+            fi
+
             echo "==> [OCI CD] Executing post-deploy health check pings..."
             API_HEALTHY=0
             for i in $(seq 1 24); do
