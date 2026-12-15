@@ -13,7 +13,7 @@ export const ADMIN_PORTAL_HTML = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Administration Portal | UrTicketBuddy</title>
-  <link rel="stylesheet" href="/admin/portal.css" />
+  <link rel="stylesheet" href="/backend/admin/portal.css" />
 </head>
 <body>
   <!-- Login View -->
@@ -375,7 +375,7 @@ export const ADMIN_PORTAL_HTML = `<!DOCTYPE html>
     </div>
   </div>
 
-  <script src="/admin/portal.js" defer></script>
+  <script src="/backend/admin/portal.js" defer></script>
 </body>
 </html>
 `;

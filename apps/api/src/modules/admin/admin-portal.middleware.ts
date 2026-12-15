@@ -26,7 +26,12 @@ export function adminPortalMiddleware(
 
   const pathname = req.path;
 
-  if (pathname === "/admin" || pathname === "/admin/") {
+  if (
+    pathname === "/backend/admin" ||
+    pathname === "/backend/admin/" ||
+    pathname === "/admin" ||
+    pathname === "/admin/"
+  ) {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store, max-age=0");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -34,7 +39,10 @@ export function adminPortalMiddleware(
     return;
   }
 
-  if (pathname === "/admin/portal.css") {
+  if (
+    pathname === "/backend/admin/portal.css" ||
+    pathname === "/admin/portal.css"
+  ) {
     res.setHeader("Content-Type", "text/css; charset=utf-8");
     res.setHeader("Cache-Control", "no-store, max-age=0");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -42,7 +50,10 @@ export function adminPortalMiddleware(
     return;
   }
 
-  if (pathname === "/admin/portal.js") {
+  if (
+    pathname === "/backend/admin/portal.js" ||
+    pathname === "/admin/portal.js"
+  ) {
     res.setHeader("Content-Type", "application/javascript; charset=utf-8");
     res.setHeader("Cache-Control", "no-store, max-age=0");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");

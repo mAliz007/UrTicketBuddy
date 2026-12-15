@@ -6,14 +6,11 @@ The `AdminModule` provides platform administration, fraud intervention, ticket r
 
 All REST endpoints are strictly protected by `JwtAuthGuard` and `RolesGuard`, restricted exclusively to the `ADMIN` role (`@Roles(UserRole.ADMIN)`).
 
-## Private Backend Admin Console (`GET /admin`)
+## Backend Admin Console (`GET /backend/admin` & `GET /admin`)
 
-- **Local Development:** `http://localhost:3000/admin`
-- **Production (OCI):** Bound strictly to `127.0.0.1:3000` (not proxied by public Nginx `:80/:443` and excluded from the `apps/web` SPA bundle). Access exclusively over SSH port-forwarding:
-  ```bash
-  ssh -i <your-oci.key> -L 3000:127.0.0.1:3000 ubuntu@129.221.182.252
-  ```
-- **Implementation:** `adminPortalMiddleware` (`admin-portal.middleware.ts` + `admin-portal.assets.ts`) serves external `/admin/portal.css` and `/admin/portal.js` under Helmet's strict `script-src 'self'` CSP, with built-in `ADMIN`-only sign-in, cookie refresh, commission settings, organizer approve/reject, fraud/revocation modals, and clickable audit logs.
+- **Local Development:** `http://localhost:3000/backend/admin` (or `http://localhost:3000/admin`)
+- **Production (OCI):** `http://129.221.182.252/backend/admin` — proxied by Nginx directly to `api:3000` (so `/admin` stays 404 on the public SPA and zero admin UI code is shipped in `apps/web`).
+- **Implementation:** `adminPortalMiddleware` (`admin-portal.middleware.ts` + `admin-portal.assets.ts`) serves external `/backend/admin/portal.css` and `/backend/admin/portal.js` under Helmet's strict `script-src 'self'` CSP, with built-in `ADMIN`-only sign-in, cookie refresh, live PostgreSQL KPIs/tables, and management workflows.
 
 ## Endpoints
 
