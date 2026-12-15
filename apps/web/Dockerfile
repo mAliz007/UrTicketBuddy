@@ -12,6 +12,14 @@ COPY apps/tester/package.json ./apps/tester/
 COPY apps/web/ ./apps/web/
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
   pnpm install --frozen-lockfile
+ARG VITE_API_BASE_URL=/api/v1
+ARG VITE_REALTIME_URL=
+ARG VITE_PAYMENT_PROVIDER=fake
+ARG VITE_GOOGLE_MAPS_KEY=
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_REALTIME_URL=${VITE_REALTIME_URL}
+ENV VITE_PAYMENT_PROVIDER=${VITE_PAYMENT_PROVIDER}
+ENV VITE_GOOGLE_MAPS_KEY=${VITE_GOOGLE_MAPS_KEY}
 RUN pnpm --filter @urticketbuddy/web... build
 
 FROM nginx:alpine AS runner

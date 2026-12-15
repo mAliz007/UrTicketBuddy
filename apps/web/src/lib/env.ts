@@ -1,8 +1,29 @@
 import { z } from "zod";
 
+const isProdBundle =
+  typeof import.meta !== "undefined" && Boolean(import.meta.env?.PROD);
+
+const apiBaseUrlSchema = z
+  .string()
+  .refine(
+    (v) => v.startsWith("/") || /^https?:\/\/.+/.test(v),
+    "VITE_API_BASE_URL must be an http(s) URL or a root-relative path starting with /",
+  );
+
+const realtimeUrlSchema = z
+  .string()
+  .refine(
+    (v) => v === "" || v.startsWith("/") || /^https?:\/\/.+/.test(v),
+    "VITE_REALTIME_URL must be empty (same-origin), a relative path, or an http(s) URL",
+  );
+
 const WebEnvSchema = z.object({
-  VITE_API_BASE_URL: z.string().url().default("http://localhost:3000/api/v1"),
-  VITE_REALTIME_URL: z.string().url().default("http://localhost:3001"),
+  VITE_API_BASE_URL: apiBaseUrlSchema.default(
+    isProdBundle ? "/api/v1" : "http://localhost:3000/api/v1",
+  ),
+  VITE_REALTIME_URL: realtimeUrlSchema.default(
+    isProdBundle ? "" : "http://localhost:3001",
+  ),
   VITE_USE_MOCKS: z
     .enum(["true", "false"])
     .default("false")

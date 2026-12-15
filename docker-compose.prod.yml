@@ -383,6 +383,11 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${PROD_VITE_API_BASE_URL:-/api/v1}
+        VITE_REALTIME_URL: ${PROD_VITE_REALTIME_URL:-}
+        VITE_PAYMENT_PROVIDER: ${VITE_PAYMENT_PROVIDER:-fake}
+        VITE_GOOGLE_MAPS_KEY: ${VITE_GOOGLE_MAPS_KEY:-}
     image: urticketbuddy/web:production
     container_name: utb_web_prod
     restart: unless-stopped

@@ -41,7 +41,7 @@ export function useSocket({
       return;
     }
 
-    const socket = io(env.VITE_REALTIME_URL, {
+    const socket = io(env.VITE_REALTIME_URL || undefined, {
       withCredentials: true,
       autoConnect: true,
       auth: accessToken ? { token: accessToken } : undefined,
