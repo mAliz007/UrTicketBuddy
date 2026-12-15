@@ -1,7 +1,16 @@
 import React, { useMemo, useState } from "react";
-import { Stage, Layer, Shape, Rect, Text, Line, Circle } from "react-konva";
+import {
+  Stage,
+  Layer,
+  Shape,
+  Rect,
+  Text,
+  Line,
+  Circle,
+  Group,
+} from "react-konva";
 import type Konva from "konva";
-import type { SeatNode } from "@urticketbuddy/contracts";
+import type { Point, SeatNode } from "@urticketbuddy/contracts";
 import { useUiStore } from "@/stores/uiStore";
 import type { BuilderDocument } from "./builderStore";
 
@@ -12,6 +21,10 @@ export interface VenueBuilderCanvasProps {
   selectedSeatIds: Set<string>;
   onSelectSection: (sectionId: string) => void;
   onToggleSeat: (seatId: string) => void;
+  onMoveStage?: (pos: Point) => void;
+  onMoveSection?: (sectionId: string, pos: Point) => void;
+  onMoveSeat?: (seatId: string, pos: Point) => void;
+  onMoveObstruction?: (obsId: string, dx: number, dy: number) => void;
 }
 
 export function VenueBuilderCanvas({
@@ -21,6 +34,10 @@ export function VenueBuilderCanvas({
   selectedSeatIds,
   onSelectSection,
   onToggleSeat,
+  onMoveStage,
+  onMoveSection,
+  onMoveSeat,
+  onMoveObstruction,
 }: VenueBuilderCanvasProps) {
   const theme = useUiStore((s) => s.theme);
   const isDark = theme === "dark";
@@ -45,9 +62,14 @@ export function VenueBuilderCanvas({
     );
   };
 
+  const selectedSeatsList = useMemo(() => {
+    if (selectedSeatIds.size === 0 || selectedSeatIds.size > 50) return [];
+    return seats.filter((s) => selectedSeatIds.has(s.id));
+  }, [seats, selectedSeatIds]);
+
   const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
     const stage = e.target.getStage();
-    if (!stage) return;
+    if (!stage || e.target !== stage) return;
     const pointer = stage.getPointerPosition();
     if (!pointer) return;
     const worldX = (pointer.x - position.x) / scale;
@@ -113,32 +135,49 @@ export function VenueBuilderCanvas({
         draggable
         onWheel={handleWheel}
         onClick={handleStageClick}
-        onDragEnd={(e) => setPosition({ x: e.target.x(), y: e.target.y() })}
+        onDragEnd={(e) => {
+          if (e.target === e.target.getStage()) {
+            setPosition({ x: e.target.x(), y: e.target.y() });
+          }
+        }}
       >
         <Layer>
-          {/* Stage focal block */}
-          <Rect
-            x={doc.stage.x - 140}
-            y={doc.stage.y - 22}
-            width={280}
-            height={44}
-            cornerRadius={2}
-            fill="#17150F"
-            stroke="#FF4F14"
-            strokeWidth={1.5}
-          />
-          <Text
-            x={doc.stage.x - 140}
-            y={doc.stage.y - 6}
-            width={280}
-            align="center"
-            text="STAGE FOCAL POINT"
-            fill="#F3EFE6"
-            fontSize={12}
-            fontFamily="JetBrains Mono, monospace"
-            fontStyle="bold"
-            letterSpacing={2}
-          />
+          {/* Draggable Stage focal block */}
+          <Group
+            x={doc.stage.x}
+            y={doc.stage.y}
+            draggable={Boolean(onMoveStage)}
+            onDragEnd={(e) => {
+              e.cancelBubble = true;
+              onMoveStage?.({
+                x: Math.round(e.target.x()),
+                y: Math.round(e.target.y()),
+              });
+            }}
+          >
+            <Rect
+              x={-140}
+              y={-22}
+              width={280}
+              height={44}
+              cornerRadius={2}
+              fill="#17150F"
+              stroke="#FF4F14"
+              strokeWidth={1.5}
+            />
+            <Text
+              x={-140}
+              y={-6}
+              width={280}
+              align="center"
+              text="STAGE FOCAL POINT"
+              fill="#F3EFE6"
+              fontSize={12}
+              fontFamily="JetBrains Mono, monospace"
+              fontStyle="bold"
+              letterSpacing={2}
+            />
+          </Group>
 
           {/* Table cluster outlines */}
           {doc.sections
@@ -155,7 +194,7 @@ export function VenueBuilderCanvas({
               />
             ))}
 
-          {/* Obstruction polygons */}
+          {/* Draggable Obstruction polygons */}
           {doc.obstructions.map((obs) => (
             <Line
               key={obs.id}
@@ -164,6 +203,16 @@ export function VenueBuilderCanvas({
               fill="rgba(168, 161, 148, 0.3)"
               stroke="#6A6458"
               strokeWidth={1.5}
+              draggable={Boolean(onMoveObstruction)}
+              onDragEnd={(e) => {
+                e.cancelBubble = true;
+                const dx = Math.round(e.target.x());
+                const dy = Math.round(e.target.y());
+                e.target.position({ x: 0, y: 0 });
+                if (dx !== 0 || dy !== 0) {
+                  onMoveObstruction?.(obs.id, dx, dy);
+                }
+              }}
             />
           ))}
 
@@ -191,6 +240,79 @@ export function VenueBuilderCanvas({
               }
             }}
           />
+
+          {/* Draggable Section Anchor Handles */}
+          {doc.sections.map((section) => {
+            const anchor =
+              section.type === "grid" ? section.origin : section.center;
+            const isActive = section.id === selectedSectionId;
+            const label = section.name ?? section.id;
+            return (
+              <Group
+                key={`handle-${section.id}`}
+                x={anchor.x}
+                y={anchor.y - 26}
+                draggable={Boolean(onMoveSection)}
+                onClick={(e) => {
+                  e.cancelBubble = true;
+                  onSelectSection(section.id);
+                }}
+                onDragStart={() => onSelectSection(section.id)}
+                onDragEnd={(e) => {
+                  e.cancelBubble = true;
+                  onMoveSection?.(section.id, {
+                    x: Math.round(e.target.x()),
+                    y: Math.round(e.target.y() + 26),
+                  });
+                }}
+              >
+                <Rect
+                  x={-4}
+                  y={-10}
+                  width={Math.max(76, label.length * 7 + 22)}
+                  height={20}
+                  cornerRadius={3}
+                  fill={isActive ? "#FF4F14" : "#17150F"}
+                  stroke={isActive ? "#F3EFE6" : "#6A6458"}
+                  strokeWidth={1}
+                />
+                <Text
+                  x={4}
+                  y={-5}
+                  text={`✥ ${label}`}
+                  fill="#F3EFE6"
+                  fontSize={10}
+                  fontFamily="JetBrains Mono, monospace"
+                  fontStyle="bold"
+                />
+              </Group>
+            );
+          })}
+
+          {/* Draggable Individual Selected Seats (up to 50) */}
+          {selectedSeatsList.map((seat) => (
+            <Circle
+              key={`drag-seat-${seat.id}`}
+              x={seat.x}
+              y={seat.y}
+              radius={9}
+              fill="rgba(255, 79, 20, 0.2)"
+              stroke="#FF4F14"
+              strokeWidth={2}
+              draggable={Boolean(onMoveSeat)}
+              onClick={(e) => {
+                e.cancelBubble = true;
+                onToggleSeat(seat.id);
+              }}
+              onDragEnd={(e) => {
+                e.cancelBubble = true;
+                onMoveSeat?.(seat.id, {
+                  x: Math.round(e.target.x()),
+                  y: Math.round(e.target.y()),
+                });
+              }}
+            />
+          ))}
         </Layer>
       </Stage>
     </div>

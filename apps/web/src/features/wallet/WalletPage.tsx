@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ResaleListingStatus,
   TicketListResponseSchema,
   TicketStatus,
   type TicketResponse,
@@ -20,6 +21,13 @@ import {
 import { ListResaleModal } from "@/features/resale/ListResaleModal";
 import { DynamicQrCard } from "./DynamicQrCard";
 
+interface ActiveResaleListingSummary {
+  id: string;
+  ticketId: string;
+  askingPriceMinor: number;
+  status: ResaleListingStatus | string;
+}
+
 export interface WalletPageProps {
   onOpenResale?: (ticket: TicketResponse) => void;
 }
@@ -27,6 +35,9 @@ export interface WalletPageProps {
 export function WalletPage({ onOpenResale }: WalletPageProps) {
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
   const [resaleTicket, setResaleTicket] = useState<TicketResponse | null>(null);
+  const [justListedIds, setJustListedIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   const { data, isLoading, isError, refetch } = useQuery<TicketResponse[]>({
     queryKey: queryKeys.tickets.myList(),
@@ -38,6 +49,30 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
       return TicketListResponseSchema.parse(list);
     },
   });
+
+  const { data: activeResaleListings } = useQuery<ActiveResaleListingSummary[]>(
+    {
+      queryKey: queryKeys.resale.listings(),
+      queryFn: async () => {
+        const raw = await api.get<
+          | ActiveResaleListingSummary[]
+          | { items?: ActiveResaleListingSummary[] }
+        >(`${API_ENDPOINTS.resale.listings}?pageSize=100`);
+        return Array.isArray(raw) ? raw : (raw?.items ?? []);
+      },
+      retry: false,
+    },
+  );
+
+  const activeListingByTicketId = useMemo(() => {
+    const map = new Map<string, ActiveResaleListingSummary>();
+    for (const listing of activeResaleListings ?? []) {
+      if (!listing.status || listing.status === ResaleListingStatus.ACTIVE) {
+        map.set(listing.ticketId, listing);
+      }
+    }
+    return map;
+  }, [activeResaleListings]);
 
   const tickets = data ?? [];
 
@@ -104,6 +139,9 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
           {tickets.map((ticket) => {
             const isIssued = ticket.status === TicketStatus.ISSUED;
             const isExpanded = expandedTicketId === ticket.id;
+            const activeListing = activeListingByTicketId.get(ticket.id);
+            const isListedForResale =
+              Boolean(activeListing) || justListedIds.has(ticket.id);
             return (
               <article key={ticket.id} className="ticket-lift">
                 <div
@@ -113,7 +151,13 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
                   <EventPoster
                     title={`PASS ${ticket.id.slice(0, 4)}`}
                     category="Admit One"
-                    badgeText={isIssued ? "Valid" : ticket.status}
+                    badgeText={
+                      isListedForResale
+                        ? "Listed"
+                        : isIssued
+                          ? "Valid"
+                          : ticket.status
+                    }
                     seed={ticket.id}
                     sheen={isIssued}
                     className="h-36"
@@ -127,17 +171,22 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
                           #{ticket.id.slice(0, 8).toUpperCase()}
                         </p>
                       </div>
-                      <Badge
-                        variant={
-                          isIssued
-                            ? "success"
-                            : ticket.status === TicketStatus.CHECKED_IN
-                              ? "neutral"
-                              : "danger"
-                        }
-                      >
-                        {ticket.status}
-                      </Badge>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {isListedForResale && (
+                          <Badge variant="warning">Listed for Resale</Badge>
+                        )}
+                        <Badge
+                          variant={
+                            isIssued
+                              ? "success"
+                              : ticket.status === TicketStatus.CHECKED_IN
+                                ? "neutral"
+                                : "danger"
+                          }
+                        >
+                          {ticket.status}
+                        </Badge>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
@@ -173,24 +222,35 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
                           {isExpanded ? "Hide QR Pass" : "Show Dynamic QR"}
                         </Button>
                       )}
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="flex-1"
-                        disabled={!isIssued}
-                        title={
-                          isIssued
-                            ? "List this ticket on the capped resale marketplace"
-                            : "Checked-in, void, or revoked tickets cannot be resold"
-                        }
-                        onClick={() =>
-                          onOpenResale
-                            ? onOpenResale(ticket)
-                            : setResaleTicket(ticket)
-                        }
-                      >
-                        List for Resale
-                      </Button>
+                      {isIssued && isListedForResale && (
+                        <Link
+                          to="/resale"
+                          className={buttonClasses(
+                            "secondary",
+                            "sm",
+                            "flex-1 text-center",
+                          )}
+                        >
+                          {activeListing
+                            ? `Listed (${formatMoney(activeListing.askingPriceMinor)})`
+                            : "View Resale Listing"}
+                        </Link>
+                      )}
+                      {isIssued && !isListedForResale && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="flex-1"
+                          title="List this ticket on the capped resale marketplace"
+                          onClick={() =>
+                            onOpenResale
+                              ? onOpenResale(ticket)
+                              : setResaleTicket(ticket)
+                          }
+                        >
+                          List for Resale
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -202,6 +262,12 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
 
       <ListResaleModal
         ticket={resaleTicket}
+        onListed={() => {
+          if (resaleTicket) {
+            const listedId = resaleTicket.id;
+            setJustListedIds((prev) => new Set(prev).add(listedId));
+          }
+        }}
         onClose={() => setResaleTicket(null)}
       />
     </div>

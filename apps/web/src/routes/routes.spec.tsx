@@ -41,7 +41,7 @@ describe("Web shell route groups", () => {
     ["/resale", "Capped P2P Resale Marketplace"],
     ["/organizer", "Organizer Dashboard & Onboarding"],
     ["/gate", "Turnstile Gate Scanner"],
-    ["/admin", "Admin Moderation & Audit Console"],
+    ["/admin", "Page not found"],
     ["/does-not-exist", "Page not found"],
   ])("renders %s route", async (path, expectedHeading) => {
     renderRoute(path);

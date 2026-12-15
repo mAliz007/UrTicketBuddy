@@ -1,20 +1,41 @@
 import React from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { ArrowUpRight, Lock, Moon, Sun } from "lucide-react";
+import { UserRole } from "@urticketbuddy/contracts";
+import { useAuthStore } from "@/stores/authStore";
 import { useUiStore } from "@/stores/uiStore";
 import { Badge, Button, Logo } from "@/components/ui";
 import { cn } from "@/lib/format";
 
 const ORGANIZER_NAV = [
-  { to: "/organizer", label: "Dashboard", exact: true },
-  { to: "/organizer/venues/new", label: "Venue Builder", exact: false },
-  { to: "/organizer/events", label: "Events", exact: false },
-  { to: "/organizer/gate-staff", label: "Gate Staff", exact: false },
+  { to: "/organizer", label: "Dashboard", exact: true, studioOnly: false },
+  {
+    to: "/organizer/venues/new",
+    label: "Venue Builder",
+    exact: false,
+    studioOnly: true,
+  },
+  {
+    to: "/organizer/events",
+    label: "Events",
+    exact: false,
+    studioOnly: true,
+  },
+  {
+    to: "/organizer/gate-staff",
+    label: "Gate Staff",
+    exact: false,
+    studioOnly: true,
+  },
 ] as const;
 
 export function OrganizerLayout() {
   const { theme, toggleTheme } = useUiStore();
+  const user = useAuthStore((s) => s.user);
   const { pathname } = useLocation();
+
+  const isStudioApproved =
+    !user || user.role === UserRole.ORGANIZER || user.role === UserRole.ADMIN;
 
   const isActive = (to: string, exact: boolean) =>
     exact ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
@@ -32,7 +53,9 @@ export function OrganizerLayout() {
               Organizer Studio
             </span>
           </Link>
-          <Badge variant="brand">Studio</Badge>
+          <Badge variant={isStudioApproved ? "brand" : "neutral"}>
+            {isStudioApproved ? "Studio" : "Applicant"}
+          </Badge>
         </div>
 
         <nav
@@ -41,6 +64,26 @@ export function OrganizerLayout() {
         >
           {ORGANIZER_NAV.map((item) => {
             const active = isActive(item.to, item.exact);
+            const locked = item.studioOnly && !isStudioApproved;
+            const navLabel =
+              !isStudioApproved && item.to === "/organizer"
+                ? "Organizer Application"
+                : item.label;
+
+            if (locked) {
+              return (
+                <span
+                  key={item.to}
+                  aria-disabled="true"
+                  title="Unlocks once your Organizer application is approved by an administrator"
+                  className="inline-flex cursor-not-allowed items-center justify-between gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm font-medium text-content-muted/60"
+                >
+                  <span>{item.label}</span>
+                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </span>
+              );
+            }
+
             return (
               <Link
                 key={item.to}
@@ -53,7 +96,7 @@ export function OrganizerLayout() {
                     : "text-content-muted hover:bg-content/[0.06] hover:text-content",
                 )}
               >
-                {item.label}
+                {navLabel}
               </Link>
             );
           })}

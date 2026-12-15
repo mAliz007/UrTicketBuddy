@@ -67,6 +67,16 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
 
     const requestId = (request.headers["x-request-id"] as string) || undefined;
 
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error(
+        `[${requestId ?? "-"}] ${request.method} ${request.originalUrl} -> ${status} ${code}: ${message}`,
+      );
+    } else if (status >= HttpStatus.BAD_REQUEST) {
+      this.logger.warn(
+        `[${requestId ?? "-"}] ${request.method} ${request.originalUrl} -> ${status} ${code}: ${message}`,
+      );
+    }
+
     response.status(status).json({
       error: {
         code,

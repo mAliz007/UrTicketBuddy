@@ -33,6 +33,8 @@ export interface UseAuthResult {
 
 const AuthContext = createContext<UseAuthResult | null>(null);
 
+let inFlightRefreshPromise: Promise<boolean> | null = null;
+
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -90,29 +92,40 @@ export function AuthProvider({
   }, [clearSession, setAccessToken]);
 
   const refreshSession = useCallback(async (): Promise<boolean> => {
-    try {
-      const response = await api.post<AuthResponse>(
-        API_ENDPOINTS.auth.refresh,
-        undefined,
-        { skipAuthRefresh: true },
-      );
-      if (response?.user && response?.accessToken) {
-        setSession(response.user, response.accessToken);
-        return true;
-      }
-      const me = await api.get<{ user: AuthUser }>(API_ENDPOINTS.auth.me, {
-        skipAuthRefresh: true,
-      });
-      if (me?.user) {
-        setSession(me.user, useAuthStore.getState().accessToken ?? "");
-        return true;
-      }
-      clearSession();
-      return false;
-    } catch {
-      clearSession();
-      return false;
+    if (inFlightRefreshPromise) {
+      return inFlightRefreshPromise;
     }
+
+    const run = (async (): Promise<boolean> => {
+      try {
+        const response = await api.post<AuthResponse>(
+          API_ENDPOINTS.auth.refresh,
+          undefined,
+          { skipAuthRefresh: true },
+        );
+        if (response?.user && response?.accessToken) {
+          setSession(response.user, response.accessToken);
+          return true;
+        }
+        const me = await api.get<{ user: AuthUser }>(API_ENDPOINTS.auth.me, {
+          skipAuthRefresh: true,
+        });
+        if (me?.user) {
+          setSession(me.user, useAuthStore.getState().accessToken ?? "");
+          return true;
+        }
+        clearSession();
+        return false;
+      } catch {
+        clearSession();
+        return false;
+      } finally {
+        inFlightRefreshPromise = null;
+      }
+    })();
+
+    inFlightRefreshPromise = run;
+    return run;
   }, [clearSession, setSession]);
 
   useEffect(() => {

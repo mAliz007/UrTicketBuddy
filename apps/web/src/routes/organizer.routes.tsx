@@ -24,7 +24,14 @@ export const organizerRoutes: RouteObject[] = [
   {
     path: "organizer",
     element: (
-      <ProtectedRoute allowedRoles={[UserRole.ORGANIZER, UserRole.ADMIN]}>
+      <ProtectedRoute
+        allowedRoles={[
+          UserRole.CUSTOMER,
+          UserRole.ATTENDEE,
+          UserRole.ORGANIZER,
+          UserRole.ADMIN,
+        ]}
+      >
         <OrganizerLayout />
       </ProtectedRoute>
     ),
@@ -34,20 +41,27 @@ export const organizerRoutes: RouteObject[] = [
         element: <OrganizerOnboardingPage />,
       },
       {
-        path: "venues/new",
-        element: <VenueBuilderPage />,
-      },
-      {
-        path: "events",
-        element: <OrganizerEventsPage />,
-      },
-      {
-        path: "gate-staff",
-        element: <GateStaffPage />,
-      },
-      {
-        path: "analytics/:eventId",
-        element: <OrganizerAnalyticsPage />,
+        element: (
+          <ProtectedRoute allowedRoles={[UserRole.ORGANIZER, UserRole.ADMIN]} />
+        ),
+        children: [
+          {
+            path: "venues/new",
+            element: <VenueBuilderPage />,
+          },
+          {
+            path: "events",
+            element: <OrganizerEventsPage />,
+          },
+          {
+            path: "gate-staff",
+            element: <GateStaffPage />,
+          },
+          {
+            path: "analytics/:eventId",
+            element: <OrganizerAnalyticsPage />,
+          },
+        ],
       },
     ],
   },

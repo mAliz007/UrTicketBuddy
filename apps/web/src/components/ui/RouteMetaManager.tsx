@@ -183,14 +183,6 @@ const ROUTE_META: Array<{ match: (path: string) => boolean; meta: PageMeta }> =
           "Verify dynamic 30-second QR entry passes via camera or manual fallback with instant replay protection.",
       },
     },
-    {
-      match: (p) => p.startsWith("/admin"),
-      meta: {
-        title: "Admin Moderation & Audit Console | UrTicketBuddy",
-        description:
-          "Platform governance console for commission rates, organizer approvals, fraud controls, and immutable audit logs.",
-      },
-    },
   ];
 
 const FALLBACK_META: PageMeta = {

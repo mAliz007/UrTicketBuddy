@@ -11,6 +11,7 @@ import { Logger } from "@nestjs/common";
 import { GlobalHttpExceptionFilter } from "./common/filters/http-exception.filter";
 import { LogRedactionInterceptor } from "./common/interceptors/log-redaction.interceptor";
 import { OtelNestLogger } from "./common/telemetry/otel-logger";
+import { adminPortalMiddleware } from "./modules/admin/admin-portal.middleware";
 
 async function bootstrap() {
   const env = loadEnv();
@@ -19,6 +20,7 @@ async function bootstrap() {
     otelEnabled: telemetry.enabled,
   });
   const logger = new Logger("ApiBootstrap");
+  const httpLogger = new Logger("HTTP");
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
     logger: appLogger,
@@ -26,8 +28,9 @@ async function bootstrap() {
 
   app.enableShutdownHooks();
 
-  // Assign or propagate correlation X-Request-Id header
+  // Assign or propagate correlation X-Request-Id header and log HTTP requests
   app.use((req: Request, res: Response, next: NextFunction) => {
+    const start = Date.now();
     const incomingId = req.headers["x-request-id"];
     const requestId =
       typeof incomingId === "string" && incomingId.trim().length > 0
@@ -35,11 +38,26 @@ async function bootstrap() {
         : randomUUID();
     req.headers["x-request-id"] = requestId;
     res.setHeader("X-Request-Id", requestId);
+    res.on("finish", () => {
+      const durationMs = Date.now() - start;
+      const line = `[${requestId}] ${req.method} ${req.originalUrl} ${res.statusCode} ${durationMs}ms`;
+      if (res.statusCode >= 500) {
+        httpLogger.error(line);
+      } else if (res.statusCode >= 400) {
+        httpLogger.warn(line);
+      } else {
+        httpLogger.log(line);
+      }
+    });
     next();
   });
 
-  // Security HTTP Headers with Helmet
-  app.use(helmet());
+  // Security HTTP Headers with Helmet (allow cross-origin API reads for SPA)
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
 
   // Strict Request Body Limit (100kb)
   app.useBodyParser("json", { limit: "100kb" });
@@ -50,6 +68,9 @@ async function bootstrap() {
   // Global exception filter and log redaction interceptor
   app.useGlobalFilters(new GlobalHttpExceptionFilter());
   app.useGlobalInterceptors(new LogRedactionInterceptor());
+
+  // Serve private backend Admin Console at http://localhost:3000/admin (not proxied by public Nginx)
+  app.use(adminPortalMiddleware);
 
   // Allow root /health and /media to resolve under global prefix /api/v1
   app.use((req: Request, _res: Response, next: NextFunction) => {
@@ -100,8 +121,11 @@ async function bootstrap() {
       "Authorization",
       "Idempotency-Key",
       "X-Refresh-Token",
+      "X-XSRF-TOKEN",
+      "X-CSRF-TOKEN",
       "x-request-id",
     ],
+    exposedHeaders: ["Date", "X-Request-Id"],
   });
 
   const port = env.API_PORT || 3000;

@@ -4,7 +4,11 @@ import { Link } from "react-router-dom";
 import { ErrorCode, TicketTierInputSchema } from "@urticketbuddy/contracts";
 import { ApiError, api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
-import { formatLocalDateTime, formatMoney } from "@/lib/format";
+import {
+  formatLocalDateTime,
+  formatMoney,
+  parseMajorToMinor,
+} from "@/lib/format";
 import { queryKeys } from "@/lib/query";
 import {
   Badge,
@@ -53,7 +57,7 @@ export function OrganizerEventsPage() {
   );
   const [startTime, setStartTime] = useState("");
   const [tierName, setTierName] = useState("General Admission");
-  const [tierPrice, setTierPrice] = useState("5000");
+  const [tierPrice, setTierPrice] = useState("50.00");
   const [formError, setFormError] = useState<string | null>(null);
   const [publishTarget, setPublishTarget] =
     useState<OrganizerEventRecord | null>(null);
@@ -89,9 +93,15 @@ export function OrganizerEventsPage() {
       if (!startTime) {
         throw new Error("Event start date and time are required");
       }
+      const parsedPriceMinor = parseMajorToMinor(tierPrice);
+      if (parsedPriceMinor === null) {
+        throw new Error(
+          "Enter a valid ticket price with up to 2 decimal places",
+        );
+      }
       const tierCheck = TicketTierInputSchema.safeParse({
         name: tierName.trim(),
-        priceMinor: Number(tierPrice),
+        priceMinor: parsedPriceMinor,
         currency: "PKR",
       });
       if (!tierCheck.success) {
@@ -241,17 +251,18 @@ export function OrganizerEventsPage() {
                   onChange={(e) => setTierName(e.target.value)}
                 />
                 <Input
-                  label="Price (minor units)"
+                  label="Ticket Price"
                   type="number"
-                  min={0}
-                  unit="minor"
+                  min="0"
+                  step="0.01"
+                  unit="USD"
                   value={tierPrice}
                   onChange={(e) => setTierPrice(e.target.value)}
                 />
               </div>
             </div>
             <p className="font-mono text-xs text-content-muted tabular">
-              Display preview: {formatMoney(Number(tierPrice) || 0)}
+              Display preview: {formatMoney(parseMajorToMinor(tierPrice) ?? 0)}
             </p>
             {formError && (
               <p

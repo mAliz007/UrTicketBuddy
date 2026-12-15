@@ -184,7 +184,7 @@ services:
     container_name: utb_api_prod
     restart: unless-stopped
     ports:
-      - "${API_PORT:-3000}:3000"
+      - "127.0.0.1:${API_PORT:-3000}:3000"
     environment:
       - NODE_ENV=production
       - API_PORT=3000

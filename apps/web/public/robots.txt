@@ -9,7 +9,6 @@ Allow: /partners
 Allow: /privacy
 Allow: /terms
 
-Disallow: /admin
 Disallow: /organizer
 Disallow: /checkout
 Disallow: /wallet

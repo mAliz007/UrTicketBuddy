@@ -4,7 +4,16 @@
 
 The `AdminModule` provides platform administration, fraud intervention, ticket revocation with real-time seat recovery, immutable audit logging, and global platform configuration for UrTicketBuddy.
 
-All endpoints are strictly protected by `JwtAuthGuard` and `RolesGuard`, restricted exclusively to the `ADMIN` role (`@Roles(UserRole.ADMIN)`).
+All REST endpoints are strictly protected by `JwtAuthGuard` and `RolesGuard`, restricted exclusively to the `ADMIN` role (`@Roles(UserRole.ADMIN)`).
+
+## Private Backend Admin Console (`GET /admin`)
+
+- **Local Development:** `http://localhost:3000/admin`
+- **Production (OCI):** Bound strictly to `127.0.0.1:3000` (not proxied by public Nginx `:80/:443` and excluded from the `apps/web` SPA bundle). Access exclusively over SSH port-forwarding:
+  ```bash
+  ssh -i <your-oci.key> -L 3000:127.0.0.1:3000 ubuntu@129.221.182.252
+  ```
+- **Implementation:** `adminPortalMiddleware` (`admin-portal.middleware.ts` + `admin-portal.assets.ts`) serves external `/admin/portal.css` and `/admin/portal.js` under Helmet's strict `script-src 'self'` CSP, with built-in `ADMIN`-only sign-in, cookie refresh, commission settings, organizer approve/reject, fraud/revocation modals, and clickable audit logs.
 
 ## Endpoints
 

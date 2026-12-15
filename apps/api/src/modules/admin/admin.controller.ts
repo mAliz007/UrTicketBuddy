@@ -227,6 +227,77 @@ export class AdminController {
   }
 
   /**
+   * GET /api/v1/admin/overview
+   * Live PostgreSQL KPI aggregates for the Admin Console.
+   */
+  @Get("overview")
+  @HttpCode(HttpStatus.OK)
+  async getOverview() {
+    return this.adminService.getPlatformOverview();
+  }
+
+  /**
+   * GET /api/v1/admin/organizer-applications
+   * Paginated list of organizer onboarding applications (?status=&page=&pageSize=).
+   */
+  @Get("organizer-applications")
+  @HttpCode(HttpStatus.OK)
+  async listOrganizerApplications(
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.adminService.listOrganizerApplications({
+      status,
+      page,
+      pageSize,
+    });
+  }
+
+  /**
+   * GET /api/v1/admin/users
+   * Paginated searchable user directory (?q=&role=&page=&pageSize=).
+   */
+  @Get("users")
+  @HttpCode(HttpStatus.OK)
+  async listUsers(
+    @Query("q") q?: string,
+    @Query("role") role?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.adminService.listUsers({ q, role, page, pageSize });
+  }
+
+  /**
+   * GET /api/v1/admin/orders
+   * Paginated customer orders list (?status=&page=&pageSize=).
+   */
+  @Get("orders")
+  @HttpCode(HttpStatus.OK)
+  async listOrders(
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.adminService.listOrders({ status, page, pageSize });
+  }
+
+  /**
+   * GET /api/v1/admin/tickets
+   * Paginated tickets list with seat codes and owner info (?status=&page=&pageSize=).
+   */
+  @Get("tickets")
+  @HttpCode(HttpStatus.OK)
+  async listTickets(
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.adminService.listTickets({ status, page, pageSize });
+  }
+
+  /**
    * GET /api/v1/admin/audit-logs
    * Filterable (?actorId=&action=&entityType=&page=&pageSize=) and paginated audit log trail.
    */

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import type { SectionConfig } from "@urticketbuddy/contracts";
+import type { Point, SectionConfig } from "@urticketbuddy/contracts";
 import { ApiError, api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { cn, formatMoney } from "@/lib/format";
@@ -136,6 +136,131 @@ export function VenueBuilderPage() {
       ),
     }));
   };
+
+  const handleMoveStage = (pos: Point) => {
+    updateDoc((prev) => ({ ...prev, stage: pos }));
+  };
+
+  const handleMoveSection = (sectionId: string, pos: Point) => {
+    updateDoc((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) => {
+        if (s.id !== sectionId) return s;
+        if (s.type === "grid") return { ...s, origin: pos };
+        return { ...s, center: pos };
+      }),
+    }));
+  };
+
+  const handleDeleteSection = (sectionId: string) => {
+    updateDoc((prev) => {
+      const remaining = prev.sections.filter((s) => s.id !== sectionId);
+      const nextPosOverrides = { ...prev.seatPositionOverrides };
+      const nextTierOverrides = { ...prev.seatTierOverrides };
+      for (const seat of seats) {
+        if (seat.sectionId === sectionId) {
+          delete nextPosOverrides[seat.id];
+          delete nextTierOverrides[seat.id];
+        }
+      }
+      return {
+        ...prev,
+        sections: remaining,
+        seatPositionOverrides: nextPosOverrides,
+        seatTierOverrides: nextTierOverrides,
+        disabledSeatIds: prev.disabledSeatIds.filter(
+          (id) => !id.startsWith(`${sectionId}-`),
+        ),
+      };
+    });
+    const nextSelected =
+      doc.sections.find((s) => s.id !== sectionId)?.id ?? null;
+    setSelectedSectionId(nextSelected);
+    setSelectedSeatIds((prev) => {
+      const next = new Set(prev);
+      for (const seat of seats) {
+        if (seat.sectionId === sectionId) next.delete(seat.id);
+      }
+      return next;
+    });
+  };
+
+  const handleMoveSeat = (seatId: string, pos: Point) => {
+    updateDoc((prev) => ({
+      ...prev,
+      seatPositionOverrides: {
+        ...prev.seatPositionOverrides,
+        [seatId]: pos,
+      },
+    }));
+  };
+
+  const handleNudgeSelectedSeats = (dx: number, dy: number) => {
+    if (selectedSeatIds.size === 0) return;
+    const seatById = new Map(seats.map((s) => [s.id, s]));
+    updateDoc((prev) => {
+      const overrides = { ...prev.seatPositionOverrides };
+      for (const seatId of selectedSeatIds) {
+        const seat = seatById.get(seatId);
+        if (!seat) continue;
+        overrides[seatId] = {
+          x: Math.round(seat.x + dx),
+          y: Math.round(seat.y + dy),
+        };
+      }
+      return { ...prev, seatPositionOverrides: overrides };
+    });
+  };
+
+  const handleSetSelectedSeatsDisabled = (disabled: boolean) => {
+    if (selectedSeatIds.size === 0) return;
+    updateDoc((prev) => {
+      const set = new Set(prev.disabledSeatIds);
+      for (const seatId of selectedSeatIds) {
+        if (disabled) set.add(seatId);
+        else set.delete(seatId);
+      }
+      return { ...prev, disabledSeatIds: Array.from(set) };
+    });
+  };
+
+  const handleResetSelectedSeatPositions = () => {
+    if (selectedSeatIds.size === 0) return;
+    updateDoc((prev) => {
+      const overrides = { ...prev.seatPositionOverrides };
+      for (const seatId of selectedSeatIds) {
+        delete overrides[seatId];
+      }
+      return { ...prev, seatPositionOverrides: overrides };
+    });
+  };
+
+  const handleMoveObstruction = (obsId: string, dx: number, dy: number) => {
+    updateDoc((prev) => ({
+      ...prev,
+      obstructions: prev.obstructions.map((o) =>
+        o.id === obsId
+          ? {
+              ...o,
+              points: o.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
+            }
+          : o,
+      ),
+    }));
+  };
+
+  const handleDeleteObstruction = (obsId: string) => {
+    updateDoc((prev) => ({
+      ...prev,
+      obstructions: prev.obstructions.filter((o) => o.id !== obsId),
+    }));
+  };
+
+  const singleSelectedSeat = useMemo(() => {
+    if (selectedSeatIds.size !== 1) return null;
+    const [onlyId] = Array.from(selectedSeatIds);
+    return seats.find((s) => s.id === onlyId) ?? null;
+  }, [seats, selectedSeatIds]);
 
   const handleToggleSeat = (seatId: string) => {
     setSelectedSeatIds((prev) => {
@@ -298,6 +423,10 @@ export function VenueBuilderPage() {
               selectedSeatIds={selectedSeatIds}
               onSelectSection={setSelectedSectionId}
               onToggleSeat={handleToggleSeat}
+              onMoveStage={handleMoveStage}
+              onMoveSection={handleMoveSection}
+              onMoveSeat={handleMoveSeat}
+              onMoveObstruction={handleMoveObstruction}
             />
           </Suspense>
 
@@ -367,95 +496,255 @@ export function VenueBuilderPage() {
 
             {selectedSection && (
               <div className="space-y-3 border-t border-border pt-3">
-                <Input
-                  label="Section Name"
-                  value={selectedSection.name ?? selectedSection.id}
-                  onChange={(e) =>
-                    updateSelectedSection({ name: e.target.value })
-                  }
-                />
-                {selectedSection.type === "grid" && (
-                  <div className="grid grid-cols-2 gap-2.5">
+                <div className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
                     <Input
-                      label="Rows"
-                      type="number"
-                      min={1}
-                      value={selectedSection.rows}
+                      label="Section Name"
+                      value={selectedSection.name ?? selectedSection.id}
                       onChange={(e) =>
-                        updateSelectedSection({
-                          rows: Math.max(1, Number(e.target.value) || 1),
-                        })
-                      }
-                    />
-                    <Input
-                      label="Columns"
-                      type="number"
-                      min={1}
-                      value={selectedSection.columns}
-                      onChange={(e) =>
-                        updateSelectedSection({
-                          columns: Math.max(1, Number(e.target.value) || 1),
-                        })
+                        updateSelectedSection({ name: e.target.value })
                       }
                     />
                   </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDeleteSection(selectedSection.id)}
+                    className="text-red-600 hover:text-red-700 dark:text-red-400"
+                  >
+                    Delete
+                  </Button>
+                </div>
+
+                {/* Section Location (X / Y) */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input
+                    label="Location X"
+                    type="number"
+                    unit="px"
+                    value={
+                      selectedSection.type === "grid"
+                        ? selectedSection.origin.x
+                        : selectedSection.center.x
+                    }
+                    onChange={(e) => {
+                      const x = Number(e.target.value) || 0;
+                      const y =
+                        selectedSection.type === "grid"
+                          ? selectedSection.origin.y
+                          : selectedSection.center.y;
+                      handleMoveSection(selectedSection.id, { x, y });
+                    }}
+                  />
+                  <Input
+                    label="Location Y"
+                    type="number"
+                    unit="px"
+                    value={
+                      selectedSection.type === "grid"
+                        ? selectedSection.origin.y
+                        : selectedSection.center.y
+                    }
+                    onChange={(e) => {
+                      const x =
+                        selectedSection.type === "grid"
+                          ? selectedSection.origin.x
+                          : selectedSection.center.x;
+                      const y = Number(e.target.value) || 0;
+                      handleMoveSection(selectedSection.id, { x, y });
+                    }}
+                  />
+                </div>
+
+                {selectedSection.type === "grid" && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Input
+                        label="Rows"
+                        type="number"
+                        min={1}
+                        value={selectedSection.rows}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            rows: Math.max(1, Number(e.target.value) || 1),
+                          })
+                        }
+                      />
+                      <Input
+                        label="Columns"
+                        type="number"
+                        min={1}
+                        value={selectedSection.columns}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            columns: Math.max(1, Number(e.target.value) || 1),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Input
+                        label="Gap X"
+                        type="number"
+                        min={0}
+                        unit="px"
+                        value={selectedSection.gapX}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            gapX: Math.max(0, Number(e.target.value) || 0),
+                          })
+                        }
+                      />
+                      <Input
+                        label="Gap Y"
+                        type="number"
+                        min={0}
+                        unit="px"
+                        value={selectedSection.gapY}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            gapY: Math.max(0, Number(e.target.value) || 0),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Input
+                        label="Stagger"
+                        type="number"
+                        unit="px"
+                        value={selectedSection.staggerOffset ?? 0}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            staggerOffset: Number(e.target.value) || 0,
+                          })
+                        }
+                      />
+                      <Input
+                        label="Aisle Width"
+                        type="number"
+                        min={0}
+                        unit="px"
+                        value={selectedSection.aisleWidth ?? 20}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            aisleWidth: Math.max(
+                              0,
+                              Number(e.target.value) || 0,
+                            ),
+                          })
+                        }
+                      />
+                    </div>
+                  </>
                 )}
                 {selectedSection.type === "arc" && (
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Input
+                        label="Rows"
+                        type="number"
+                        min={1}
+                        value={selectedSection.rows}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            rows: Math.max(1, Number(e.target.value) || 1),
+                          })
+                        }
+                      />
+                      <Input
+                        label="Inner Radius"
+                        type="number"
+                        min={40}
+                        unit="px"
+                        value={selectedSection.rInner}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            rInner: Math.max(40, Number(e.target.value) || 40),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Input
+                        label="Start Angle"
+                        type="number"
+                        unit="°"
+                        value={selectedSection.thetaStart}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            thetaStart: Number(e.target.value) || 0,
+                          })
+                        }
+                      />
+                      <Input
+                        label="End Angle"
+                        type="number"
+                        unit="°"
+                        value={selectedSection.thetaEnd}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            thetaEnd: Number(e.target.value) || 180,
+                          })
+                        }
+                      />
+                    </div>
                     <Input
-                      label="Rows"
+                      label="Row Gap"
                       type="number"
-                      min={1}
-                      value={selectedSection.rows}
-                      onChange={(e) =>
-                        updateSelectedSection({
-                          rows: Math.max(1, Number(e.target.value) || 1),
-                        })
-                      }
-                    />
-                    <Input
-                      label="Inner Radius"
-                      type="number"
-                      min={40}
+                      min={12}
                       unit="px"
-                      value={selectedSection.rInner}
+                      value={selectedSection.rowGap}
                       onChange={(e) =>
                         updateSelectedSection({
-                          rInner: Math.max(40, Number(e.target.value) || 40),
+                          rowGap: Math.max(12, Number(e.target.value) || 12),
                         })
                       }
                     />
-                  </div>
+                  </>
                 )}
                 {selectedSection.type === "table" && (
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Input
+                        label="Seats"
+                        type="number"
+                        min={2}
+                        value={selectedSection.seatCount}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            seatCount: Math.max(2, Number(e.target.value) || 2),
+                          })
+                        }
+                      />
+                      <Input
+                        label="Table Radius"
+                        type="number"
+                        min={16}
+                        unit="px"
+                        value={selectedSection.tableRadius}
+                        onChange={(e) =>
+                          updateSelectedSection({
+                            tableRadius: Math.max(
+                              16,
+                              Number(e.target.value) || 16,
+                            ),
+                          })
+                        }
+                      />
+                    </div>
                     <Input
-                      label="Seats"
+                      label="Start Angle"
                       type="number"
-                      min={2}
-                      value={selectedSection.seatCount}
+                      unit="°"
+                      value={selectedSection.startAngle ?? 0}
                       onChange={(e) =>
                         updateSelectedSection({
-                          seatCount: Math.max(2, Number(e.target.value) || 2),
+                          startAngle: Number(e.target.value) || 0,
                         })
                       }
                     />
-                    <Input
-                      label="Table Radius"
-                      type="number"
-                      min={16}
-                      unit="px"
-                      value={selectedSection.tableRadius}
-                      onChange={(e) =>
-                        updateSelectedSection({
-                          tableRadius: Math.max(
-                            16,
-                            Number(e.target.value) || 16,
-                          ),
-                        })
-                      }
-                    />
-                  </div>
+                  </>
                 )}
                 <Select
                   label="Section Pricing Tier"
@@ -471,6 +760,142 @@ export function VenueBuilderPage() {
               </div>
             )}
           </section>
+
+          {/* Individual Seat Inspector */}
+          {selectedSeatIds.size > 0 && (
+            <section className="space-y-3 rounded-md border border-border-strong bg-surface-elevated p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-sm font-extrabold text-content">
+                  {singleSelectedSeat
+                    ? `Seat ${singleSelectedSeat.id}`
+                    : `${selectedSeatIds.size} Seats Selected`}
+                </h2>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedSeatIds(new Set())}
+                >
+                  Clear
+                </Button>
+              </div>
+
+              {singleSelectedSeat ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input
+                    label="Seat X"
+                    type="number"
+                    unit="px"
+                    value={Math.round(singleSelectedSeat.x)}
+                    onChange={(e) =>
+                      handleMoveSeat(singleSelectedSeat.id, {
+                        x: Number(e.target.value) || 0,
+                        y: Math.round(singleSelectedSeat.y),
+                      })
+                    }
+                  />
+                  <Input
+                    label="Seat Y"
+                    type="number"
+                    unit="px"
+                    value={Math.round(singleSelectedSeat.y)}
+                    onChange={(e) =>
+                      handleMoveSeat(singleSelectedSeat.id, {
+                        x: Math.round(singleSelectedSeat.x),
+                        y: Number(e.target.value) || 0,
+                      })
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="label-mono">Nudge Position (10px)</p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleNudgeSelectedSeats(-10, 0)}
+                    >
+                      &larr; X
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleNudgeSelectedSeats(10, 0)}
+                    >
+                      X &rarr;
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleNudgeSelectedSeats(0, -10)}
+                    >
+                      &uarr; Y
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleNudgeSelectedSeats(0, 10)}
+                    >
+                      Y &darr;
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => handleSetSelectedSeatsDisabled(true)}
+                >
+                  Disable
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => handleSetSelectedSeatsDisabled(false)}
+                >
+                  Enable
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleResetSelectedSeatPositions}
+                >
+                  Reset Pos
+                </Button>
+              </div>
+              <p className="text-[11px] text-content-muted">
+                Tip: Drag any selected seat or section handle directly on the
+                canvas.
+              </p>
+            </section>
+          )}
+
+          {doc.obstructions.length > 0 && (
+            <section className="space-y-2 rounded-md border border-border bg-surface-elevated p-4">
+              <h2 className="font-display text-sm font-extrabold text-content">
+                Obstructions ({doc.obstructions.length})
+              </h2>
+              <ul className="space-y-1.5 text-xs">
+                {doc.obstructions.map((obs) => (
+                  <li
+                    key={obs.id}
+                    className="flex items-center justify-between rounded border border-border bg-surface px-3 py-1.5"
+                  >
+                    <span className="font-mono text-content">{obs.name}</span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleDeleteObstruction(obs.id)}
+                    >
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
             <div className="flex items-center justify-between">

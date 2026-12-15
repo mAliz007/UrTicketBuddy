@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
 import { useUiStore } from "@/stores/uiStore";
@@ -8,6 +8,28 @@ import { cn } from "@/lib/format";
 export function AdminLayout() {
   const { theme, toggleTheme } = useUiStore();
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    let robotsTag = document.head.querySelector<HTMLMetaElement>(
+      'meta[name="robots"]',
+    );
+    const previousContent = robotsTag?.getAttribute("content") ?? null;
+    if (!robotsTag) {
+      robotsTag = document.createElement("meta");
+      robotsTag.setAttribute("name", "robots");
+      document.head.appendChild(robotsTag);
+    }
+    robotsTag.setAttribute("content", "noindex, nofollow");
+    return () => {
+      if (!robotsTag) return;
+      if (previousContent !== null) {
+        robotsTag.setAttribute("content", previousContent);
+      } else {
+        robotsTag.remove();
+      }
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-content md:flex-row">

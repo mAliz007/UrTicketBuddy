@@ -526,7 +526,7 @@ export class AuthService {
     res.cookie("refreshToken", token, {
       httpOnly: true,
       secure: isProd,
-      sameSite: "strict",
+      sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       path: "/api/v1/auth",
     });
@@ -534,25 +534,36 @@ export class AuthService {
       .createHmac("sha256", env.JWT_REFRESH_SECRET)
       .update(token)
       .digest("hex");
+    // Clear any legacy XSRF-TOKEN scoped to /api/v1/auth so it cannot shadow path=/
+    res.clearCookie("XSRF-TOKEN", {
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/api/v1/auth",
+    });
     res.cookie("XSRF-TOKEN", csrfToken, {
       httpOnly: false,
       secure: isProd,
-      sameSite: "strict",
+      sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: "/api/v1/auth",
+      path: "/",
     });
   }
 
   clearRefreshTokenCookie(res: Response): void {
     res.clearCookie("refreshToken", {
       httpOnly: true,
-      sameSite: "strict",
+      sameSite: "lax",
       path: "/api/v1/auth",
     });
     res.clearCookie("XSRF-TOKEN", {
       httpOnly: false,
-      sameSite: "strict",
+      sameSite: "lax",
       path: "/api/v1/auth",
+    });
+    res.clearCookie("XSRF-TOKEN", {
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
     });
   }
 

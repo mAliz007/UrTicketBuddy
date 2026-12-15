@@ -14,6 +14,7 @@ import { Lock, X } from "lucide-react";
 import {
   ErrorCode,
   SeatState,
+  UserRole,
   type SeatNode,
   type SeatStateEvent,
 } from "@urticketbuddy/contracts";
@@ -62,7 +63,7 @@ interface EventDetailResponse {
 export function EventDetailPage() {
   const { eventId = "" } = useParams();
   const navigate = useNavigate();
-  const { accessToken, isAuthenticated } = useAuth();
+  const { user, accessToken, isAuthenticated } = useAuth();
   const { pushToast } = useToast();
   const setCart = useSeatHoldCartStore((s) => s.setCart);
 
@@ -84,9 +85,37 @@ export function EventDetailPage() {
       const res = await api.get<{
         seats?: Record<string, SeatState>;
         statuses?: Record<string, SeatState>;
+        holds?: Record<string, unknown>;
+        sold?: string[];
       }>(API_ENDPOINTS.events.seatState(eventId));
-      const statuses = res.statuses ?? res.seats ?? {};
-      dispatch({ type: "SNAPSHOT", statuses });
+      const statuses: Record<string, SeatState> = {
+        ...(res.statuses ?? res.seats ?? {}),
+      };
+      const myHeldSeatIds: string[] = [];
+      if (res.holds && typeof res.holds === "object") {
+        for (const [seatId, holder] of Object.entries(res.holds)) {
+          statuses[seatId] = SeatState.HELD;
+          if (
+            user?.id &&
+            (holder === user.id ||
+              (typeof holder === "object" &&
+                holder !== null &&
+                (holder as { userId?: string }).userId === user.id))
+          ) {
+            myHeldSeatIds.push(seatId);
+          }
+        }
+      }
+      if (Array.isArray(res.sold)) {
+        for (const seatId of res.sold) {
+          statuses[seatId] = SeatState.SOLD;
+        }
+      }
+      dispatch({
+        type: "SNAPSHOT",
+        statuses,
+        ...(myHeldSeatIds.length > 0 ? { myHeldSeatIds } : {}),
+      });
       return statuses;
     },
     enabled: Boolean(eventId),
@@ -189,6 +218,15 @@ export function EventDetailPage() {
       return;
     }
 
+    if (user && user.role !== UserRole.CUSTOMER) {
+      pushToast({
+        title: "Customer account required",
+        description: `Signed in as ${user.role}. Switch to a customer account to hold and purchase seats.`,
+        variant: "warning",
+      });
+      return;
+    }
+
     const isMine = state.myHeldSeatIds.includes(seat.id);
     if (isMine) {
       dispatch({ type: "RELEASE_SEAT", seatId: seat.id });
@@ -220,20 +258,53 @@ export function EventDetailPage() {
         expiresAt: res.expiresAt ?? Date.now() + 10 * 60 * 1000,
       });
     } catch (err) {
+      const isAlreadyHeld =
+        err instanceof ApiError && err.code === ErrorCode.SEAT_ALREADY_HELD;
+      const isAlreadySold =
+        err instanceof ApiError && err.code === ErrorCode.SEAT_ALREADY_SOLD;
+      const conflictState = isAlreadySold
+        ? SeatState.SOLD
+        : isAlreadyHeld
+          ? SeatState.HELD
+          : SeatState.AVAILABLE;
+
       dispatch({
         type: "HOLD_ROLLBACK",
         seatId: seat.id,
-        conflictState: SeatState.HELD,
+        conflictState,
       });
-      const msg =
-        err instanceof ApiError && err.code === ErrorCode.TOO_MANY_SEATS
-          ? "Maximum seat hold limit reached."
-          : `Seat ${seat.id} is already held by another buyer.`;
-      pushToast({
-        title: "Seat unavailable",
-        description: msg,
-        variant: "error",
-      });
+
+      if (err instanceof ApiError && err.code === ErrorCode.TOO_MANY_SEATS) {
+        pushToast({
+          title: "Seat limit reached",
+          description: "Maximum seat hold limit reached.",
+          variant: "warning",
+        });
+      } else if (err instanceof ApiError && err.code === ErrorCode.FORBIDDEN) {
+        pushToast({
+          title: "Customer account required",
+          description:
+            "Only customer accounts can hold seats. Sign in as a customer to purchase tickets.",
+          variant: "warning",
+        });
+      } else if (isAlreadyHeld || isAlreadySold) {
+        pushToast({
+          title: "Seat unavailable",
+          description: isAlreadySold
+            ? `Seat ${seat.id} has already been sold.`
+            : `Seat ${seat.id} is already held by another buyer.`,
+          variant: "error",
+        });
+      } else {
+        pushToast({
+          title: "Could not hold seat",
+          description:
+            err instanceof Error
+              ? err.message
+              : "Unable to hold this seat right now. Please try again.",
+          variant: "error",
+        });
+      }
     }
   };
 
@@ -371,20 +442,17 @@ export function EventDetailPage() {
             />
           </Suspense>
 
-          {env.VITE_GOOGLE_MAPS_KEY ? (
-            <iframe
-              title="Venue location map"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(env.VITE_GOOGLE_MAPS_KEY)}&q=${mapsQuery}`}
-              className="h-56 w-full rounded-md border border-border"
-            />
-          ) : (
-            <div className="rounded-md border border-border bg-surface-elevated p-4 font-mono text-xs text-content-muted">
-              Map preview unavailable without <code>VITE_GOOGLE_MAPS_KEY</code>.
-              Use the &ldquo;Get Directions&rdquo; button above.
-            </div>
-          )}
+          <iframe
+            title="Venue location map"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            src={
+              env.VITE_GOOGLE_MAPS_KEY
+                ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(env.VITE_GOOGLE_MAPS_KEY)}&q=${mapsQuery}`
+                : `https://maps.google.com/maps?q=${mapsQuery}&output=embed`
+            }
+            className="h-56 w-full rounded-md border border-border"
+          />
         </div>
 
         {/* Sticky Notched Cart Stub */}

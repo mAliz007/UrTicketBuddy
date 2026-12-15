@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   PurchaseResaleListingSchema,
@@ -17,8 +17,21 @@ export interface ResaleListingItem {
   eventId: string;
   sellerId: string;
   askingPriceMinor: number;
-  faceValueMinor: number;
+  faceValueMinor?: number;
+  ticket?: {
+    faceValueMinor?: number;
+  };
   status: ResaleListingStatus;
+}
+
+function createIdempotencyKey(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  return `idem-resale-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export function ResaleMarketplacePage() {
@@ -29,6 +42,18 @@ export function ResaleMarketplacePage() {
     tone: "ok" | "error";
     text: string;
   } | null>(null);
+  // One Idempotency-Key per listing purchase attempt, reused across network retries.
+  const idempotencyKeysRef = useRef<Map<string, string>>(new Map());
+
+  const getOrCreateIdempotencyKey = (listingId: string): string => {
+    const existing = idempotencyKeysRef.current.get(listingId);
+    if (existing) {
+      return existing;
+    }
+    const next = createIdempotencyKey();
+    idempotencyKeysRef.current.set(listingId, next);
+    return next;
+  };
 
   const { data, isLoading } = useQuery<ResaleListingItem[]>({
     queryKey: queryKeys.resale.listings(eventFilter || undefined),
@@ -51,6 +76,7 @@ export function ResaleMarketplacePage() {
     onSuccess: () => {
       setBanner({ tone: "ok", text: "Resale listing withdrawn." });
       void qc.invalidateQueries({ queryKey: queryKeys.resale.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.tickets.all });
     },
   });
 
@@ -59,22 +85,31 @@ export function ResaleMarketplacePage() {
       const payload = PurchaseResaleListingSchema.parse({
         paymentMethodToken: "tok_visa",
       });
-      return api.post(API_ENDPOINTS.resale.purchase(listingId), payload);
+      const idempotencyKey = getOrCreateIdempotencyKey(listingId);
+      return api.post(API_ENDPOINTS.resale.purchase(listingId), payload, {
+        idempotencyKey,
+      });
     },
-    onSuccess: () => {
+    onSuccess: (_res, listingId) => {
+      idempotencyKeysRef.current.delete(listingId);
       setBanner({
         tone: "ok",
         text: "Resale ticket purchased! Old QR invalidated and transferred to your wallet.",
       });
       void qc.invalidateQueries({ queryKey: queryKeys.resale.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.tickets.all });
     },
-    onError: (err) => {
+    onError: (err, listingId) => {
       if (err instanceof ApiError && err.status === 409) {
+        idempotencyKeysRef.current.delete(listingId);
         setBanner({
           tone: "error",
           text: "Listing no longer available — another buyer completed this purchase first.",
         });
       } else {
+        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+          idempotencyKeysRef.current.delete(listingId);
+        }
         setBanner({
           tone: "error",
           text: err instanceof Error ? err.message : "Resale purchase failed",
@@ -147,12 +182,12 @@ export function ResaleMarketplacePage() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {listings.map((item) => {
             const isSeller = user?.id === item.sellerId;
+            const faceMinor =
+              item.faceValueMinor ?? item.ticket?.faceValueMinor ?? 0;
             const ratioPct =
-              item.faceValueMinor > 0
-                ? Math.round(
-                    (item.askingPriceMinor / item.faceValueMinor) * 100,
-                  )
-                : 100;
+              faceMinor > 0
+                ? Math.round((item.askingPriceMinor / faceMinor) * 100)
+                : null;
             return (
               <article key={item.id} className="ticket-lift">
                 <div
@@ -176,10 +211,12 @@ export function ResaleMarketplacePage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between font-mono text-xs text-content-muted tabular">
-                      <span>Face: {formatMoney(item.faceValueMinor)}</span>
-                      <Badge variant="neutral">{ratioPct}% of face</Badge>
-                    </div>
+                    {faceMinor > 0 && ratioPct !== null && (
+                      <div className="flex items-center justify-between font-mono text-xs text-content-muted tabular">
+                        <span>Face: {formatMoney(faceMinor)}</span>
+                        <Badge variant="neutral">{ratioPct}% of face</Badge>
+                      </div>
+                    )}
                   </div>
 
                   <div className="perforation-x mx-5" />
@@ -190,7 +227,10 @@ export function ResaleMarketplacePage() {
                         size="sm"
                         variant="secondary"
                         className="w-full"
-                        loading={withdrawMutation.isPending}
+                        loading={
+                          withdrawMutation.isPending &&
+                          withdrawMutation.variables === item.id
+                        }
                         onClick={() => withdrawMutation.mutate(item.id)}
                       >
                         Withdraw Listing
@@ -199,7 +239,10 @@ export function ResaleMarketplacePage() {
                       <Button
                         size="sm"
                         className="w-full"
-                        loading={purchaseMutation.isPending}
+                        loading={
+                          purchaseMutation.isPending &&
+                          purchaseMutation.variables === item.id
+                        }
                         onClick={() => purchaseMutation.mutate(item.id)}
                       >
                         Buy Resale Ticket

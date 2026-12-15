@@ -14,7 +14,7 @@
     "db:generate": "pnpm --filter @urticketbuddy/db db:generate",
     "db:check": "pnpm --filter @urticketbuddy/db db:check",
     "db:check:data": "pnpm --filter @urticketbuddy/db db:check:data",
-    "db:seed": "pnpm --filter @urticketbuddy/db exec ts-node ../../scripts/seed-dev.ts",
+    "db:seed": "pnpm --filter @urticketbuddy/db db:seed",
     "search:reindex": "pnpm --filter @urticketbuddy/worker search:reindex",
     "tester": "pnpm --filter @urticketbuddy/tester dev",
     "up": "docker compose up -d",

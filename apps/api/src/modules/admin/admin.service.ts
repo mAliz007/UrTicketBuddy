@@ -11,14 +11,17 @@ import { randomUUID } from "crypto";
 import {
   Order,
   Ticket,
+  Event,
   EventSeat,
   User,
   RefreshToken,
+  ResaleListing,
   OrganizerApplication,
 } from "@urticketbuddy/db";
 import {
   OrderStatus,
   TicketStatus,
+  ResaleListingStatus,
   SeatState,
   UserRole,
   ErrorCode,
@@ -543,5 +546,347 @@ export class AdminService {
    */
   async getAuditLogs(query: AuditLogQuery): Promise<PaginatedAuditLogs> {
     return this.auditService.getLogs(query);
+  }
+
+  private clampPagination(pageInput?: unknown, pageSizeInput?: unknown) {
+    const page = Math.max(1, Math.trunc(Number(pageInput) || 1));
+    const pageSize = Math.min(
+      100,
+      Math.max(1, Math.trunc(Number(pageSizeInput) || 15)),
+    );
+    return { page, pageSize, skip: (page - 1) * pageSize };
+  }
+
+  /**
+   * Live platform KPIs aggregated directly from PostgreSQL for the Admin Console.
+   */
+  async getPlatformOverview() {
+    const commissionRatePercent =
+      await this.platformSettingsService.getCommissionRate();
+
+    const eventRepo = this.dataSource.getRepository(Event);
+    const appRepo = this.dataSource.getRepository(OrganizerApplication);
+    const resaleRepo = this.dataSource.getRepository(ResaleListing);
+
+    const [
+      totalUsers,
+      suspendedUsers,
+      totalOrganizers,
+      pendingApplications,
+      totalEvents,
+      publishedEvents,
+      totalOrders,
+      flaggedOrders,
+      revenueRow,
+      issuedTickets,
+      checkedInTickets,
+      revokedTickets,
+      activeResaleListings,
+      soldResaleListings,
+    ] = await Promise.all([
+      this.userRepository.count(),
+      this.userRepository.count({ where: { isSuspended: true } }),
+      this.userRepository.count({ where: { role: UserRole.ORGANIZER } }),
+      appRepo.count({ where: { status: "PENDING" } }),
+      eventRepo.count(),
+      eventRepo.count({ where: { status: "PUBLISHED" } }),
+      this.orderRepository.count(),
+      this.orderRepository.count({ where: { status: OrderStatus.FLAGGED } }),
+      this.orderRepository
+        .createQueryBuilder("o")
+        .select("COALESCE(SUM(o.totalAmount), 0)", "gross")
+        .where("o.status != :flagged", { flagged: OrderStatus.FLAGGED })
+        .getRawOne<{ gross?: string | number }>(),
+      this.ticketRepository.count({ where: { status: TicketStatus.ISSUED } }),
+      this.ticketRepository.count({
+        where: { status: TicketStatus.CHECKED_IN },
+      }),
+      this.ticketRepository.count({ where: { status: TicketStatus.REVOKED } }),
+      resaleRepo.count({ where: { status: ResaleListingStatus.ACTIVE } }),
+      resaleRepo.count({ where: { status: ResaleListingStatus.SOLD } }),
+    ]);
+
+    return {
+      users: {
+        total: totalUsers,
+        organizers: totalOrganizers,
+        suspended: suspendedUsers,
+      },
+      applications: {
+        pending: pendingApplications,
+      },
+      events: {
+        total: totalEvents,
+        published: publishedEvents,
+      },
+      orders: {
+        total: totalOrders,
+        flagged: flaggedOrders,
+        grossVolumeMinor: Math.round(Number(revenueRow?.gross ?? 0)),
+      },
+      tickets: {
+        issued: issuedTickets,
+        checkedIn: checkedInTickets,
+        revoked: revokedTickets,
+      },
+      resale: {
+        active: activeResaleListings,
+        sold: soldResaleListings,
+      },
+      commissionRatePercent,
+    };
+  }
+
+  /**
+   * Lists organizer onboarding applications joined with applicant user info.
+   */
+  async listOrganizerApplications(params: {
+    status?: string;
+    page?: unknown;
+    pageSize?: unknown;
+  }) {
+    const { page, pageSize, skip } = this.clampPagination(
+      params.page,
+      params.pageSize,
+    );
+    const appRepo = this.dataSource.getRepository(OrganizerApplication);
+    const qb = appRepo
+      .createQueryBuilder("app")
+      .leftJoinAndSelect("app.user", "user");
+
+    const statusFilter = (params.status ?? "").trim().toUpperCase();
+    if (
+      statusFilter &&
+      ["PENDING", "APPROVED", "REJECTED"].includes(statusFilter)
+    ) {
+      qb.where("app.status = :status", { status: statusFilter });
+    }
+
+    const [rows, total] = await qb
+      .orderBy(
+        "CASE WHEN app.status = 'PENDING' THEN 0 WHEN app.status = 'REJECTED' THEN 1 ELSE 2 END",
+        "ASC",
+      )
+      .addOrderBy("app.createdAt", "DESC")
+      .skip(skip)
+      .take(pageSize)
+      .getManyAndCount();
+
+    const items = rows.map((app) => ({
+      id: app.id,
+      userId: app.userId,
+      organizationName: app.organizationName,
+      contactEmail: app.contactEmail,
+      venueDescription: app.venueDescription,
+      status: app.status,
+      rejectionReason: app.rejectionReason,
+      createdAt: app.createdAt,
+      applicant: app.user
+        ? {
+            id: app.user.id,
+            email: app.user.email,
+            firstName: app.user.firstName,
+            lastName: app.user.lastName,
+            role: app.user.role,
+          }
+        : null,
+    }));
+
+    return { items, page, pageSize, total };
+  }
+
+  /**
+   * Lists platform users (with passwordHash strictly excluded), supporting search & role filters.
+   */
+  async listUsers(params: {
+    q?: string;
+    role?: string;
+    page?: unknown;
+    pageSize?: unknown;
+  }) {
+    const { page, pageSize, skip } = this.clampPagination(
+      params.page,
+      params.pageSize,
+    );
+    const qb = this.userRepository.createQueryBuilder("u");
+
+    const q = (params.q ?? "").trim();
+    if (q) {
+      qb.andWhere(
+        "(u.email ILIKE :q OR u.firstName ILIKE :q OR u.lastName ILIKE :q)",
+        { q: `%${q}%` },
+      );
+    }
+
+    const role = (params.role ?? "").trim().toUpperCase();
+    if (role && role !== "ALL") {
+      qb.andWhere("u.role = :role", { role });
+    }
+
+    const [rows, total] = await qb
+      .orderBy("u.createdAt", "DESC")
+      .skip(skip)
+      .take(pageSize)
+      .getManyAndCount();
+
+    const items = rows.map((u) => ({
+      id: u.id,
+      email: u.email,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      role: u.role,
+      organizerTenantId: u.organizerTenantId,
+      isSuspended: Boolean(u.isSuspended),
+      createdAt: u.createdAt,
+    }));
+
+    return { items, page, pageSize, total };
+  }
+
+  /**
+   * Lists customer orders joined with event and buyer details.
+   */
+  async listOrders(params: {
+    status?: string;
+    page?: unknown;
+    pageSize?: unknown;
+  }) {
+    const { page, pageSize, skip } = this.clampPagination(
+      params.page,
+      params.pageSize,
+    );
+    const qb = this.orderRepository
+      .createQueryBuilder("o")
+      .leftJoinAndSelect("o.event", "event");
+
+    const status = (params.status ?? "").trim().toUpperCase();
+    if (status && status !== "ALL") {
+      qb.where("o.status = :status", { status });
+    }
+
+    const [rows, total] = await qb
+      .orderBy("o.createdAt", "DESC")
+      .skip(skip)
+      .take(pageSize)
+      .getManyAndCount();
+
+    const userIds = Array.from(
+      new Set(
+        rows
+          .map((o) => o.userId)
+          .filter((id) =>
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+              id,
+            ),
+          ),
+      ),
+    );
+    const buyersById = new Map<
+      string,
+      { email: string; firstName: string; lastName: string }
+    >();
+    if (userIds.length > 0) {
+      const buyers = await this.userRepository
+        .createQueryBuilder("u")
+        .where("u.id IN (:...userIds)", { userIds })
+        .getMany();
+      for (const b of buyers) {
+        buyersById.set(b.id, {
+          email: b.email,
+          firstName: b.firstName,
+          lastName: b.lastName,
+        });
+      }
+    }
+
+    const items = rows.map((o) => ({
+      id: o.id,
+      userId: o.userId,
+      buyer: buyersById.get(o.userId) ?? null,
+      eventId: o.eventId,
+      eventName: o.event?.name ?? null,
+      totalAmountMinor: Math.round(Number(o.totalAmount ?? 0)),
+      currency: o.currency,
+      status: o.status,
+      paymentGatewayRef: o.paymentGatewayRef,
+      createdAt: o.createdAt,
+    }));
+
+    return { items, page, pageSize, total };
+  }
+
+  /**
+   * Lists issued/checked-in/revoked tickets joined with event, seat code, and owner email.
+   */
+  async listTickets(params: {
+    status?: string;
+    page?: unknown;
+    pageSize?: unknown;
+  }) {
+    const { page, pageSize, skip } = this.clampPagination(
+      params.page,
+      params.pageSize,
+    );
+    const qb = this.ticketRepository
+      .createQueryBuilder("t")
+      .leftJoinAndSelect("t.event", "event")
+      .leftJoinAndSelect("t.eventSeat", "seat");
+
+    const status = (params.status ?? "").trim().toUpperCase();
+    if (status && status !== "ALL") {
+      qb.where("t.status = :status", { status });
+    }
+
+    const [rows, total] = await qb
+      .orderBy("t.createdAt", "DESC")
+      .skip(skip)
+      .take(pageSize)
+      .getManyAndCount();
+
+    const ownerIds = Array.from(
+      new Set(
+        rows
+          .map((t) => t.ownerId)
+          .filter((id) =>
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+              id,
+            ),
+          ),
+      ),
+    );
+    const ownersById = new Map<
+      string,
+      { email: string; firstName: string; lastName: string }
+    >();
+    if (ownerIds.length > 0) {
+      const owners = await this.userRepository
+        .createQueryBuilder("u")
+        .where("u.id IN (:...ownerIds)", { ownerIds })
+        .getMany();
+      for (const u of owners) {
+        ownersById.set(u.id, {
+          email: u.email,
+          firstName: u.firstName,
+          lastName: u.lastName,
+        });
+      }
+    }
+
+    const items = rows.map((t) => ({
+      id: t.id,
+      eventId: t.eventId,
+      eventName: t.event?.name ?? null,
+      eventSeatId: t.eventSeatId,
+      seatCode: t.eventSeat?.seatId ?? null,
+      orderId: t.orderId,
+      ownerId: t.ownerId,
+      owner: ownersById.get(t.ownerId) ?? null,
+      status: t.status,
+      seedVersion: t.seedVersion,
+      faceValueMinor: t.faceValueMinor,
+      createdAt: t.createdAt,
+    }));
+
+    return { items, page, pageSize, total };
   }
 }

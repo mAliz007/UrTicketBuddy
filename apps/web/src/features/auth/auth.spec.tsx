@@ -24,6 +24,16 @@ const customerUser: AuthUser = {
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
+const adminUser: AuthUser = {
+  id: "00000000-0000-4000-8000-000000000004",
+  email: "admin@urticketbuddy.local",
+  firstName: "Admin",
+  lastName: "User",
+  role: UserRole.ADMIN,
+  organizerTenantId: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+
 function renderWithAuth(initialEntry: string, initialUser: AuthUser | null) {
   return render(
     <AppProviders initialUser={initialUser}>
@@ -132,11 +142,50 @@ describe("Auth screens and ProtectedRoute", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows 403 Forbidden screen when user has wrong role", async () => {
-    renderWithAuth("/admin", customerUser);
+  it("shows 403 Forbidden screen when user has wrong role on non-stealth routes", async () => {
+    renderWithAuth("/gate", customerUser);
     expect(
       await screen.findByRole("heading", { name: "Access denied" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(/403 Forbidden/i);
+  });
+
+  it("returns 404 Page not found on /admin in the public web SPA (Admin Console lives on backend :3000/admin)", async () => {
+    const guestOldAdmin = renderWithAuth("/admin", null);
+    expect(
+      await screen.findByRole("heading", { name: "Page not found" }),
+    ).toBeInTheDocument();
+    guestOldAdmin.unmount();
+
+    const adminOnPublicSpa = renderWithAuth("/admin", adminUser);
+    expect(
+      await screen.findByRole("heading", { name: "Page not found" }),
+    ).toBeInTheDocument();
+    adminOnPublicSpa.unmount();
+  });
+
+  it("allows CUSTOMER to visit /organizer to apply, while gating studio sub-routes with organizer onboarding CTA", async () => {
+    renderWithAuth("/organizer", customerUser);
+    expect(
+      await screen.findByRole("heading", {
+        name: "Organizer Dashboard & Onboarding",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Become an Organizer" }),
+    ).toBeInTheDocument();
+  });
+
+  it("displays how-to-become-organizer instructions and Apply CTA when CUSTOMER visits studio-only route", async () => {
+    renderWithAuth("/organizer/venues/new", customerUser);
+    expect(
+      await screen.findByRole("heading", { name: "Access denied" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/How to become an Organizer:/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Apply as an Organizer/i }),
+    ).toHaveAttribute("href", "/organizer");
   });
 });

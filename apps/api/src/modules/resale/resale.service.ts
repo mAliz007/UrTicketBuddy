@@ -289,22 +289,39 @@ export class ResaleService {
     const { page, pageSize } = pagination.data;
     const qb = this.resaleListingRepository
       .createQueryBuilder("listing")
-      .innerJoin("listing.event", "event")
-      .where("listing.status = :status", {
-        status: ResaleListingStatus.ACTIVE,
-      })
-      .andWhere("event.startTime > :now", { now: new Date() });
+      .innerJoin("listing.event", "event");
+
+    if (
+      typeof (qb as { leftJoinAndSelect?: unknown }).leftJoinAndSelect ===
+      "function"
+    ) {
+      qb.leftJoinAndSelect("listing.ticket", "ticket");
+    }
+
+    qb.where("listing.status = :status", {
+      status: ResaleListingStatus.ACTIVE,
+    }).andWhere("event.startTime > :now", { now: new Date() });
 
     if (query.eventId) {
       qb.andWhere("listing.eventId = :eventId", { eventId: query.eventId });
     }
 
-    const [items, total] = await qb
+    const [rawItems, total] = await qb
       .orderBy("listing.createdAt", "DESC")
       .addOrderBy("listing.id", "DESC")
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount();
+
+    const items = rawItems.map((item) => {
+      const existingFace = (item as ResaleListing & { faceValueMinor?: number })
+        .faceValueMinor;
+      const ticketFace = item.ticket?.faceValueMinor;
+      const resolvedFace = existingFace ?? ticketFace;
+      return resolvedFace !== undefined
+        ? { ...item, faceValueMinor: resolvedFace }
+        : item;
+    });
 
     return {
       items,

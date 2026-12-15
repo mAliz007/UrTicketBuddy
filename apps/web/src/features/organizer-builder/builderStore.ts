@@ -38,6 +38,7 @@ export interface BuilderDocument {
   obstructions: ObstructionPolygon[];
   tiers: BuilderTier[];
   seatTierOverrides: Record<string, string>;
+  seatPositionOverrides: Record<string, Point>;
   disabledSeatIds: string[];
 }
 
@@ -78,6 +79,7 @@ export function createInitialBuilderDocument(): BuilderDocument {
     obstructions: [],
     tiers: DEFAULT_TIERS,
     seatTierOverrides: {},
+    seatPositionOverrides: {},
     disabledSeatIds: [],
   };
 }
@@ -196,13 +198,18 @@ export function generateBuilderSeats(doc: BuilderDocument): SeatNode[] {
   }
 
   return rawSeats.map((seat) => {
+    const posOverride = doc.seatPositionOverrides?.[seat.id];
+    const x = posOverride ? posOverride.x : seat.x;
+    const y = posOverride ? posOverride.y : seat.y;
     const obstructed = doc.obstructions.some((obs) =>
-      pointInPolygon({ x: seat.x, y: seat.y }, obs.points),
+      pointInPolygon({ x, y }, obs.points),
     );
     const tierId = doc.seatTierOverrides[seat.id] ?? seat.tierId;
     const isDisabled = obstructed || disabledSet.has(seat.id);
     return {
       ...seat,
+      x,
+      y,
       ...(tierId ? { tierId } : {}),
       ...(isDisabled ? { state: "DISABLED" as const } : {}),
     };
@@ -227,6 +234,8 @@ export function buildVenueLayoutFromDocument(
       stage: doc.stage,
       obstructions: doc.obstructions,
       tiers: doc.tiers,
+      seatTierOverrides: doc.seatTierOverrides,
+      seatPositionOverrides: doc.seatPositionOverrides,
     },
   });
 }
@@ -241,6 +250,8 @@ export function importBuilderJson(rawJson: string): BuilderDocument {
     stage?: Point;
     obstructions?: ObstructionPolygon[];
     tiers?: BuilderTier[];
+    seatTierOverrides?: Record<string, string>;
+    seatPositionOverrides?: Record<string, Point>;
   };
   const disabledSeatIds = parsed.seats
     .filter((s) => s.state === "DISABLED")
@@ -257,7 +268,8 @@ export function importBuilderJson(rawJson: string): BuilderDocument {
       Array.isArray(meta.tiers) && meta.tiers.length > 0
         ? meta.tiers
         : DEFAULT_TIERS,
-    seatTierOverrides: {},
+    seatTierOverrides: meta.seatTierOverrides ?? {},
+    seatPositionOverrides: meta.seatPositionOverrides ?? {},
     disabledSeatIds,
   };
 }

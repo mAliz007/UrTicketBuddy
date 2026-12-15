@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
   },
   organizer: {
     applications: "/organizer/applications",
+    myApplication: "/organizer/applications/me",
     gateStaff: "/organizer/gate-staff",
     analytics: (eventId: string) => `/organizer/analytics/${eventId}`,
   },

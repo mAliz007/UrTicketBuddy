@@ -14,7 +14,8 @@
     "db:revert": "typeorm-ts-node-commonjs migration:revert -d src/data-source.ts",
     "db:generate": "typeorm-ts-node-commonjs migration:generate -d src/data-source.ts",
     "db:check": "ts-node src/check.ts",
-    "db:check:data": "ts-node src/data-check.ts"
+    "db:check:data": "ts-node src/data-check.ts",
+    "db:seed": "ts-node src/seed-dev.ts"
   },
   "dependencies": {
     "@urticketbuddy/config": "workspace:*",

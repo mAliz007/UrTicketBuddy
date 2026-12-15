@@ -144,6 +144,23 @@ export const handlers = [
     });
   }),
 
+  http.get(apiUrl(API_ENDPOINTS.tickets.myTickets), () => {
+    return HttpResponse.json([]);
+  }),
+
+  http.get(apiUrl(API_ENDPOINTS.resale.listings), () => {
+    return HttpResponse.json({
+      items: [],
+      page: 1,
+      pageSize: 20,
+      total: 0,
+    });
+  }),
+
+  http.get(apiUrl(API_ENDPOINTS.organizer.myApplication), () => {
+    return HttpResponse.json(null);
+  }),
+
   http.post(apiUrl(API_ENDPOINTS.organizer.applications), () => {
     return HttpResponse.json(
       {

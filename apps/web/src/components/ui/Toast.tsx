@@ -1,14 +1,25 @@
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/format";
 
 export type ToastVariant = "info" | "success" | "warning" | "error";
+
+const DEFAULT_TOAST_DURATION_MS = 4500;
 
 export interface ToastItem {
   id: string;
   title: string;
   description?: string;
   variant?: ToastVariant;
+  /** Auto-dismiss delay in milliseconds. Set to 0 to keep open until manually dismissed. */
+  durationMs?: number;
 }
 
 export interface ToastContextValue {
@@ -28,8 +39,16 @@ const VARIANT_CLASSES: Record<ToastVariant, string> = {
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
 
   const dismissToast = useCallback((id: string) => {
+    const existing = timersRef.current.get(id);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -39,7 +58,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     setToasts((prev) => [...prev, { ...toast, id }]);
+
+    const duration = toast.durationMs ?? DEFAULT_TOAST_DURATION_MS;
+    if (duration > 0) {
+      const timer = setTimeout(() => {
+        timersRef.current.delete(id);
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, duration);
+      timersRef.current.set(id, timer);
+    }
+
     return id;
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
   }, []);
 
   return (

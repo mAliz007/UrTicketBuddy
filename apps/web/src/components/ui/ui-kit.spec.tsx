@@ -73,6 +73,19 @@ describe("UI component kit", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Email is required");
   });
 
+  it("toggles password visibility via Show/Hide password button", async () => {
+    const user = userEvent.setup();
+    render(<Input label="Password" type="password" defaultValue="secret123" />);
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(input).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(input).toHaveAttribute("type", "password");
+  });
+
   it("renders Select options and handles selection", async () => {
     const user = userEvent.setup();
     render(

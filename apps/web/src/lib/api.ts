@@ -43,6 +43,7 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   idempotencyKey?: string;
   skipAuthRefresh?: boolean;
+  onResponseHeaders?: (headers: Headers) => void;
 }
 
 const defaultConfig: ApiClientConfig = {
@@ -163,7 +164,14 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { body, headers, idempotencyKey, skipAuthRefresh, ...rest } = options;
+  const {
+    body,
+    headers,
+    idempotencyKey,
+    skipAuthRefresh,
+    onResponseHeaders,
+    ...rest
+  } = options;
 
   const requestHeaders = new Headers(headers);
   if (body !== undefined && !requestHeaders.has("Content-Type")) {
@@ -213,6 +221,8 @@ export async function apiRequest<T>(
   if (!response.ok) {
     throw await parseErrorResponse(response);
   }
+
+  onResponseHeaders?.(response.headers);
 
   if (response.status === 204) {
     return undefined as T;

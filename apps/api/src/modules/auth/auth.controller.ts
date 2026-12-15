@@ -166,9 +166,16 @@ export class AuthController {
   @UseGuards(AuthGuard("google"))
   async googleAuthCallback(
     @Req() req: Request & { user: User },
-    @Res({ passthrough: true }) res: Response,
+    @Res() res: Response,
   ) {
-    return this.authService.handleOAuthLogin(req.user, res);
+    await this.authService.handleOAuthLogin(req.user, res);
+    const env = loadEnv();
+    const frontendOrigin =
+      (env.CORS_ORIGINS || "")
+        .split(",")
+        .map((o) => o.trim())
+        .filter(Boolean)[0] || `http://localhost:${env.WEB_PORT}`;
+    return res.redirect(`${frontendOrigin.replace(/\/+$/, "")}/auth/callback`);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

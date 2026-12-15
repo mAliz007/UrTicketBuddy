@@ -57,6 +57,7 @@ export const queryKeys = {
   },
   organizer: {
     all: ["organizer"] as const,
+    myApplication: () => [...queryKeys.organizer.all, "myApplication"] as const,
     gateStaff: () => [...queryKeys.organizer.all, "gateStaff"] as const,
     analytics: (eventId: string) =>
       [...queryKeys.organizer.all, "analytics", eventId] as const,

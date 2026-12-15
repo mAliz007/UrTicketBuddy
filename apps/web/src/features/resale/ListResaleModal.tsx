@@ -7,7 +7,11 @@ import {
 } from "@urticketbuddy/contracts";
 import { api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
-import { formatMoney } from "@/lib/format";
+import {
+  formatMoney,
+  minorToMajorInput,
+  parseMajorToMinor,
+} from "@/lib/format";
 import { queryKeys } from "@/lib/query";
 import { Badge, Button, Input, Modal } from "@/components/ui";
 
@@ -24,42 +28,52 @@ export function ListResaleModal({
 }: ListResaleModalProps) {
   const qc = useQueryClient();
   const capMinor = ticket ? maxResalePrice(ticket.faceValueMinor) : 0;
-  const [priceInput, setPriceInput] = useState(String(capMinor));
+  const [priceInput, setPriceInput] = useState(() =>
+    minorToMajorInput(capMinor),
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (ticket) {
-      setPriceInput(String(maxResalePrice(ticket.faceValueMinor)));
+      setPriceInput(minorToMajorInput(maxResalePrice(ticket.faceValueMinor)));
       setErrorMsg(null);
     }
   }, [ticket]);
 
-  const askingMinor = Number(priceInput);
+  const parsedMinor = parseMajorToMinor(priceInput);
+  const hasInvalidFormat = priceInput.trim().length > 0 && parsedMinor === null;
+  const askingMinor = parsedMinor ?? NaN;
   const exceedsCap =
     ticket !== null && Number.isFinite(askingMinor) && askingMinor > capMinor;
 
   const pinPct =
     ticket && capMinor > 0 && Number.isFinite(askingMinor)
       ? Math.max(0, Math.min(100, (askingMinor / capMinor) * 100))
-      : 100;
+      : 0;
 
   const listMutation = useMutation({
     mutationFn: async () => {
       if (!ticket) return;
-      if (askingMinor > capMinor) {
+      if (parsedMinor === null || parsedMinor <= 0) {
+        throw new Error(
+          "Enter a valid price greater than 0 (up to 2 decimal places).",
+        );
+      }
+      if (parsedMinor > capMinor) {
         throw new Error(
           `Asking price exceeds the 110% cap (${formatMoney(capMinor)}).`,
         );
       }
       const payload = CreateResaleListingSchema.parse({
         ticketId: ticket.id,
-        askingPriceMinor: askingMinor,
+        askingPriceMinor: parsedMinor,
       });
       return api.post(API_ENDPOINTS.resale.listings, payload);
     },
     onSuccess: () => {
       setErrorMsg(null);
       void qc.invalidateQueries({ queryKey: queryKeys.resale.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.tickets.all });
       onListed?.();
       onClose();
     },
@@ -112,30 +126,38 @@ export function ListResaleModal({
             <div className="flex justify-between font-mono text-[11px] text-content-muted tabular">
               <span>Face: {formatMoney(ticket.faceValueMinor)}</span>
               <span className="font-bold text-accent">
-                Max (110%): {formatMoney(capMinor)} ({capMinor})
+                Max (110%): {formatMoney(capMinor)}
               </span>
             </div>
           </div>
 
           <Input
-            label="Asking Price (minor units)"
+            label="Asking Price"
             type="number"
-            min={1}
-            unit="minor"
+            min="0.01"
+            step="0.01"
+            unit="USD"
             value={priceInput}
+            hint={
+              parsedMinor !== null && parsedMinor > 0
+                ? `Will be listed at ${formatMoney(parsedMinor)}`
+                : undefined
+            }
             onChange={(e) => {
               setPriceInput(e.target.value);
               setErrorMsg(null);
             }}
           />
 
-          {(exceedsCap || errorMsg) && (
+          {(exceedsCap || hasInvalidFormat || errorMsg) && (
             <p
               role="alert"
               className="rounded border border-l-4 border-border border-l-red-500 bg-red-500/10 p-3 text-xs font-medium text-red-600 dark:text-red-400"
             >
               {errorMsg ??
-                `Price cannot exceed the 110% cap of ${capMinor} minor units (${formatMoney(capMinor)}).`}
+                (hasInvalidFormat
+                  ? "Enter a valid dollar amount with at most 2 decimal places (e.g. 8000 or 8000.00)."
+                  : `Price cannot exceed the 110% cap of ${formatMoney(capMinor)}.`)}
             </p>
           )}
 
@@ -152,7 +174,10 @@ export function ListResaleModal({
               type="submit"
               size="sm"
               disabled={
-                exceedsCap || !Number.isInteger(askingMinor) || askingMinor <= 0
+                exceedsCap ||
+                hasInvalidFormat ||
+                parsedMinor === null ||
+                parsedMinor <= 0
               }
               loading={listMutation.isPending}
             >
