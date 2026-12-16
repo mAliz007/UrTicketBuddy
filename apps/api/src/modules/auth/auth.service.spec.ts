@@ -124,7 +124,7 @@ describe("AuthService", () => {
           firstName: "Bad",
           lastName: "Actor",
           role: UserRole.ADMIN,
-        } as any),
+        } as unknown as Parameters<typeof service.register>[0]),
       ).rejects.toThrow(UnprocessableEntityException);
 
       await expect(
@@ -134,7 +134,7 @@ describe("AuthService", () => {
           firstName: "Bad",
           lastName: "Actor",
           role: UserRole.ORGANIZER,
-        } as any),
+        } as unknown as Parameters<typeof service.register>[0]),
       ).rejects.toThrow(UnprocessableEntityException);
     });
 
@@ -158,7 +158,7 @@ describe("AuthService", () => {
           password: "short",
           firstName: "",
           lastName: "",
-        } as any),
+        } as unknown as Parameters<typeof service.register>[0]),
       ).rejects.toThrow(BadRequestException);
     });
   });

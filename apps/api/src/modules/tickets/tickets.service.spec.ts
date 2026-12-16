@@ -11,7 +11,12 @@ import { Ticket } from "@urticketbuddy/db";
 
 describe("TicketsService", () => {
   let service: TicketsService;
-  let mockTicketRepo: any;
+  let mockTicketRepo: {
+    findOne: jest.Mock;
+    save: jest.Mock;
+    increment: jest.Mock;
+    find: jest.Mock;
+  };
 
   const sampleTicket: Ticket = {
     id: "00000000-0000-0000-0000-000000000001",
@@ -24,28 +29,28 @@ describe("TicketsService", () => {
     faceValueMinor: 100000,
     createdAt: new Date(),
     updatedAt: new Date(),
-    event: null as any,
-    eventSeat: null as any,
-    order: null as any,
+    event: null as unknown as Ticket["event"],
+    eventSeat: null as unknown as Ticket["eventSeat"],
+    order: null as unknown as Ticket["order"],
   };
 
   beforeEach(async () => {
     mockTicketRepo = {
-      findOne: jest.fn(async ({ where }: any) => {
+      findOne: jest.fn(async ({ where }: { where: { id: string } }) => {
         if (where.id === sampleTicket.id) {
           return { ...sampleTicket };
         }
         return null;
       }),
-      save: jest.fn(async (ticket: any) => ticket),
+      save: jest.fn(async (ticket: Ticket) => ticket),
       increment: jest.fn(
-        async (criteria: any, field: string, amount: number) => {
+        async (criteria: { id: string }, _field: string, amount: number) => {
           if (criteria.id === sampleTicket.id) {
             sampleTicket.seedVersion += amount;
           }
         },
       ),
-      find: jest.fn(async ({ where }: any) => {
+      find: jest.fn(async ({ where }: { where: { ownerId: string } }) => {
         if (where.ownerId === sampleTicket.ownerId) {
           return [{ ...sampleTicket }];
         }

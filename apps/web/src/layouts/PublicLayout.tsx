@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { LogOut, Menu, Moon, Sun, Ticket, X } from "lucide-react";
+import { LogOut, Menu, Moon, QrCode, Sun, Ticket, X } from "lucide-react";
+import { UserRole } from "@urticketbuddy/contracts";
 import { useAuth } from "@/lib/auth";
 import { useUiStore } from "@/stores/uiStore";
 import { Button, CookieBanner, Logo, buttonClasses } from "@/components/ui";
@@ -84,13 +85,31 @@ export function PublicLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <Link
-              to="/wallet"
-              className={buttonClasses("ghost", "sm", "hidden sm:inline-flex")}
-            >
-              <Ticket className="h-4 w-4" aria-hidden="true" />
-              <span>Wallet</span>
-            </Link>
+            {user?.role === UserRole.GATE_STAFF ? (
+              <Link
+                to="/gate"
+                className={buttonClasses(
+                  "ghost",
+                  "sm",
+                  "hidden sm:inline-flex",
+                )}
+              >
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                <span>Gate Scanner</span>
+              </Link>
+            ) : (
+              <Link
+                to="/wallet"
+                className={buttonClasses(
+                  "ghost",
+                  "sm",
+                  "hidden sm:inline-flex",
+                )}
+              >
+                <Ticket className="h-4 w-4" aria-hidden="true" />
+                <span>Wallet</span>
+              </Link>
+            )}
 
             <Button
               variant="ghost"

@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Lock, X } from "lucide-react";
 import {
@@ -54,15 +54,46 @@ interface EventDetailResponse {
   startsAt?: string;
   venueName?: string;
   city?: string;
+  venue?: {
+    name?: string;
+    location?: string;
+  } | null;
   latitude?: number;
   longitude?: number;
   minPrice?: number;
-  layout?: { seats?: SeatNode[] };
+  ticketTiers?: Array<{
+    id?: string;
+    name: string;
+    priceMinor: number;
+    currency?: string;
+  }>;
+  layout?: {
+    seats?: SeatNode[];
+    stage?: {
+      label?: string;
+      x: number;
+      y: number;
+      width?: number;
+      height?: number;
+    };
+  };
 }
+
+type IncomingSeatSocketPayload =
+  | SeatStateEvent
+  | {
+      eventId: string;
+      seatIds?: string[];
+      seatId?: string;
+      state: SeatState | "RELEASED";
+      userId?: string;
+      expiresAt?: number;
+    };
 
 export function EventDetailPage() {
   const { eventId = "" } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, accessToken, isAuthenticated } = useAuth();
   const { pushToast } = useToast();
   const setCart = useSeatHoldCartStore((s) => s.setCart);
@@ -71,8 +102,14 @@ export function EventDetailPage() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const pendingEventsRef = useRef<SeatStateEvent[]>([]);
   const rafRef = useRef<number | null>(null);
+  const socketConnectedRef = useRef(false);
 
-  const { data: eventDetail, isLoading } = useQuery({
+  const {
+    data: eventDetail,
+    isLoading,
+    isError: isEventError,
+    refetch: refetchEvent,
+  } = useQuery({
     queryKey: queryKeys.events.detail(eventId),
     queryFn: () =>
       api.get<EventDetailResponse>(API_ENDPOINTS.events.detail(eventId)),
@@ -119,6 +156,7 @@ export function EventDetailPage() {
       return statuses;
     },
     enabled: Boolean(eventId),
+    refetchInterval: () => (socketConnectedRef.current ? false : 5_000),
   });
 
   const seats = useMemo<SeatNode[]>(() => {
@@ -159,13 +197,43 @@ export function EventDetailPage() {
   }, []);
 
   const handleSeatState = useCallback(
-    (payload: SeatStateEvent) => {
-      pendingEventsRef.current.push(payload);
-      if (rafRef.current === null) {
+    (rawPayload: IncomingSeatSocketPayload) => {
+      const normalizedState =
+        (rawPayload.state as string) === "RELEASED"
+          ? SeatState.AVAILABLE
+          : (rawPayload.state as SeatState);
+
+      if (
+        rawPayload.userId &&
+        user?.id &&
+        rawPayload.userId === user.id &&
+        normalizedState === SeatState.HELD
+      ) {
+        return;
+      }
+
+      const rawList =
+        "seatIds" in rawPayload && Array.isArray(rawPayload.seatIds)
+          ? rawPayload.seatIds
+          : "seatId" in rawPayload && rawPayload.seatId
+            ? [rawPayload.seatId]
+            : [];
+
+      for (const seatId of rawList) {
+        pendingEventsRef.current.push({
+          eventId: rawPayload.eventId,
+          seatId,
+          state: normalizedState,
+          ...(rawPayload.userId ? { userId: rawPayload.userId } : {}),
+          ...(rawPayload.expiresAt ? { expiresAt: rawPayload.expiresAt } : {}),
+        });
+      }
+
+      if (rawList.length > 0 && rafRef.current === null) {
         rafRef.current = window.requestAnimationFrame(flushSocketBatch);
       }
     },
-    [flushSocketBatch],
+    [flushSocketBatch, user?.id],
   );
 
   useEffect(() => {
@@ -176,11 +244,12 @@ export function EventDetailPage() {
 
   const { connected } = useSocket({
     eventId,
-    enabled: Boolean(eventId),
+    enabled: Boolean(eventId && accessToken),
     accessToken,
     onSeatState: handleSeatState,
     onReconnect: () => void refetchSnapshot(),
   });
+  socketConnectedRef.current = connected;
 
   useEffect(() => {
     if (!state.expiresAt) return;
@@ -194,8 +263,45 @@ export function EventDetailPage() {
     return () => window.clearInterval(id);
   }, [state.expiresAt]);
 
-  const unitPriceMinor = eventDetail?.minPrice ?? 5000;
+  const tierPrices = useMemo(() => {
+    const byId = new Map<string, number>();
+    const byName = new Map<string, number>();
+    for (const tier of eventDetail?.ticketTiers ?? []) {
+      if (tier.id) byId.set(tier.id, tier.priceMinor);
+      byName.set(tier.name.toLowerCase(), tier.priceMinor);
+    }
+    return { byId, byName };
+  }, [eventDetail?.ticketTiers]);
+
+  const defaultTierPrice = useMemo(() => {
+    const prices = (eventDetail?.ticketTiers ?? [])
+      .map((t) => t.priceMinor)
+      .filter((p) => Number.isFinite(p) && p >= 0);
+    if (prices.length > 0) return Math.min(...prices);
+    return eventDetail?.minPrice ?? 5000;
+  }, [eventDetail?.minPrice, eventDetail?.ticketTiers]);
+
+  const seatPriceMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const seat of seats) {
+      const matched = seat.tierId
+        ? (tierPrices.byId.get(seat.tierId) ??
+          tierPrices.byName.get(seat.tierId.toLowerCase()))
+        : undefined;
+      map[seat.id] = matched ?? defaultTierPrice;
+    }
+    return map;
+  }, [seats, tierPrices, defaultTierPrice]);
+
+  const eventCurrency = eventDetail?.ticketTiers?.[0]?.currency ?? "PKR";
+  const unitPriceMinor = defaultTierPrice;
   const eventTitle = eventDetail?.title ?? eventDetail?.name ?? "Live Event";
+  const resolvedVenueName =
+    eventDetail?.venueName ?? eventDetail?.venue?.name ?? "Main Arena";
+  const resolvedCity =
+    eventDetail?.city ??
+    eventDetail?.venue?.location?.split(",").pop()?.trim() ??
+    "";
   usePageMeta(
     eventDetail ? `${eventTitle} — Live Seat Map | UrTicketBuddy` : undefined,
     eventDetail
@@ -214,7 +320,7 @@ export function EventDetailPage() {
         description: "Please sign in as a customer to hold seats.",
         variant: "info",
       });
-      navigate("/login");
+      navigate("/login", { state: { from: location } });
       return;
     }
 
@@ -309,11 +415,17 @@ export function EventDetailPage() {
   };
 
   const handleContinueCheckout = () => {
+    const heldPrices: Record<string, number> = {};
+    for (const id of state.myHeldSeatIds) {
+      heldPrices[id] = seatPriceMap[id] ?? unitPriceMinor;
+    }
     setCart({
       eventId,
       eventTitle,
       seatIds: state.myHeldSeatIds,
       unitPriceMinor,
+      seatPricesMinor: heldPrices,
+      currency: eventCurrency,
       expiresAt: state.expiresAt,
     });
     navigate(`/checkout/${eventId}`);
@@ -323,10 +435,42 @@ export function EventDetailPage() {
     return <Skeleton className="h-[540px] w-full rounded-md" />;
   }
 
+  if (isEventError || !eventDetail) {
+    return (
+      <div className="ticket-lift mx-auto my-8 max-w-lg">
+        <section
+          role="alert"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated p-6"
+        >
+          <p className="label-mono text-red-600 dark:text-red-400">
+            Event Unavailable
+          </p>
+          <h1 className="heading-xl mt-2 text-2xl text-content">
+            Could not load this event
+          </h1>
+          <p className="mt-2 text-sm text-content-muted">
+            The event may have been removed or the server could not be reached.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button size="sm" onClick={() => void refetchEvent()}>
+              Retry
+            </Button>
+            <Link to="/events" className={buttonClasses("secondary", "sm")}>
+              Back to Events
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   const mapsQuery = encodeURIComponent(
-    `${eventDetail?.venueName ?? eventTitle} ${eventDetail?.city ?? ""}`.trim(),
+    `${resolvedVenueName} ${resolvedCity}`.trim(),
   );
-  const totalMinor = state.myHeldSeatIds.length * unitPriceMinor;
+  const totalMinor = state.myHeldSeatIds.reduce(
+    (sum, id) => sum + (seatPriceMap[id] ?? unitPriceMinor),
+    0,
+  );
 
   return (
     <div className="space-y-6 pb-20 lg:pb-0">
@@ -357,8 +501,8 @@ export function EventDetailPage() {
             {eventTitle}
           </h1>
           <p className="mt-0.5 text-sm text-content-muted">
-            {eventDetail?.venueName ?? "Main Arena"}
-            {eventDetail?.city ? `, ${eventDetail.city}` : ""}
+            {resolvedVenueName}
+            {resolvedCity ? `, ${resolvedCity}` : ""}
             {eventDetail?.startsAt || eventDetail?.startTime
               ? ` · ${formatLocalDateTime(eventDetail.startsAt ?? eventDetail.startTime ?? "")}`
               : ""}
@@ -438,6 +582,7 @@ export function EventDetailPage() {
               seats={seats}
               statuses={state.statuses}
               myHeldSeatIds={state.myHeldSeatIds}
+              stage={eventDetail?.layout?.stage}
               onSeatClick={(seat) => void handleSeatClick(seat)}
             />
           </Suspense>
@@ -526,7 +671,10 @@ export function EventDetailPage() {
                           {seatId}
                         </p>
                         <p className="font-mono text-xs text-content-muted tabular">
-                          {formatMoney(unitPriceMinor)}
+                          {formatMoney(
+                            seatPriceMap[seatId] ?? unitPriceMinor,
+                            eventCurrency,
+                          )}
                         </p>
                       </div>
                       <button
@@ -561,7 +709,7 @@ export function EventDetailPage() {
                     Total
                   </span>
                   <span className="display-xl tabular text-3xl text-content">
-                    {formatMoney(totalMinor)}
+                    {formatMoney(totalMinor, eventCurrency)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-content-muted">

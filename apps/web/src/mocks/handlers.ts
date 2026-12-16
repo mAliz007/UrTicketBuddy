@@ -179,4 +179,36 @@ export const handlers = [
       total: 0,
     });
   }),
+
+  http.patch(
+    apiUrl("/organizer/gate-staff/:staffId"),
+    async ({ params, request }) => {
+      const body = (await request.json().catch(() => ({}))) as {
+        isActive?: boolean;
+      };
+      return HttpResponse.json({
+        id: String(params.staffId ?? "staff-1"),
+        isActive: body.isActive ?? false,
+      });
+    },
+  ),
+
+  http.get(apiUrl(API_ENDPOINTS.venues.list), () => {
+    return HttpResponse.json({
+      items: [],
+    });
+  }),
+
+  http.get(apiUrl(API_ENDPOINTS.gate.metrics), ({ request }) => {
+    const url = new URL(request.url);
+    const eventId =
+      url.searchParams.get("eventId") ?? "00000000-0000-4000-8000-000000000101";
+    return HttpResponse.json({
+      eventId,
+      totalScans: 0,
+      validScans: 0,
+      rejectedScans: 0,
+      entryVelocityPerMinute: 0,
+    });
+  }),
 ];

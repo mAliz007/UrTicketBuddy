@@ -274,6 +274,58 @@ export class VenuesService {
     };
   }
 
+  async listVenues(actor?: VenueActor): Promise<{
+    items: Array<{
+      id: string;
+      organizerId: string | null;
+      name: string;
+      location: string;
+      layoutMongoId: string;
+      createdAt: Date;
+      updatedAt: Date;
+    }>;
+  }> {
+    if (typeof this.venueRepository.find !== "function") {
+      return { items: [] };
+    }
+
+    let venues: Venue[] = [];
+    try {
+      const found = await this.venueRepository.find({
+        order: { createdAt: "DESC" },
+      });
+      if (Array.isArray(found)) {
+        venues = found;
+      }
+    } catch {
+      const found = await this.venueRepository.find();
+      if (Array.isArray(found)) {
+        venues = found;
+      }
+    }
+
+    const callerTenantId =
+      actor?.organizerTenantId || actor?.id || actor?.userId || null;
+    const filtered =
+      actor && actor.role !== UserRole.ADMIN && callerTenantId
+        ? venues.filter(
+            (v) => !v.organizerId || v.organizerId === callerTenantId,
+          )
+        : venues;
+
+    return {
+      items: filtered.map((v) => ({
+        id: v.id,
+        organizerId: v.organizerId ?? null,
+        name: v.name,
+        location: v.location,
+        layoutMongoId: v.layoutMongoId,
+        createdAt: v.createdAt,
+        updatedAt: v.updatedAt,
+      })),
+    };
+  }
+
   async getVenueById(id: string): Promise<{
     id: string;
     name: string;

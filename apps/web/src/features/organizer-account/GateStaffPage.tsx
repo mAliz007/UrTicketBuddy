@@ -22,10 +22,44 @@ export function GateStaffPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [disabledIds, setDisabledIds] = useState<Set<string>>(() => new Set());
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.organizer.gateStaff(),
     queryFn: () =>
       api.get<{ items: GateStaffMember[] }>(API_ENDPOINTS.organizer.gateStaff),
+  });
+
+  const toggleStaffMutation = useMutation({
+    mutationFn: ({
+      staffId,
+      isActive,
+    }: {
+      staffId: string;
+      isActive: boolean;
+    }) =>
+      api.patch<GateStaffMember>(
+        API_ENDPOINTS.organizer.gateStaffMember(staffId),
+        { isActive },
+      ),
+    onSuccess: (updated, vars) => {
+      setErrorMsg(null);
+      setDisabledIds((prev) => {
+        const next = new Set(prev);
+        if (updated.isActive === false || !vars.isActive) {
+          next.add(vars.staffId);
+        } else {
+          next.delete(vars.staffId);
+        }
+        return next;
+      });
+      void qc.invalidateQueries({ queryKey: queryKeys.organizer.gateStaff() });
+    },
+    onError: (err) => {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Failed to update gate staff status",
+      );
+    },
   });
 
   const createMutation = useMutation({
@@ -126,6 +160,21 @@ export function GateStaffPage() {
 
       {isLoading ? (
         <Skeleton className="h-28 w-full rounded-md" />
+      ) : isError ? (
+        <div
+          role="alert"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-surface-elevated p-5 text-sm text-red-600 dark:text-red-400"
+        >
+          <p className="font-medium">Could not load gate staff accounts.</p>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void refetch()}
+          >
+            Retry
+          </Button>
+        </div>
       ) : staff.length === 0 ? (
         <div className="rounded-md border border-dashed border-border bg-surface-elevated p-10 text-center text-sm text-content-muted">
           No gate-staff scanner accounts provisioned yet.
@@ -152,17 +201,22 @@ export function GateStaffPage() {
                   <Badge variant={isDisabled ? "danger" : "success"}>
                     {isDisabled ? "Disabled" : "Active"}
                   </Badge>
-                  {!isDisabled && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() =>
-                        setDisabledIds((prev) => new Set(prev).add(member.id))
-                      }
-                    >
-                      Disable
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={
+                      toggleStaffMutation.isPending &&
+                      toggleStaffMutation.variables?.staffId === member.id
+                    }
+                    onClick={() =>
+                      toggleStaffMutation.mutate({
+                        staffId: member.id,
+                        isActive: isDisabled,
+                      })
+                    }
+                  >
+                    {isDisabled ? "Enable" : "Disable"}
+                  </Button>
                 </div>
               </li>
             );

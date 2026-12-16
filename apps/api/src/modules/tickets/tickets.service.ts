@@ -212,12 +212,40 @@ export class TicketsService {
   }
 
   /**
-   * Lists all tickets belonging to the authenticated user.
+   * Lists all tickets belonging to the authenticated user, enriched with event/seat metadata when relations exist.
    */
   async getUserTickets(userId: string): Promise<Ticket[]> {
-    return await this.ticketRepository.find({
-      where: { ownerId: userId },
-      order: { createdAt: "DESC" },
+    let tickets: Ticket[];
+    try {
+      tickets = await this.ticketRepository.find({
+        where: { ownerId: userId },
+        relations: ["event", "event.venue", "eventSeat"],
+        order: { createdAt: "DESC" },
+      });
+    } catch {
+      tickets = await this.ticketRepository.find({
+        where: { ownerId: userId },
+        order: { createdAt: "DESC" },
+      });
+    }
+
+    return tickets.map((t) => {
+      const eventName = t.event?.name;
+      const venueName = t.event?.venue?.name;
+      const eventStartTime = t.event?.startTime;
+      const seatLabel = t.eventSeat?.seatId;
+
+      if (!eventName && !venueName && !eventStartTime && !seatLabel) {
+        return t;
+      }
+
+      return {
+        ...t,
+        ...(eventName ? { eventName } : {}),
+        ...(venueName ? { venueName } : {}),
+        ...(eventStartTime ? { eventStartTime } : {}),
+        ...(seatLabel ? { seatLabel } : {}),
+      } as Ticket;
     });
   }
 

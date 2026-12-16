@@ -68,7 +68,10 @@ export class CheckoutController {
       );
     }
 
-    return this.checkoutService.holdSeats(user.id, parsed.data);
+    return this.checkoutService.holdSeats(user.id, {
+      eventId: parsed.data.eventId,
+      seatIds: parsed.data.seatIds,
+    });
   }
 }
 
@@ -112,8 +115,6 @@ export class EventSeatsHoldController {
     return this.checkoutService.holdSeats(userId, {
       eventId,
       seatIds: parsed.data.seatIds,
-      ttlSeconds: parsed.data.ttlSeconds,
-      maxPerUser: parsed.data.maxPerUser,
     });
   }
 

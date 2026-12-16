@@ -28,20 +28,54 @@ export interface RawBackendEvent {
   venue?: {
     name?: string;
     city?: string;
+    location?: string;
   } | null;
   minPrice?: number;
+  ticketTiers?: Array<{ priceMinor?: number }>;
+}
+
+function extractCityFromLocation(location?: string): string | undefined {
+  if (!location) return undefined;
+  const parts = location
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return undefined;
+  if (
+    parts.length >= 2 &&
+    parts[parts.length - 1].toLowerCase() === "pakistan"
+  ) {
+    return parts[parts.length - 2];
+  }
+  return parts[parts.length - 1];
 }
 
 export function normalizeEventItem(raw: RawBackendEvent): PublicEventItem {
+  const tierPrices = Array.isArray(raw.ticketTiers)
+    ? raw.ticketTiers
+        .map((t) => t.priceMinor)
+        .filter((p): p is number => typeof p === "number" && Number.isFinite(p))
+    : [];
+  const computedMinPrice =
+    typeof raw.minPrice === "number"
+      ? raw.minPrice
+      : tierPrices.length > 0
+        ? Math.min(...tierPrices)
+        : undefined;
+
   return {
     id: raw.id,
     title: raw.title ?? raw.name ?? "Untitled Event",
     description: raw.description ?? "",
-    city: raw.city ?? raw.venue?.city ?? "City TBA",
+    city:
+      raw.city ??
+      raw.venue?.city ??
+      extractCityFromLocation(raw.venue?.location) ??
+      "City TBA",
     category: raw.category ?? "Live Event",
     startsAt: raw.startsAt ?? raw.startTime ?? new Date().toISOString(),
     venueName: raw.venueName ?? raw.venue?.name ?? "Venue TBA",
-    minPrice: typeof raw.minPrice === "number" ? raw.minPrice : undefined,
+    minPrice: computedMinPrice,
   };
 }
 

@@ -22,6 +22,7 @@ export const API_ENDPOINTS = {
     seatHold: (eventId: string) => `/events/${eventId}/seats/hold`,
   },
   venues: {
+    list: "/venues",
     create: "/venues",
     detail: (venueId: string) => `/venues/${venueId}`,
     updateLayout: (venueId: string) => `/venues/${venueId}/layout`,
@@ -44,6 +45,7 @@ export const API_ENDPOINTS = {
     applications: "/organizer/applications",
     myApplication: "/organizer/applications/me",
     gateStaff: "/organizer/gate-staff",
+    gateStaffMember: (staffId: string) => `/organizer/gate-staff/${staffId}`,
     analytics: (eventId: string) => `/organizer/analytics/${eventId}`,
   },
   gate: {

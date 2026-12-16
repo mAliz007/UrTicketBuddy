@@ -58,6 +58,32 @@ describe("packages/config env loader", () => {
     expect(outOfRange.success).toBe(false);
   });
 
+  it("should parse POSTGRES_SSL and S3_FORCE_PATH_STYLE booleans accurately and reject dev secrets in production", () => {
+    const sslFalse = envSchema.safeParse({
+      POSTGRES_SSL: "false",
+      S3_FORCE_PATH_STYLE: "false",
+    });
+    expect(sslFalse.success).toBe(true);
+    if (sslFalse.success) {
+      expect(sslFalse.data.POSTGRES_SSL).toBe(false);
+      expect(sslFalse.data.S3_FORCE_PATH_STYLE).toBe(false);
+    }
+
+    const insecureProd = envSchema.safeParse({
+      NODE_ENV: "production",
+      MASTER_TICKET_SECRET: "unique-prod-master-ticket-secret-32chars!",
+    });
+    expect(insecureProd.success).toBe(false);
+
+    const secureProd = envSchema.safeParse({
+      NODE_ENV: "production",
+      MASTER_TICKET_SECRET: "unique-prod-master-ticket-secret-32chars!",
+      JWT_SECRET: "unique-prod-jwt-secret-min-16-chars",
+      JWT_REFRESH_SECRET: "unique-prod-jwt-refresh-secret-min-16",
+    });
+    expect(secureProd.success).toBe(true);
+  });
+
   it("should load environment variables", () => {
     const env = loadEnv();
     expect(env).toBeDefined();

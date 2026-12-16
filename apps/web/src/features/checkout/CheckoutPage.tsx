@@ -97,7 +97,7 @@ export function CheckoutPage() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "Payment failed. Your holds were released.",
+          : "Payment failed. Your seat hold is still active — try again before the timer expires.",
       );
     },
   });
@@ -193,7 +193,13 @@ export function CheckoutPage() {
     );
   }
 
-  const totalMinor = activeSeatIds.length * cart.unitPriceMinor;
+  const checkoutCurrency = cart.currency || "PKR";
+  const getSeatPrice = (seatId: string) =>
+    cart.seatPricesMinor?.[seatId] ?? cart.unitPriceMinor;
+  const totalMinor = activeSeatIds.reduce(
+    (sum, seatId) => sum + getSeatPrice(seatId),
+    0,
+  );
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -276,7 +282,10 @@ export function CheckoutPage() {
           <Select
             label="Payment Provider"
             value={paymentMethodToken}
-            onChange={(e) => setPaymentMethodToken(e.target.value)}
+            onChange={(e) => {
+              setPaymentMethodToken(e.target.value);
+              idempotencyKeyRef.current = createIdempotencyKey();
+            }}
             options={PAYMENT_PROVIDERS}
           />
 
@@ -307,7 +316,7 @@ export function CheckoutPage() {
             loading={checkoutMutation.isPending}
             onClick={() => checkoutMutation.mutate()}
           >
-            Pay {formatMoney(totalMinor)}
+            Pay {formatMoney(totalMinor, checkoutCurrency)}
           </Button>
         </section>
 
@@ -338,7 +347,7 @@ export function CheckoutPage() {
                       {seatId}
                     </p>
                     <p className="font-mono text-xs text-content-muted tabular">
-                      {formatMoney(cart.unitPriceMinor)}
+                      {formatMoney(getSeatPrice(seatId), checkoutCurrency)}
                     </p>
                   </div>
                   <button
@@ -357,7 +366,7 @@ export function CheckoutPage() {
             <div className="flex items-baseline justify-between px-5 pb-5 pt-3">
               <span className="text-sm font-semibold text-content">Total</span>
               <span className="display-xl tabular text-2xl text-content">
-                {formatMoney(totalMinor)}
+                {formatMoney(totalMinor, checkoutCurrency)}
               </span>
             </div>
           </section>

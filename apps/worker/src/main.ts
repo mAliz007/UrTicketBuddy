@@ -28,7 +28,32 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix("api/v1");
-  app.enableCors();
+  const allowedOrigins = (env.CORS_ORIGINS || "")
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+
+  app.enableCors(
+    (
+      req: Request,
+      callback: (
+        err: Error | null,
+        options: { origin: boolean; credentials: boolean },
+      ) => void,
+    ) => {
+      const origin = req.headers.origin;
+      const isLocalhost =
+        Boolean(origin) &&
+        env.NODE_ENV !== "production" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin!);
+      const isAllowed =
+        !origin || allowedOrigins.includes(origin) || isLocalhost;
+      callback(null, {
+        origin: isAllowed,
+        credentials: true,
+      });
+    },
+  );
 
   const port = env.WORKER_PORT || 3002;
   await app.listen(port);

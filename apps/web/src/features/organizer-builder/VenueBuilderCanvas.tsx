@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Stage,
   Layer,
@@ -43,8 +43,23 @@ export function VenueBuilderCanvas({
   const isDark = theme === "dark";
   const sectionStroke = isDark ? "#F1ECE1" : "#17150F";
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [stageWidth, setStageWidth] = useState(820);
   const [scale, setScale] = useState(0.85);
   const [position, setPosition] = useState({ x: 20, y: 20 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const updateWidth = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      if (w > 0) setStageWidth(w);
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const tierColors = useMemo(() => {
     const map = new Map<string, string>();
@@ -56,10 +71,24 @@ export function VenueBuilderCanvas({
 
   const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault();
+    const stageRef = e.target.getStage();
+    const pointer = stageRef?.getPointerPosition();
     const factor = e.evt.deltaY < 0 ? 1.1 : 0.9;
-    setScale((prev) =>
-      Math.min(2.5, Math.max(0.25, Number((prev * factor).toFixed(2)))),
+    const nextScale = Math.min(
+      2.5,
+      Math.max(0.25, Number((scale * factor).toFixed(2))),
     );
+    if (pointer) {
+      const pointTo = {
+        x: (pointer.x - position.x) / scale,
+        y: (pointer.y - position.y) / scale,
+      };
+      setPosition({
+        x: pointer.x - pointTo.x * nextScale,
+        y: pointer.y - pointTo.y * nextScale,
+      });
+    }
+    setScale(nextScale);
   };
 
   const selectedSeatsList = useMemo(() => {
@@ -67,7 +96,9 @@ export function VenueBuilderCanvas({
     return seats.filter((s) => selectedSeatIds.has(s.id));
   }, [seats, selectedSeatIds]);
 
-  const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleStageSelect = (
+    e: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
+  ) => {
     const stage = e.target.getStage();
     if (!stage || e.target !== stage) return;
     const pointer = stage.getPointerPosition();
@@ -87,7 +118,10 @@ export function VenueBuilderCanvas({
   };
 
   return (
-    <div className="dot-grid relative overflow-hidden rounded-md border border-border-strong bg-surface">
+    <div
+      ref={containerRef}
+      className="dot-grid relative w-full overflow-hidden rounded-md border border-border-strong bg-surface"
+    >
       <div className="flex h-7 items-center justify-between border-b border-border bg-surface-elevated px-3 font-mono text-[11px]">
         <span className="text-content-muted">
           Editing:{" "}
@@ -126,7 +160,7 @@ export function VenueBuilderCanvas({
       </div>
 
       <Stage
-        width={820}
+        width={stageWidth}
         height={540}
         scaleX={scale}
         scaleY={scale}
@@ -134,7 +168,8 @@ export function VenueBuilderCanvas({
         y={position.y}
         draggable
         onWheel={handleWheel}
-        onClick={handleStageClick}
+        onClick={handleStageSelect}
+        onTap={handleStageSelect}
         onDragEnd={(e) => {
           if (e.target === e.target.getStage()) {
             setPosition({ x: e.target.x(), y: e.target.y() });
@@ -257,6 +292,10 @@ export function VenueBuilderCanvas({
                   e.cancelBubble = true;
                   onSelectSection(section.id);
                 }}
+                onTap={(e) => {
+                  e.cancelBubble = true;
+                  onSelectSection(section.id);
+                }}
                 onDragStart={() => onSelectSection(section.id)}
                 onDragEnd={(e) => {
                   e.cancelBubble = true;
@@ -301,6 +340,10 @@ export function VenueBuilderCanvas({
               strokeWidth={2}
               draggable={Boolean(onMoveSeat)}
               onClick={(e) => {
+                e.cancelBubble = true;
+                onToggleSeat(seat.id);
+              }}
+              onTap={(e) => {
                 e.cancelBubble = true;
                 onToggleSeat(seat.id);
               }}

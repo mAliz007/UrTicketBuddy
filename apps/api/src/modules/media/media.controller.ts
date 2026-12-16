@@ -13,10 +13,15 @@ import {
   UseGuards,
   NotFoundException,
   BadRequestException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import * as crypto from "crypto";
-import { UserRole, ErrorCode } from "@urticketbuddy/contracts";
+import {
+  UserRole,
+  ErrorCode,
+  MAX_MEDIA_FILE_SIZE_BYTES,
+} from "@urticketbuddy/contracts";
 import { Public } from "../auth/decorators/public.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -71,12 +76,42 @@ export class MediaController {
         message: "Invalid expiry parameter",
       });
     }
-    const contentType = req.headers["content-type"] as string | undefined;
+    const contentType = req.headers?.["content-type"] as string | undefined;
 
-    // Read incoming stream into buffer
+    if (
+      typeof this.mediaService.verifyLocalToken === "function" &&
+      !this.mediaService.verifyLocalToken(fileKey, expires, token, contentType)
+    ) {
+      throw new UnauthorizedException({
+        code: ErrorCode.UNAUTHORIZED,
+        message: "Invalid or expired media upload signature",
+      });
+    }
+
+    const declaredLength = Number(req.headers?.["content-length"]);
+    if (
+      Number.isFinite(declaredLength) &&
+      declaredLength > MAX_MEDIA_FILE_SIZE_BYTES
+    ) {
+      throw new BadRequestException({
+        code: ErrorCode.FILE_TOO_LARGE,
+        message: "Uploaded file size exceeds 10MB limit",
+      });
+    }
+
+    // Read incoming stream into buffer with strict byte ceiling before allocating further
     const chunks: Buffer[] = [];
+    let totalBytes = 0;
     for await (const chunk of req) {
-      chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+      const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+      totalBytes += buf.length;
+      if (totalBytes > MAX_MEDIA_FILE_SIZE_BYTES) {
+        throw new BadRequestException({
+          code: ErrorCode.FILE_TOO_LARGE,
+          message: "Uploaded file size exceeds 10MB limit",
+        });
+      }
+      chunks.push(buf);
     }
     const buffer = Buffer.concat(chunks);
 

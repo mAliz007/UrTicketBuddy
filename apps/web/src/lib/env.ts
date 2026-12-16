@@ -29,6 +29,10 @@ const WebEnvSchema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   VITE_GOOGLE_MAPS_KEY: z.string().optional().default(""),
+  VITE_GOOGLE_OAUTH_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   VITE_PAYMENT_PROVIDER: z.enum(["fake", "stripe", "safepay"]).default("fake"),
 });
 

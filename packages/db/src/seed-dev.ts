@@ -1,4 +1,6 @@
 import * as crypto from "crypto";
+import mongoose from "mongoose";
+import { loadEnv } from "@urticketbuddy/config";
 import { SeatState, UserRole } from "@urticketbuddy/contracts";
 import {
   AppDataSource,
@@ -12,6 +14,7 @@ import {
 
 const DEV_TENANT_ID = "10000000-0000-4000-8000-000000000001";
 const DEV_VENUE_ID = "20000000-0000-4000-8000-000000000001";
+const DEV_LAYOUT_MONGO_ID = "676000000000000000000001";
 const DEV_EVENT_1_ID = "30000000-0000-4000-8000-000000000001";
 const DEV_EVENT_2_ID = "30000000-0000-4000-8000-000000000002";
 
@@ -152,7 +155,7 @@ async function seedDev() {
     );
   }
 
-  // 3. Seed Dev Venue
+  // 3. Seed Dev Venue + Mongo VenueLayout
   const venueRepo = AppDataSource.getRepository(Venue);
   let venue = await venueRepo.findOne({ where: { id: DEV_VENUE_ID } });
   if (!venue) {
@@ -162,9 +165,66 @@ async function seedDev() {
         organizerId: DEV_TENANT_ID,
         name: "Lahore Grand Arena",
         location: "Gulberg, Lahore",
-        layoutMongoId: "dev-layout-lahore-arena",
+        layoutMongoId: DEV_LAYOUT_MONGO_ID,
       }),
     );
+  } else if (venue.layoutMongoId === "dev-layout-lahore-arena") {
+    venue.layoutMongoId = DEV_LAYOUT_MONGO_ID;
+    venue = await venueRepo.save(venue);
+  }
+
+  const targetLayoutId = venue.layoutMongoId;
+  if (mongoose.Types.ObjectId.isValid(targetLayoutId)) {
+    const mongoUri = process.env.MONGO_URI || loadEnv().MONGO_URI;
+    try {
+      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 3000 });
+      const now = new Date();
+      await mongoose.connection.collection("venue_layouts").updateOne(
+        { _id: new mongoose.Types.ObjectId(targetLayoutId) },
+        {
+          $setOnInsert: {
+            name: "Lahore Grand Arena",
+            schemaVersion: 1,
+            version: 1,
+            previousLayoutId: null,
+            dimensions: { width: 900, height: 600 },
+            sections: [
+              {
+                id: "FLOOR-A",
+                name: "Floor A",
+                type: "grid",
+                rows: 6,
+                columns: 12,
+                origin: { x: 100, y: 120 },
+                seatWidth: 24,
+                gapX: 16,
+                gapY: 16,
+              },
+            ],
+            seats: [],
+            metadata: {
+              stage: {
+                x: 250,
+                y: 24,
+                width: 400,
+                height: 52,
+                label: "MAIN STAGE",
+              },
+            },
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+        { upsert: true },
+      );
+    } catch (mongoErr) {
+      console.warn(
+        "Skipping Mongo venue_layouts seed (MongoDB unavailable):",
+        mongoErr instanceof Error ? mongoErr.message : String(mongoErr),
+      );
+    } finally {
+      await mongoose.disconnect().catch(() => undefined);
+    }
   }
 
   // 4. Seed Published Events + Tiers + Seats

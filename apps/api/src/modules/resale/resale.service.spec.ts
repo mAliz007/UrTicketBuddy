@@ -533,7 +533,23 @@ describe("ResaleService (Unit)", () => {
 
   it("paginates active listings for future events and rejects invalid eventId UUID", async () => {
     mockListingQb.getManyAndCount.mockResolvedValueOnce([
-      [{ id: listingId, eventId, status: ResaleListingStatus.ACTIVE }],
+      [
+        {
+          id: listingId,
+          eventId,
+          status: ResaleListingStatus.ACTIVE,
+          ticket: {
+            id: ticketId,
+            eventId,
+            eventSeatId: "seat-1",
+            status: TicketStatus.ISSUED,
+            faceValueMinor: 10000,
+            seedVersion: 7,
+            orderId: "order-secret",
+            ownerId: "owner-secret",
+          },
+        },
+      ],
       1,
     ]);
 
@@ -546,6 +562,20 @@ describe("ResaleService (Unit)", () => {
     expect(res.total).toBe(1);
     expect(res.page).toBe(1);
     expect(res.pageSize).toBe(10);
+    expect((res.items[0] as { faceValueMinor?: number }).faceValueMinor).toBe(
+      10000,
+    );
+    expect(res.items[0]?.ticket).toEqual({
+      id: ticketId,
+      eventId,
+      eventSeatId: "seat-1",
+      status: TicketStatus.ISSUED,
+      faceValueMinor: 10000,
+    });
+    expect(
+      (res.items[0]?.ticket as Record<string, unknown> | undefined)
+        ?.seedVersion,
+    ).toBeUndefined();
     expect(mockListingQb.innerJoin).toHaveBeenCalledWith(
       "listing.event",
       "event",

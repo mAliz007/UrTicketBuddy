@@ -19,7 +19,7 @@ services:
     container_name: utb_postgres_prod
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -44,7 +44,7 @@ services:
     container_name: utb_pgbouncer_prod
     restart: unless-stopped
     ports:
-      - "6432:6432"
+      - "127.0.0.1:6432:6432"
     environment:
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -80,7 +80,7 @@ services:
     container_name: utb_mongo_prod
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     environment:
       MONGO_INITDB_DATABASE: ${POSTGRES_DB:-urticketbuddy}
     volumes:
@@ -103,7 +103,7 @@ services:
     container_name: utb_redis_prod
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -120,7 +120,7 @@ services:
     container_name: utb_elasticsearch_prod
     restart: unless-stopped
     ports:
-      - "9200:9200"
+      - "127.0.0.1:9200:9200"
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
@@ -247,7 +247,7 @@ services:
     container_name: utb_realtime_prod
     restart: unless-stopped
     ports:
-      - "${REALTIME_PORT:-3001}:3001"
+      - "127.0.0.1:${REALTIME_PORT:-3001}:3001"
     environment:
       - NODE_ENV=production
       - REALTIME_PORT=3001
@@ -339,7 +339,7 @@ services:
     container_name: utb_worker_prod
     restart: unless-stopped
     ports:
-      - "${WORKER_PORT:-3002}:3002"
+      - "127.0.0.1:${WORKER_PORT:-3002}:3002"
     environment:
       - NODE_ENV=production
       - WORKER_PORT=3002
@@ -351,6 +351,7 @@ services:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_DB=${POSTGRES_DB:-urticketbuddy}
+      - ELASTICSEARCH_NODE=http://elasticsearch:9200
       - JWT_SECRET=${JWT_SECRET:-production-jwt-secret-min-16-characters}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-production-jwt-refresh-secret-min-16}
       - MASTER_TICKET_SECRET=${MASTER_TICKET_SECRET:-prod-master-ticket-secret-32-chars-long-key}
@@ -370,6 +371,8 @@ services:
       redis:
         condition: service_healthy
       pgbouncer:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
     healthcheck:
       test:

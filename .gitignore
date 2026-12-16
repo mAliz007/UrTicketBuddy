@@ -39,6 +39,7 @@ Thumbs.db
 !apps/tester/src/data/
 
 # Graphify / Engram cache & artifacts
+graphify-out/
 .engram/cache/
 .engram/scratch/
 .engram/studio/

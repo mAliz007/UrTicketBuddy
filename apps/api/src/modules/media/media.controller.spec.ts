@@ -3,11 +3,16 @@ import {
   HttpStatus,
   NotFoundException,
   BadRequestException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import * as crypto from "crypto";
+import type { Request, Response } from "express";
 import { MediaController } from "./media.controller";
 import { MediaService } from "./media.service";
-import { MediaPurpose } from "@urticketbuddy/contracts";
+import {
+  MediaPurpose,
+  MAX_MEDIA_FILE_SIZE_BYTES,
+} from "@urticketbuddy/contracts";
 
 describe("MediaController", () => {
   let controller: MediaController;
@@ -33,6 +38,7 @@ describe("MediaController", () => {
               size: 1024,
             }),
             getLocalFile: jest.fn(),
+            verifyLocalToken: jest.fn().mockReturnValue(true),
           },
         },
       ],
@@ -64,7 +70,7 @@ describe("MediaController", () => {
 
   describe("handleLocalUpload", () => {
     it("should throw BadRequestException if token is missing", async () => {
-      const mockReq = {} as any;
+      const mockReq = {} as unknown as Request;
       await expect(
         controller.handleLocalUpload(
           "event_banner",
@@ -83,7 +89,7 @@ describe("MediaController", () => {
       })();
       const mockReq = Object.assign(stream, {
         headers: { "content-type": "image/png" },
-      }) as any;
+      }) as unknown as Request;
 
       const result = await controller.handleLocalUpload(
         "event_banner",
@@ -96,13 +102,57 @@ describe("MediaController", () => {
       expect(result.fileKey).toBe("event_banner/mock.png");
       expect(service.saveLocalFile).toHaveBeenCalled();
     });
+
+    it("should reject invalid upload token before reading stream", async () => {
+      jest.spyOn(service, "verifyLocalToken").mockReturnValueOnce(false);
+      let iterated = false;
+      const stream = (async function* () {
+        iterated = true;
+        yield Buffer.from("should-not-be-read");
+      })();
+      const mockReq = Object.assign(stream, {
+        headers: { "content-type": "image/png" },
+      }) as unknown as Request;
+
+      await expect(
+        controller.handleLocalUpload(
+          "event_banner",
+          "mock.png",
+          "bad-token",
+          "1234567890",
+          mockReq,
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(iterated).toBe(false);
+    });
+
+    it("should abort stream immediately when upload exceeds MAX_MEDIA_FILE_SIZE_BYTES", async () => {
+      const oversizeChunk = Buffer.alloc(MAX_MEDIA_FILE_SIZE_BYTES + 1);
+      const stream = (async function* () {
+        yield oversizeChunk;
+      })();
+      const mockReq = Object.assign(stream, {
+        headers: { "content-type": "image/png" },
+      }) as unknown as Request;
+
+      await expect(
+        controller.handleLocalUpload(
+          "event_banner",
+          "huge.png",
+          "valid-token",
+          "1234567890",
+          mockReq,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.saveLocalFile).not.toHaveBeenCalled();
+    });
   });
 
   describe("serveMedia", () => {
     it("should throw NotFoundException if file does not exist", async () => {
       jest.spyOn(service, "getLocalFile").mockReturnValue(null);
-      const mockReq = { headers: {} } as any;
-      const mockRes = {} as any;
+      const mockReq = { headers: {} } as unknown as Request;
+      const mockRes = {} as unknown as Response;
 
       await expect(
         controller.serveMedia(
@@ -124,11 +174,13 @@ describe("MediaController", () => {
       // MD5 of sample-image-content
       const expectedEtag = `"${crypto.createHash("md5").update(fileBuffer).digest("hex")}"`;
 
-      const mockReq = { headers: { "if-none-match": expectedEtag } } as any;
+      const mockReq = {
+        headers: { "if-none-match": expectedEtag },
+      } as unknown as Request;
       const mockRes = {
         status: jest.fn().mockReturnThis(),
         end: jest.fn(),
-      } as any;
+      } as unknown as Response;
 
       await controller.serveMedia("event_banner", "test.png", mockReq, mockRes);
       expect(mockRes.status).toHaveBeenCalledWith(HttpStatus.NOT_MODIFIED);
@@ -143,13 +195,13 @@ describe("MediaController", () => {
       });
 
       const setHeaders: Record<string, string> = {};
-      const mockReq = { headers: {} } as any;
+      const mockReq = { headers: {} } as unknown as Request;
       const mockRes = {
-        setHeader: jest.fn((k, v) => {
+        setHeader: jest.fn((k: string, v: string) => {
           setHeaders[k] = v;
         }),
         send: jest.fn(),
-      } as any;
+      } as unknown as Response;
 
       await controller.serveMedia("event_banner", "test.png", mockReq, mockRes);
       expect(setHeaders["Cache-Control"]).toBe(

@@ -19,7 +19,7 @@ Background processing engine powered by NestJS, `@nestjs/schedule`, BullMQ, and 
 
 ## Hold Expiry & Auto-Release Engine (`ExpiryModule` & `HoldExpiryProcessor`)
 
-`HoldExpiryProcessor` (`apps/worker/src/processors/hold-expiry.processor.ts`) registers a **1-second repeatable BullMQ job** (`every: 1000` ms, job `expire-due-holds` on queue `hold-expiry`), backed by `ExpiryService` (`apps/worker/src/modules/expiry/expiry.service.ts`) running every **1 second** (`@Cron("*/1 * * * * *")`) with a 900ms distributed leader lease (`LEADER_LEASE_MS = 900`) and an overlap guard (`isRunning`) to prevent concurrent ticks.
+`ExpiryService` (`apps/worker/src/modules/expiry/expiry.service.ts`) drives the **1-second** hold-expiry sweep (`@Cron("*/1 * * * * *")`) with a 900ms distributed leader lease (`LEADER_LEASE_MS = 900`) and an overlap guard (`isRunning`) to prevent concurrent ticks. `HoldExpiryProcessor` (`apps/worker/src/processors/hold-expiry.processor.ts`) runs an active BullMQ worker (`autorun` enabled outside `test`) on queue `hold-expiry` to drain any ad-hoc `HoldExpiryJob` messages and clears stale repeatable jobs on startup.
 
 ### Execution Architecture
 

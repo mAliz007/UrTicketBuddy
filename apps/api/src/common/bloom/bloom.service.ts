@@ -24,6 +24,14 @@ import {
  * - If RedisBloom commands (BF.ADD / BF.EXISTS) are unavailable (e.g. in test/offline environments),
  *   it falls back gracefully to a Redis SET (`bf:tickets:fallback`), and finally to an in-memory Set.
  */
+type RedisWithBloomCommands = Redis & {
+  call?: (...args: string[]) => Promise<unknown>;
+  pipeline?: () => {
+    call?: (...args: string[]) => unknown;
+    exec: () => Promise<unknown>;
+  };
+};
+
 @Injectable()
 export class BloomService implements OnApplicationBootstrap {
   private readonly logger = new Logger(BloomService.name);
@@ -75,19 +83,16 @@ export class BloomService implements OnApplicationBootstrap {
         }
 
         // Pipelined RedisBloom batch insertion
+        const redisWithCmds = this.redisClient as RedisWithBloomCommands | null;
         if (
           this.isBloomAvailable &&
-          this.redisClient &&
-          typeof (this.redisClient as any).pipeline === "function"
+          redisWithCmds &&
+          typeof redisWithCmds.pipeline === "function"
         ) {
           try {
-            const pipeline = this.redisClient.pipeline();
+            const pipeline = redisWithCmds.pipeline();
             for (const ticket of tickets) {
-              (pipeline as any).call(
-                "BF.ADD",
-                BloomService.BLOOM_KEY,
-                ticket.id,
-              );
+              pipeline.call?.("BF.ADD", BloomService.BLOOM_KEY, ticket.id);
             }
             await pipeline.exec();
           } catch (err: unknown) {
@@ -145,13 +150,14 @@ export class BloomService implements OnApplicationBootstrap {
    * Adds a ticketId to the RedisBloom prefilter.
    */
   async add(ticketId: string): Promise<boolean> {
+    const redisWithCmds = this.redisClient as RedisWithBloomCommands | null;
     if (
       this.isBloomAvailable &&
-      this.redisClient &&
-      typeof (this.redisClient as any).call === "function"
+      redisWithCmds &&
+      typeof redisWithCmds.call === "function"
     ) {
       try {
-        const res = await (this.redisClient as any).call(
+        const res = await redisWithCmds.call(
           "BF.ADD",
           BloomService.BLOOM_KEY,
           ticketId,
@@ -192,10 +198,11 @@ export class BloomService implements OnApplicationBootstrap {
    * Returns true if possibly in the set (subject to false positive rate).
    */
   async mightExist(ticketId: string): Promise<boolean> {
+    const redisWithCmds = this.redisClient as RedisWithBloomCommands | null;
     if (
       this.isBloomAvailable &&
-      this.redisClient &&
-      typeof (this.redisClient as any).call === "function"
+      redisWithCmds &&
+      typeof redisWithCmds.call === "function"
     ) {
       try {
         if (typeof this.redisClient.exists === "function") {
@@ -221,7 +228,7 @@ export class BloomService implements OnApplicationBootstrap {
           }
         }
 
-        const res = await (this.redisClient as any).call(
+        const res = await redisWithCmds.call(
           "BF.EXISTS",
           BloomService.BLOOM_KEY,
           ticketId,

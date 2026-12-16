@@ -1,8 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { ErrorCode, TicketTierInputSchema } from "@urticketbuddy/contracts";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  ErrorCode,
+  TicketTierInputSchema,
+  UserRole,
+} from "@urticketbuddy/contracts";
 import { ApiError, api } from "@/lib/api";
+import { useAuthStore } from "@/stores/authStore";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import {
   formatLocalDateTime,
@@ -46,18 +51,30 @@ const STATUS_FILTERS = [
   { value: "CANCELLED", label: "Cancelled" },
 ];
 
+const DEFAULT_PLACEHOLDER_VENUE_ID = "00000000-0000-4000-8000-000000000099";
+
+interface VenueSummary {
+  id: string;
+  name: string;
+  location: string;
+}
+
 export function OrganizerEventsPage() {
   const qc = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const [searchParams] = useSearchParams();
+  const queryVenueId = searchParams.get("venueId") ?? "";
+
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(Boolean(queryVenueId));
   const [name, setName] = useState("");
   const [venueId, setVenueId] = useState(
-    "00000000-0000-4000-8000-000000000099",
+    queryVenueId || DEFAULT_PLACEHOLDER_VENUE_ID,
   );
   const [startTime, setStartTime] = useState("");
   const [tierName, setTierName] = useState("General Admission");
-  const [tierPrice, setTierPrice] = useState("50.00");
+  const [tierPrice, setTierPrice] = useState("5000.00");
   const [formError, setFormError] = useState<string | null>(null);
   const [publishTarget, setPublishTarget] =
     useState<OrganizerEventRecord | null>(null);
@@ -66,10 +83,35 @@ export function OrganizerEventsPage() {
     text: string;
   } | null>(null);
 
+  const organizerFilterId =
+    user?.role === UserRole.ORGANIZER
+      ? (user.organizerTenantId ?? user.id)
+      : undefined;
+
+  const { data: venuesData } = useQuery<{ items: VenueSummary[] }>({
+    queryKey: [queryKeys.venues.all, "list"],
+    queryFn: () =>
+      api.get<{ items: VenueSummary[] }>(API_ENDPOINTS.venues.list),
+    retry: false,
+  });
+
+  const savedVenues = venuesData?.items ?? [];
+
+  useEffect(() => {
+    if (
+      !queryVenueId &&
+      venueId === DEFAULT_PLACEHOLDER_VENUE_ID &&
+      savedVenues.length > 0
+    ) {
+      setVenueId(savedVenues[0].id);
+    }
+  }, [queryVenueId, savedVenues, venueId]);
+
   const pageSize = 10;
   const { data, isLoading, isError, error } = useQuery({
     queryKey: queryKeys.events.list({
       scope: "organizer",
+      organizerId: organizerFilterId ?? "all",
       status: statusFilter,
       page,
     }),
@@ -79,6 +121,7 @@ export function OrganizerEventsPage() {
         pageSize: String(pageSize),
       });
       if (statusFilter) qs.set("status", statusFilter);
+      if (organizerFilterId) qs.set("organizerId", organizerFilterId);
       return api.get<EventsListResponse>(
         `${API_ENDPOINTS.events.list}?${qs.toString()}`,
       );
@@ -232,6 +275,21 @@ export function OrganizerEventsPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
+              {savedVenues.length > 0 && (
+                <Select
+                  label="Select Saved Venue"
+                  value={
+                    savedVenues.some((v) => v.id === venueId) ? venueId : ""
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) setVenueId(e.target.value);
+                  }}
+                  options={savedVenues.map((v) => ({
+                    value: v.id,
+                    label: `${v.name} (${v.location})`,
+                  }))}
+                />
+              )}
               <Input
                 label="Venue ID"
                 value={venueId}
@@ -255,7 +313,7 @@ export function OrganizerEventsPage() {
                   type="number"
                   min="0"
                   step="0.01"
-                  unit="USD"
+                  unit="PKR"
                   value={tierPrice}
                   onChange={(e) => setTierPrice(e.target.value)}
                 />

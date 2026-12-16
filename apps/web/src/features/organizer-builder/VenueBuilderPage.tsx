@@ -1,10 +1,18 @@
 import React, { lazy, Suspense, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import type { Point, SectionConfig } from "@urticketbuddy/contracts";
 import { ApiError, api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { cn, formatMoney } from "@/lib/format";
-import { Badge, Button, Input, Select, Skeleton } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Input,
+  Select,
+  Skeleton,
+  buttonClasses,
+} from "@/components/ui";
 import {
   buildVenueLayoutFromDocument,
   commitBuilderChange,
@@ -24,6 +32,8 @@ const VenueBuilderCanvas = lazy(() => import("./VenueBuilderCanvas"));
 export function VenueBuilderPage() {
   const [history, setHistory] = useState(() => createBuilderHistory());
   const doc = history.present;
+  const [location, setLocation] = useState("Lahore, Pakistan");
+  const [copiedVenueId, setCopiedVenueId] = useState(false);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     doc.sections[0]?.id ?? null,
   );
@@ -69,6 +79,7 @@ export function VenueBuilderPage() {
       }
       return api.post<{ id: string }>(API_ENDPOINTS.venues.create, {
         name: doc.name,
+        location: location.trim() || "Lahore, Pakistan",
         layout,
       });
     },
@@ -371,15 +382,55 @@ export function VenueBuilderPage() {
         </div>
       )}
 
+      {doc.venueId && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-strong bg-surface-elevated px-4 py-3 text-xs"
+        >
+          <div className="space-y-0.5">
+            <p className="label-mono">Saved Venue ID</p>
+            <p className="font-mono font-bold text-content">{doc.venueId}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (navigator?.clipboard?.writeText) {
+                  void navigator.clipboard.writeText(doc.venueId!).then(() => {
+                    setCopiedVenueId(true);
+                    window.setTimeout(() => setCopiedVenueId(false), 2000);
+                  });
+                }
+              }}
+            >
+              {copiedVenueId ? "Copied!" : "Copy Venue ID"}
+            </Button>
+            <Link
+              to={`/organizer/events?venueId=${encodeURIComponent(doc.venueId)}`}
+              className={buttonClasses("primary", "sm")}
+            >
+              Create Event at This Venue
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Generator Bar */}
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-border bg-surface-elevated p-4">
-        <div className="w-full max-w-xs">
+        <div className="grid w-full max-w-xl gap-3 sm:grid-cols-2">
           <Input
             label="Venue name"
             value={doc.name}
             onChange={(e) =>
               updateDoc((prev) => ({ ...prev, name: e.target.value }))
             }
+          />
+          <Input
+            label="City / Location"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Lahore, Pakistan"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">

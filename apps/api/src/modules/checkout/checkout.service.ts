@@ -105,7 +105,7 @@ export class CheckoutService {
         failedSeats?: string[];
       };
 
-      if (resObj && resObj.success === false && resObj.ok === false) {
+      if (resObj && (resObj.success === false || resObj.ok === false)) {
         const code = resObj.code || ErrorCode.SEAT_NOT_HELD_BY_YOU;
         throw new HttpException(
           {

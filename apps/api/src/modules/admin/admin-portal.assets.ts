@@ -321,7 +321,7 @@ export const ADMIN_PORTAL_HTML = `<!DOCTYPE html>
             <button type="submit" id="commission-submit" class="btn btn-primary">Save Fee</button>
           </form>
           <div id="fee-preview" class="fee-example">
-            Example on a $100.00 resale ticket: Platform fee $10.00 · Seller payout $90.00
+            Loading current fee policy…
           </div>
         </div>
       </section>
@@ -1024,6 +1024,7 @@ export const ADMIN_PORTAL_JS = `(function () {
   var currentUser = null;
   var activeTab = "applications";
   var pendingConfirm = null;
+  var platformCurrency = "PKR";
 
   var pages = {
     apps: { page: 1, totalPages: 1 },
@@ -1065,11 +1066,11 @@ export const ADMIN_PORTAL_JS = `(function () {
     return document.getElementById(id);
   }
 
-  function formatMoney(minor) {
+  function formatMoney(minor, currency) {
     var safe = isFinite(Number(minor)) ? Math.trunc(Number(minor)) : 0;
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: currency || platformCurrency || "PKR",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(safe / 100);
@@ -1122,10 +1123,12 @@ export const ADMIN_PORTAL_JS = `(function () {
     var feeMinor = Math.round(10000 * (rate / 100));
     var payoutMinor = 10000 - feeMinor;
     $("fee-preview").textContent =
-      "Example on a $100.00 resale ticket: Platform fee " +
-      formatMoney(feeMinor) +
+      "Example on a " +
+      formatMoney(10000, platformCurrency) +
+      " resale ticket: Platform fee " +
+      formatMoney(feeMinor, platformCurrency) +
       " · Seller payout " +
-      formatMoney(payoutMinor);
+      formatMoney(payoutMinor, platformCurrency);
   }
 
   function readCookie(name) {
@@ -1312,7 +1315,13 @@ export const ADMIN_PORTAL_JS = `(function () {
       $("kpi-events-val").textContent = String(ov.events.published);
       $("kpi-events-sub").textContent = ov.events.total + " total scheduled";
 
-      $("kpi-revenue-val").textContent = formatMoney(ov.orders.grossVolumeMinor);
+      if (ov.orders && ov.orders.currency) {
+        platformCurrency = ov.orders.currency;
+      }
+      $("kpi-revenue-val").textContent = formatMoney(
+        ov.orders.grossVolumeMinor,
+        platformCurrency,
+      );
       $("kpi-orders-sub").textContent =
         ov.orders.total + " orders · " + ov.orders.flagged + " flagged";
 
@@ -1648,7 +1657,7 @@ export const ADMIN_PORTAL_JS = `(function () {
 
         var tdAmt = document.createElement("td");
         tdAmt.className = "cell-primary";
-        tdAmt.textContent = formatMoney(o.totalAmountMinor);
+        tdAmt.textContent = formatMoney(o.totalAmountMinor, o.currency);
         tr.appendChild(tdAmt);
 
         var tdStatus = document.createElement("td");

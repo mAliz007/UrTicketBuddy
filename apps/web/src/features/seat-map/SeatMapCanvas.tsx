@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Stage, Layer, Shape, Rect, Text } from "react-konva";
 import type Konva from "konva";
 import { SeatState, type SeatNode } from "@urticketbuddy/contracts";
@@ -8,6 +8,13 @@ export interface SeatMapCanvasProps {
   seats: SeatNode[];
   statuses: Record<string, SeatState>;
   myHeldSeatIds: string[];
+  stage?: {
+    label?: string;
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+  };
   onSeatClick: (seat: SeatNode) => void;
 }
 
@@ -39,6 +46,7 @@ export function SeatMapCanvas({
   seats,
   statuses,
   myHeldSeatIds,
+  stage,
   onSeatClick,
 }: SeatMapCanvasProps) {
   const theme = useUiStore((s) => s.theme);
@@ -46,9 +54,24 @@ export function SeatMapCanvas({
   const pickInk = isDark ? "#F1ECE1" : "#17150F";
   const seatFill = isDark ? SEAT_FILL_DARK : SEAT_FILL_LIGHT;
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [stageWidth, setStageWidth] = useState(780);
   const [scale, setScale] = useState(0.85);
   const [position, setPosition] = useState({ x: 24, y: 24 });
   const myHeldSet = useMemo(() => new Set(myHeldSeatIds), [myHeldSeatIds]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const updateWidth = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      if (w > 0) setStageWidth(w);
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const sectionAggregates = useMemo<SectionAggregate[]>(() => {
     const map = new Map<string, SectionAggregate>();
@@ -84,16 +107,32 @@ export function SeatMapCanvas({
 
   const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault();
+    const stageRef = e.target.getStage();
+    const pointer = stageRef?.getPointerPosition();
     const factor = e.evt.deltaY < 0 ? 1.12 : 0.88;
-    setScale((prev) =>
-      Math.min(2.5, Math.max(0.3, Number((prev * factor).toFixed(2)))),
+    const nextScale = Math.min(
+      2.5,
+      Math.max(0.3, Number((scale * factor).toFixed(2))),
     );
+    if (pointer) {
+      const pointTo = {
+        x: (pointer.x - position.x) / scale,
+        y: (pointer.y - position.y) / scale,
+      };
+      setPosition({
+        x: pointer.x - pointTo.x * nextScale,
+        y: pointer.y - pointTo.y * nextScale,
+      });
+    }
+    setScale(nextScale);
   };
 
-  const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleStageSelect = (
+    e: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
+  ) => {
     if (!showDetailedSeats) return;
-    const stage = e.target.getStage();
-    const pointer = stage?.getPointerPosition();
+    const stageRef = e.target.getStage();
+    const pointer = stageRef?.getPointerPosition();
     if (!pointer) return;
     const worldX = (pointer.x - position.x) / scale;
     const worldY = (pointer.y - position.y) / scale;
@@ -107,8 +146,17 @@ export function SeatMapCanvas({
     }
   };
 
+  const stageW = stage?.width ?? 300;
+  const stageH = stage?.height ?? 38;
+  const stageRectX = stage ? stage.x - stageW / 2 : 220;
+  const stageRectY = stage ? stage.y - stageH / 2 : 20;
+  const stageLabel = stage?.label ?? "STAGE";
+
   return (
-    <div className="dot-grid relative overflow-hidden rounded-md border border-border bg-surface-elevated">
+    <div
+      ref={containerRef}
+      className="dot-grid relative w-full overflow-hidden rounded-md border border-border bg-surface-elevated"
+    >
       <div className="absolute bottom-3 right-3 z-10 flex items-center overflow-hidden rounded border border-border bg-surface-elevated font-mono text-xs text-content shadow-sm">
         <button
           type="button"
@@ -148,7 +196,7 @@ export function SeatMapCanvas({
       </div>
 
       <Stage
-        width={780}
+        width={stageWidth}
         height={480}
         scaleX={scale}
         scaleY={scale}
@@ -156,26 +204,27 @@ export function SeatMapCanvas({
         y={position.y}
         draggable
         onWheel={handleWheel}
-        onClick={handleStageClick}
+        onClick={handleStageSelect}
+        onTap={handleStageSelect}
         onDragEnd={(e) => setPosition({ x: e.target.x(), y: e.target.y() })}
       >
         <Layer>
           <Rect
-            x={220}
-            y={20}
-            width={300}
-            height={38}
+            x={stageRectX}
+            y={stageRectY}
+            width={stageW}
+            height={stageH}
             cornerRadius={2}
             fill="#17150F"
             stroke="#3A362E"
             strokeWidth={1.5}
           />
           <Text
-            x={220}
-            y={33}
-            width={300}
+            x={stageRectX}
+            y={stageRectY + Math.max(8, stageH / 2 - 6)}
+            width={stageW}
             align="center"
-            text="STAGE"
+            text={stageLabel}
             fill="#F3EFE6"
             fontSize={12}
             fontFamily="JetBrains Mono, monospace"
@@ -196,6 +245,7 @@ export function SeatMapCanvas({
                   stroke="#1F9D55"
                   strokeWidth={1.5}
                   onClick={() => setScale(0.85)}
+                  onTap={() => setScale(0.85)}
                 />
                 <Text
                   x={agg.minX - 10}

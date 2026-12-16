@@ -50,13 +50,17 @@ export class HoldExpiryProcessor implements OnModuleInit, OnModuleDestroy {
         },
         {
           connection,
-          autorun: false,
+          autorun: process.env.NODE_ENV !== "test",
         },
       );
 
-      // Schedule real 1-second repeatable BullMQ hold-expiry job
+      // ExpiryService drives the 1s leader-elected cron sweep; remove any stale repeatable job from Redis
       if (process.env.NODE_ENV !== "test") {
-        await this.scheduleRepeatableJob();
+        await this.queue
+          .removeRepeatable(HOLD_EXPIRY_REPEATABLE_JOB_NAME, {
+            every: HOLD_EXPIRY_REPEAT_EVERY_MS,
+          })
+          .catch(() => undefined);
       }
     } catch (err) {
       this.logger.warn(

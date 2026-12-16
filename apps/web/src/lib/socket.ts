@@ -29,9 +29,12 @@ export function useSocket({
 }: UseSocketOptions): UseSocketResult {
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  const accessTokenRef = useRef(accessToken);
   const onSeatStateRef = useRef(onSeatState);
   const onReconnectRef = useRef(onReconnect);
+  const hasAuthToken = Boolean(accessToken);
 
+  accessTokenRef.current = accessToken;
   onSeatStateRef.current = onSeatState;
   onReconnectRef.current = onReconnect;
 
@@ -44,7 +47,9 @@ export function useSocket({
     const socket = io(env.VITE_REALTIME_URL || undefined, {
       withCredentials: true,
       autoConnect: true,
-      auth: accessToken ? { token: accessToken } : undefined,
+      auth: (cb) => {
+        cb(accessTokenRef.current ? { token: accessTokenRef.current } : {});
+      },
     });
     socketRef.current = socket;
 
@@ -54,10 +59,18 @@ export function useSocket({
     const handleConnect = () => {
       setConnected(true);
       socket.emit(SOCKET_EVENTS.roomJoin, joinPayload);
+      onReconnectRef.current?.();
     };
 
     const handleDisconnect = () => {
       setConnected(false);
+    };
+
+    const handleConnectError = (err: Error) => {
+      setConnected(false);
+      if (/UNAUTHORIZED/i.test(err.message)) {
+        socket.disconnect();
+      }
     };
 
     const handleReconnect = () => {
@@ -71,6 +84,7 @@ export function useSocket({
 
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
+    socket.on("connect_error", handleConnectError);
     socket.io.on("reconnect", handleReconnect);
     socket.on(SOCKET_EVENTS.seatState, handleSeatState);
 
@@ -78,13 +92,14 @@ export function useSocket({
       socket.emit(SOCKET_EVENTS.roomLeave, leavePayload);
       socket.off("connect", handleConnect);
       socket.off("disconnect", handleDisconnect);
+      socket.off("connect_error", handleConnectError);
       socket.io.off("reconnect", handleReconnect);
       socket.off(SOCKET_EVENTS.seatState, handleSeatState);
       socket.disconnect();
       socketRef.current = null;
       setConnected(false);
     };
-  }, [eventId, enabled, accessToken]);
+  }, [eventId, enabled, hasAuthToken]);
 
   return { connected };
 }

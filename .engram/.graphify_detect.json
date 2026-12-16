@@ -19,6 +19,8 @@
       "apps/api/src/common/telemetry/telemetry.spec.ts",
       "apps/api/src/database/database.module.ts",
       "apps/api/src/main.ts",
+      "apps/api/src/modules/admin/admin-portal.assets.ts",
+      "apps/api/src/modules/admin/admin-portal.middleware.ts",
       "apps/api/src/modules/admin/admin.controller.ts",
       "apps/api/src/modules/admin/admin.module.ts",
       "apps/api/src/modules/admin/admin.service.spec.ts",
@@ -416,8 +418,8 @@
     ],
     "video": []
   },
-  "total_files": 407,
-  "total_words": 207278,
+  "total_files": 409,
+  "total_words": 218225,
   "needs_graph": true,
   "warning": null,
   "skipped_sensitive": [
@@ -434,7 +436,7 @@
   "graphifyignore_patterns": 3,
   "git": {
     "source_owner": "git",
-    "source_hash": "f56304782d96be6d56db3d5ba83bc7fb9f774f6e",
+    "source_hash": "5e198348df7920da5fef9adcafa16834fa488c00",
     "branches": [
       "chore/UTB-21-security-hardening",
       "chore/UTB-21-security-hardening-auth-matrix-tests",
@@ -475,6 +477,7 @@
       "feat/UTB-6-static-3d-showcase--pages",
       "feat/UTB-deliverable-2-frontend",
       "fix/UTB-29-security-blockers",
+      "fix/UTB-38-demo-ui-and-integration",
       "main",
       "test/UTB-2-fail-sync-true"
     ],
@@ -487,9 +490,9 @@
     "source": "configured-default",
     "root": ".",
     "git_root": ".",
-    "head": "f56304782d96be6d56db3d5ba83bc7fb9f774f6e",
+    "head": "5e198348df7920da5fef9adcafa16834fa488c00",
     "candidate_count": null,
-    "included_count": 407,
+    "included_count": 409,
     "excluded_untracked_count": 0,
     "excluded_ignored_count": 0,
     "excluded_sensitive_count": 9,

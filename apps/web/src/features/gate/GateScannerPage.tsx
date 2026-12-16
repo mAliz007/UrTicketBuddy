@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BrowserQRCodeReader } from "@zxing/browser";
 import {
   GateMetricsResponseSchema,
@@ -12,7 +12,8 @@ import {
 import { api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { queryKeys } from "@/lib/query";
-import { Badge, Button, Input } from "@/components/ui";
+import { usePublicEvents } from "@/features/events/eventsApi";
+import { Badge, Button, Input, Select } from "@/components/ui";
 
 const RESULT_STYLES: Record<
   ScanResult,
@@ -46,6 +47,7 @@ const RESULT_STYLES: Record<
 };
 
 export function GateScannerPage() {
+  const qc = useQueryClient();
   const [eventId, setEventId] = useState(
     "00000000-0000-4000-8000-000000000101",
   );
@@ -53,8 +55,19 @@ export function GateScannerPage() {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [lastScan, setLastScan] = useState<GateScanResponse | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const controlsRef = useRef<{ stop: () => void } | null>(null);
+  const lastDecodedRef = useRef<{ token: string; at: number }>({
+    token: "",
+    at: 0,
+  });
+
+  const { data: eventsData } = usePublicEvents({ page: 1, pageSize: 50 });
+  const eventOptions = (eventsData?.items ?? []).map((ev) => ({
+    value: ev.id,
+    label: `${ev.title}${ev.venueName ? ` (${ev.venueName})` : ""}`,
+  }));
 
   const scanMutation = useMutation({
     mutationFn: async (token: string) => {
@@ -63,11 +76,21 @@ export function GateScannerPage() {
       return GateScanResponseSchema.parse(raw);
     },
     onSuccess: (res) => {
+      setScanError(null);
       setLastScan(res);
       setManualToken("");
+      void qc.invalidateQueries({ queryKey: queryKeys.gate.metrics() });
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
         navigator.vibrate(res.result === ScanResult.VALID ? 120 : [80, 60, 80]);
       }
+    },
+    onError: (err) => {
+      setLastScan(null);
+      setScanError(
+        err instanceof Error
+          ? err.message
+          : "Scan verification failed. Check network or event ID.",
+      );
     },
   });
 
@@ -85,13 +108,28 @@ export function GateScannerPage() {
 
   useEffect(() => {
     if (!cameraActive || !videoRef.current) return;
+    if (typeof window !== "undefined" && window.isSecureContext === false) {
+      setCameraError(
+        "Camera requires HTTPS (or localhost). Use the manual token input fallback below on plain HTTP.",
+      );
+      setCameraActive(false);
+      return;
+    }
+
     let cancelled = false;
     const reader = new BrowserQRCodeReader();
     reader
       .decodeFromVideoDevice(undefined, videoRef.current, (result) => {
         if (cancelled || !result) return;
         const text = result.getText();
-        if (text && !scanMutation.isPending) {
+        const now = Date.now();
+        if (
+          text &&
+          !scanMutation.isPending &&
+          (text !== lastDecodedRef.current.token ||
+            now - lastDecodedRef.current.at > 4000)
+        ) {
+          lastDecodedRef.current = { token: text, at: now };
           scanMutation.mutate(text);
         }
       })
@@ -135,12 +173,36 @@ export function GateScannerPage() {
         </p>
       </header>
 
-      <Input
-        label="Active Event ID"
-        value={eventId}
-        onChange={(e) => setEventId(e.target.value)}
-        className="font-mono text-xs"
-      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {eventOptions.length > 0 && (
+          <Select
+            label="Quick-Select Published Event"
+            placeholder="Select a published event..."
+            value={
+              eventOptions.some((opt) => opt.value === eventId) ? eventId : ""
+            }
+            onChange={(e) => {
+              if (e.target.value) setEventId(e.target.value);
+            }}
+            options={eventOptions}
+          />
+        )}
+        <Input
+          label="Active Event ID"
+          value={eventId}
+          onChange={(e) => setEventId(e.target.value)}
+          className="font-mono text-xs"
+        />
+      </div>
+
+      {scanError && (
+        <section
+          role="alert"
+          className="rounded-md border border-l-4 border-border border-l-red-500 bg-red-500/10 p-4 text-sm font-medium text-red-600 dark:text-red-400"
+        >
+          {scanError}
+        </section>
+      )}
 
       {lastScan && resultStyle && (
         <section

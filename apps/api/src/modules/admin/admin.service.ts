@@ -595,8 +595,9 @@ export class AdminService {
       this.orderRepository
         .createQueryBuilder("o")
         .select("COALESCE(SUM(o.totalAmount), 0)", "gross")
+        .addSelect("MAX(o.currency)", "currency")
         .where("o.status != :flagged", { flagged: OrderStatus.FLAGGED })
-        .getRawOne<{ gross?: string | number }>(),
+        .getRawOne<{ gross?: string | number; currency?: string }>(),
       this.ticketRepository.count({ where: { status: TicketStatus.ISSUED } }),
       this.ticketRepository.count({
         where: { status: TicketStatus.CHECKED_IN },
@@ -623,6 +624,7 @@ export class AdminService {
         total: totalOrders,
         flagged: flaggedOrders,
         grossVolumeMinor: Math.round(Number(revenueRow?.gross ?? 0)),
+        currency: revenueRow?.currency || "PKR",
       },
       tickets: {
         issued: issuedTickets,
