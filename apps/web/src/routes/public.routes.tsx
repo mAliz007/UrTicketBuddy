@@ -5,6 +5,9 @@ import { PublicLayout } from "@/layouts/PublicLayout";
 const EventsPage = lazy(() => import("@/features/events/EventsPage"));
 const EventDetailPage = lazy(() => import("@/features/events/EventDetailPage"));
 const SearchPage = lazy(() => import("@/features/search/SearchPage"));
+const ResaleMarketplacePage = lazy(
+  () => import("@/features/resale/ResaleMarketplacePage"),
+);
 const HomePage = lazy(() => import("@/features/marketing/HomePage"));
 const AboutPage = lazy(() => import("@/features/marketing/AboutPage"));
 const FaqPage = lazy(() => import("@/features/marketing/FaqPage"));
@@ -60,6 +63,10 @@ export const publicRoutes: RouteObject[] = [
       {
         path: "search",
         element: <SearchPage />,
+      },
+      {
+        path: "resale",
+        element: <ResaleMarketplacePage />,
       },
       {
         path: "login",

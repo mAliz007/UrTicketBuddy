@@ -54,6 +54,7 @@ interface EventDetailResponse {
   startsAt?: string;
   venueName?: string;
   city?: string;
+  imageUrl?: string | null;
   venue?: {
     name?: string;
     location?: string;
@@ -70,12 +71,21 @@ interface EventDetailResponse {
   layout?: {
     seats?: SeatNode[];
     stage?: {
+      id?: string;
       label?: string;
       x: number;
       y: number;
       width?: number;
       height?: number;
     };
+    stages?: Array<{
+      id?: string;
+      label?: string;
+      x: number;
+      y: number;
+      width?: number;
+      height?: number;
+    }>;
   };
 }
 
@@ -483,6 +493,7 @@ export function EventDetailPage() {
         <EventPoster
           title={eventTitle}
           category={eventDetail?.category}
+          imageUrl={eventDetail?.imageUrl}
           seed={eventId}
           compact
           className="hidden sm:block"
@@ -547,6 +558,15 @@ export function EventDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-4">
+          {eventDetail?.imageUrl && (
+            <div className="overflow-hidden rounded-md border border-border bg-surface-elevated">
+              <img
+                src={eventDetail.imageUrl}
+                alt={eventTitle}
+                className="h-52 w-full object-cover sm:h-64"
+              />
+            </div>
+          )}
           {/* Legend Strip */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-border bg-surface-elevated px-4 py-3 text-xs">
             <span className="inline-flex items-center gap-2">
@@ -583,6 +603,7 @@ export function EventDetailPage() {
               statuses={state.statuses}
               myHeldSeatIds={state.myHeldSeatIds}
               stage={eventDetail?.layout?.stage}
+              stages={eventDetail?.layout?.stages}
               onSeatClick={(seat) => void handleSeatClick(seat)}
             />
           </Suspense>

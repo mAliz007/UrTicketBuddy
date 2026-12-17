@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  VENUE_TEMPLATES,
   commitBuilderChange,
   createBuilderHistory,
   createDefaultArcSection,
@@ -7,6 +8,7 @@ import {
   createDefaultTableSection,
   exportBuilderJson,
   generateBuilderSeats,
+  getNextSectionNumber,
   importBuilderJson,
   redoBuilder,
   undoBuilder,
@@ -70,5 +72,67 @@ describe("Organizer Venue Builder command stack & serialization (UTB-10)", () =>
 
     expect(seats).toHaveLength(5000);
     expect(elapsedMs).toBeLessThan(1000);
+  });
+
+  it("places consecutive bowls cleanly separated without colliding IDs or coordinates", () => {
+    const arc1 = createDefaultArcSection(1, 0);
+    const arc2 = createDefaultArcSection(2, 1);
+    expect(arc1.id).not.toBe(arc2.id);
+    expect(arc2.rInner).toBeGreaterThan(arc1.rInner + 100);
+    const base = createBuilderHistory().present;
+    const seats = generateBuilderSeats({ ...base, sections: [arc1, arc2] });
+    const coords = new Set(
+      seats.map((s) => `${Math.round(s.x)}:${Math.round(s.y)}`),
+    );
+    expect(coords.size).toBe(seats.length);
+  });
+
+  it("round-trips multi-stage sizes and all VENUE_TEMPLATES generate cleanly", () => {
+    const base = createBuilderHistory().present;
+    const multiStageDoc = {
+      ...base,
+      stages: [
+        {
+          id: "STAGE-1",
+          label: "MAIN STAGE",
+          x: 400,
+          y: 70,
+          width: 340,
+          height: 55,
+        },
+        {
+          id: "STAGE-2",
+          label: "CATWALK",
+          x: 400,
+          y: 200,
+          width: 90,
+          height: 140,
+        },
+      ],
+    };
+    const reimported = importBuilderJson(exportBuilderJson(multiStageDoc));
+    expect(reimported.stages).toHaveLength(2);
+    expect(reimported.stages[1]).toMatchObject({
+      label: "CATWALK",
+      width: 90,
+      height: 140,
+    });
+
+    const zeroStageDoc = { ...base, stages: [] };
+    expect(
+      importBuilderJson(exportBuilderJson(zeroStageDoc)).stages,
+    ).toHaveLength(0);
+
+    expect(VENUE_TEMPLATES.length).toBeGreaterThanOrEqual(5);
+    for (const preset of VENUE_TEMPLATES) {
+      const doc = preset.create();
+      expect(getNextSectionNumber(doc.sections, "ARC")).toBeGreaterThanOrEqual(
+        preset.id === "blank-canvas" ? 1 : 2,
+      );
+      const generated = generateBuilderSeats(doc);
+      if (preset.id !== "blank-canvas") {
+        expect(generated.length).toBeGreaterThan(0);
+      }
+    }
   });
 });

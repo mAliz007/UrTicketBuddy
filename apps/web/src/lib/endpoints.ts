@@ -16,6 +16,7 @@ export const API_ENDPOINTS = {
     list: "/events",
     detail: (eventId: string) => `/events/${eventId}`,
     update: (eventId: string) => `/events/${eventId}`,
+    delete: (eventId: string) => `/events/${eventId}`,
     publish: (eventId: string) => `/events/${eventId}/publish`,
     generateSeats: (eventId: string) => `/events/${eventId}/generate-seats`,
     seatState: (eventId: string) => `/events/${eventId}/seats/state`,

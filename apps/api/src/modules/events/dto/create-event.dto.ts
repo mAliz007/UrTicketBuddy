@@ -6,6 +6,9 @@ export interface CreateEventDto {
   startTime: string;
   status?: string;
   organizerId?: string | null;
+  imageUrl?: string | null;
+  category?: string;
+  description?: string;
   ticketTiers?: TicketTierInput[];
 }
 

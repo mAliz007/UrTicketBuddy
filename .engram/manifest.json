@@ -12,16 +12,16 @@
     "hash": "b30236eac46f45b1328c848ab44346cf"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/common/bloom/bloom.service.ts": {
-    "mtime": 1795357171277.1848,
-    "hash": "289c1944823a0c1f83d19d1fcaf9b68e"
+    "mtime": 1797420816256.9353,
+    "hash": "19d02643e3289f1876be3549c29b27c9"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/common/dto/index.ts": {
     "mtime": 1794766423439.3618,
     "hash": "067feefdca7e8dac7aa124ac929e07aa"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/common/filters/http-exception.filter.spec.ts": {
-    "mtime": 1795752847010.7778,
-    "hash": "e087d852f2cb3c778fd53dbfdaef542e"
+    "mtime": 1797420816362.9333,
+    "hash": "409120272ed6ad1345160aaf80772f15"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/common/filters/http-exception.filter.ts": {
     "mtime": 1797342053315.187,
@@ -72,32 +72,32 @@
     "hash": "75c8afe2f20b4462695729b8eb6203bf"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/admin.controller.ts": {
-    "mtime": 1797260117200.304,
-    "hash": "74c0b67abb3a76bd97b06ad3e80ab639"
+    "mtime": 1797454330451.108,
+    "hash": "99feea38c57a2995c4ab7f3221822277"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/admin.module.ts": {
     "mtime": 1795875645059.3342,
     "hash": "bf5788fa369c468b4686060cfa111480"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/admin.service.spec.ts": {
-    "mtime": 1795448814750.8706,
-    "hash": "4db90b52503acb0313b6891ff748b089"
+    "mtime": 1797420816841.462,
+    "hash": "f983586f9e33ad4a7ac1dc536d76cc81"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/admin.service.ts": {
-    "mtime": 1797353412189.3687,
-    "hash": "6f8308f0880cf3bc69ca095c2c35b2d6"
+    "mtime": 1797454328826.5142,
+    "hash": "7e8bdaa99484b92f04bfd42092496c86"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/audit-log.interceptor.ts": {
-    "mtime": 1795875645254.2876,
-    "hash": "b8054d6c61d43ddeb8d8b5ccbd3bf5f6"
+    "mtime": 1797454331150.757,
+    "hash": "3decdf9c77be31407fbeab08f22cb7a1"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/audit.service.spec.ts": {
     "mtime": 1795448814754.5486,
     "hash": "5d7dceda9516aa20a3792888e4ff2d1f"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/audit.service.ts": {
-    "mtime": 1795448814755.8884,
-    "hash": "e985efccc0d322046021431713bda8b8"
+    "mtime": 1797454331637.3752,
+    "hash": "54a6ca38d4653a8a07600130929253bf"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/platform-settings.service.ts": {
     "mtime": 1795875645306.4067,
@@ -124,16 +124,16 @@
     "hash": "866f5f730c1b99cc39c9e866cc6a634e"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/auth/auth.controller.ts": {
-    "mtime": 1797348647233.923,
-    "hash": "df80e7ba4bae3914b9ea7d939df06ef5"
+    "mtime": 1797454344447.6372,
+    "hash": "8ca281f31164c400b5a09fdadf3ebfd4"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/auth/auth.module.ts": {
     "mtime": 1795876226179.6355,
     "hash": "a63b17e0b82a23a6447c10ee38476ee8"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/auth/auth.service.spec.ts": {
-    "mtime": 1795876226180.6362,
-    "hash": "7257435758f586138a82198a56c4620f"
+    "mtime": 1797420817337.1555,
+    "hash": "a7dd165d8b050ef91f4d41c8b368e00b"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/auth/auth.service.ts": {
     "mtime": 1797419008401.3306,
@@ -176,8 +176,8 @@
     "hash": "843421426d3e84b093a7287217aa75ab"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/auth/organizer.controller.ts": {
-    "mtime": 1797419009161.4495,
-    "hash": "330418d0600f68ad790fd3dfe525b749"
+    "mtime": 1797420817577.6433,
+    "hash": "260a76fc1270c95d2f3003419efb0458"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/auth/strategies/google.strategy.ts": {
     "mtime": 1795875646403.8843,
@@ -192,32 +192,32 @@
     "hash": "534ffbc921f1cf15b8bea13ca0e02ade"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/checkout/checkout.controller.ts": {
-    "mtime": 1795876226186.3765,
-    "hash": "ed6afabcb17eaf08cf111db8d560f40c"
+    "mtime": 1797420817639.9072,
+    "hash": "195f1c5d582b94688aba091560ca24ec"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/checkout/checkout.module.ts": {
     "mtime": 1795875646788.505,
     "hash": "6160610679afad56829878fb1b27e242"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/checkout/checkout.service.spec.ts": {
-    "mtime": 1795875646846.1194,
-    "hash": "99a47a0846150db8b1cd6fc85f6fc304"
+    "mtime": 1797420382033.7542,
+    "hash": "f00982283a7ee8fed17782fd8dab74fd"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/checkout/checkout.service.ts": {
-    "mtime": 1795875646898.7415,
-    "hash": "26156cf87f158bff9154fba8ce239a17"
+    "mtime": 1797420381536.699,
+    "hash": "4f7b681b37eb17298cae33be1adb40e8"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/events/dto/create-event.dto.ts": {
-    "mtime": 1795875647022.5688,
-    "hash": "b0e877f8bf5f4cd4609e7dfe8d8f51fa"
+    "mtime": 1797454348201.9832,
+    "hash": "a9889369651298857c36f9c03d53c214"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/events/events.controller.spec.ts": {
     "mtime": 1795876226187.389,
     "hash": "2fe48f3e92b084a7be3dd76eedbe9505"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/events/events.controller.ts": {
-    "mtime": 1795876226189.2666,
-    "hash": "6ea05ecb1ccf5e3abe51d4ca57afea0a"
+    "mtime": 1797449291285.6028,
+    "hash": "b68e36256845913459580bfe3ac6471b"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/events/events.module.ts": {
     "mtime": 1795006699414,
@@ -228,24 +228,24 @@
     "hash": "97f7a308ba53efee18a3ba1a73b13ad6"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/events/events.service.ts": {
-    "mtime": 1797419074987.8325,
-    "hash": "a0769f531d37422f37a0d2c2f982a74f"
+    "mtime": 1797454404706.8591,
+    "hash": "cf531d069c79f5ca00948e69be835d7a"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/gate/dto/scan-ticket.dto.ts": {
     "mtime": 1795357171305.2434,
     "hash": "3512f760acf7f53f0d720367a7cc2021"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/gate/gate.controller.ts": {
-    "mtime": 1795876226194.3103,
-    "hash": "a24c9089d6353c49f71ab10a8dd9003e"
+    "mtime": 1797454344931.2021,
+    "hash": "cc6be2c47317a9b0497d3df344e6b6a5"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/gate/gate.module.ts": {
     "mtime": 1795448814760.916,
     "hash": "e570cf3ff267f36ad73a768e438523ae"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/gate/gate.service.spec.ts": {
-    "mtime": 1795357171311.4036,
-    "hash": "db762f40924c1b32a70e2c9518ab880a"
+    "mtime": 1797420818260.4937,
+    "hash": "bba860da1a382e434e931aad519f94e2"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/gate/gate.service.ts": {
     "mtime": 1795876226195.3213,
@@ -272,24 +272,24 @@
     "hash": "73f2436bef1be7d6d1c019f517622319"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/media/media.controller.spec.ts": {
-    "mtime": 1795448814763.562,
-    "hash": "55e4b77189bbec8cb5934ae1b549d31a"
+    "mtime": 1797420818408.281,
+    "hash": "5077ce1b98f76e379c3f826782191620"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/media/media.controller.ts": {
-    "mtime": 1795448814763.562,
-    "hash": "17b3ad10a8cc930dc254a894c1441289"
+    "mtime": 1797420818458.6616,
+    "hash": "1ba1de8400918bd34752fd14a4031ab4"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/media/media.module.ts": {
     "mtime": 1795448814763.562,
     "hash": "c06fd1db16bc08243b927e98c48ba6a0"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/media/media.service.spec.ts": {
-    "mtime": 1795448814767.2446,
-    "hash": "864c7a233c5c6e9c4ff266ebae31e9cd"
+    "mtime": 1797420818574.9214,
+    "hash": "ec8ed33d86012729409bf02d4eaffa98"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/media/media.service.ts": {
-    "mtime": 1795448814767.2446,
-    "hash": "58c412430abca2b33709962441c32472"
+    "mtime": 1797420818672.6006,
+    "hash": "eaf97a293a2f2eaf2b669ff889fe14bd"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/orders/dto/checkout.dto.ts": {
     "mtime": 1795876226212.9507,
@@ -300,20 +300,20 @@
     "hash": "36a0ce13c8132d01621447d0e50cf781"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/orders/orders.controller.ts": {
-    "mtime": 1795876226226.738,
-    "hash": "85cb12f2ffdcdd0bf7ef38908e863af8"
+    "mtime": 1797420818735.884,
+    "hash": "64e42416006a9259f0da4907d4d39505"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/orders/orders.module.ts": {
     "mtime": 1796730751297.9248,
     "hash": "916a1c58ba22e4058d0ee90a6e0b1119"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/orders/orders.service.spec.ts": {
-    "mtime": 1795876226227.74,
-    "hash": "caec70f6bfaa7971ecb2067068a9e3ff"
+    "mtime": 1797420818828.1958,
+    "hash": "8b8f23cb00ab7b0ac1b95aa7c9c749c1"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/orders/orders.service.ts": {
-    "mtime": 1797418989414.4438,
-    "hash": "d2f9295b6f7277fcd20b7203a98c1625"
+    "mtime": 1797449290872.1968,
+    "hash": "54dd22a1b50ce87e4930aec136818539"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/orders/payment/mock-payment.service.ts": {
     "mtime": 1795752847024.7092,
@@ -332,12 +332,12 @@
     "hash": "5536597093a01acb875f9adec0ddbe4f"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/resale/resale.service.spec.ts": {
-    "mtime": 1795752847026.7532,
-    "hash": "0e8f00b533e3944d6cae1df10fc3ad8b"
+    "mtime": 1797420819206.3225,
+    "hash": "774f1ec1c62153856123cfb1a770d7d1"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/resale/resale.service.ts": {
-    "mtime": 1797342053971.3804,
-    "hash": "6afd41892618dad2dfc345f190487024"
+    "mtime": 1797420382526.9092,
+    "hash": "c87c6579a0f73f4432467d35c91bd880"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/search/search-circuit-breaker.spec.ts": {
     "mtime": 1795876226230.738,
@@ -372,8 +372,8 @@
     "hash": "a7e13c081355bfb1b76ca56c8a52f9c5"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/search/search.service.ts": {
-    "mtime": 1797418990241.895,
-    "hash": "72ab0afa74be4d845a8d6031c35c21d2"
+    "mtime": 1797420819507.395,
+    "hash": "9a8457dbd68af441142219107149993e"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/tickets/tickets.controller.ts": {
     "mtime": 1795875644947.4995,
@@ -384,12 +384,12 @@
     "hash": "0a6ce9f258a8a30d2e0978453a36e4f7"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/tickets/tickets.service.spec.ts": {
-    "mtime": 1795357171323.7166,
-    "hash": "3696bba239a0b9f9543cfc60fee18f47"
+    "mtime": 1797420819625.968,
+    "hash": "5e4fb4b2d0474dfc9ae026bf05ee1da2"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/tickets/tickets.service.ts": {
-    "mtime": 1797418989872.7139,
-    "hash": "05f2037d5c989fd0d4fb1a6c17e9f719"
+    "mtime": 1797420819695.9285,
+    "hash": "bd38d9d70614bebf4ff5776b256e3e92"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/tickets/user-tickets.controller.ts": {
     "mtime": 1795875644977.1003,
@@ -412,8 +412,8 @@
     "hash": "3abca0b99ba6c3ed19498d78b3350fbc"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/venues/venues.controller.ts": {
-    "mtime": 1797418989005.4683,
-    "hash": "56baec9b35c2823641eeba3a44ad2769"
+    "mtime": 1797420819739.147,
+    "hash": "3d2eca84f343f54942fadbb5f75ccebb"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/venues/venues.module.ts": {
     "mtime": 1795006699419.8582,
@@ -424,8 +424,8 @@
     "hash": "d6bddc036bdf9a28e83effb2d9ecb2ec"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/venues/venues.service.ts": {
-    "mtime": 1797418988589.629,
-    "hash": "81f586dd7722fd795734f427cf3882f2"
+    "mtime": 1797420819822.453,
+    "hash": "4aa04e3f63190a87be03e09279c7b739"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/telemetry.ts": {
     "mtime": 1796663073507.878,
@@ -516,8 +516,8 @@
     "hash": "c1566e189e9ae50c00a99c4352442c2c"
   },
   "D:/Projects/UrTicketBuddy/apps/realtime/src/main.ts": {
-    "mtime": 1796663073541.3496,
-    "hash": "765decceed0a23b9599e5b09cfbe2864"
+    "mtime": 1797420819903.6082,
+    "hash": "784f0c69ca48ac2799c226ad103e656f"
   },
   "D:/Projects/UrTicketBuddy/apps/realtime/src/otel-logger.ts": {
     "mtime": 1796663073623.098,
@@ -624,8 +624,8 @@
     "hash": "6687201b694a244736f0fc7fe47cb6ec"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/components/ui/EventPoster.tsx": {
-    "mtime": 1796730751309.0935,
-    "hash": "876bb475cf3ddef315f343e0806ad401"
+    "mtime": 1797454453322.558,
+    "hash": "b8fa8073ab01c18f7eb2c26244e16496"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/components/ui/Input.tsx": {
     "mtime": 1797342054013.461,
@@ -636,8 +636,8 @@
     "hash": "88673206ee07ea21430c17ca33080d10"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/components/ui/Modal.tsx": {
-    "mtime": 1797419212066.5127,
-    "hash": "a21d4add5e9646aeb975c02d7467af90"
+    "mtime": 1797420816314.9575,
+    "hash": "c2c0c15edd085c1fde44e64b7f0e799f"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/components/ui/RouteMetaManager.tsx": {
     "mtime": 1797342054057.1677,
@@ -676,12 +676,12 @@
     "hash": "e281ac843076bbd257fba9d856abed89"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/account/AccountPage.tsx": {
-    "mtime": 1796730751317.1377,
-    "hash": "4812a660f63ea5de228b9993dbd76642"
+    "mtime": 1797449657148.5188,
+    "hash": "9aa76d95ad3876453f26e002228fd46b"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/account/account.spec.tsx": {
-    "mtime": 1796730751318.137,
-    "hash": "7f5be7aa37df2cebf75effd638a62cd9"
+    "mtime": 1797449340097.149,
+    "hash": "98e0ed4ecb0122ee9a5a6a4f00338d49"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/admin/AdminDashboardPage.tsx": {
     "mtime": 1796730751320.6462,
@@ -704,8 +704,8 @@
     "hash": "b54c1dae55aff208c7843084e4dfb461"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/auth/LoginPage.tsx": {
-    "mtime": 1797419061676.3079,
-    "hash": "c3fd30709041657c9f5555d44177693e"
+    "mtime": 1797420816861.6064,
+    "hash": "48e6f3b36a32012658c529c75a771bc8"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/auth/OAuthCallbackPage.tsx": {
     "mtime": 1796730751325.1777,
@@ -716,40 +716,40 @@
     "hash": "9daedddd37d06d80a5cc8236472904a8"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/auth/RegisterPage.tsx": {
-    "mtime": 1797419062072.9753,
-    "hash": "9a3cdea2a22ba6f48c94db3e24c6c50a"
+    "mtime": 1797420817105.1338,
+    "hash": "51798a761a608bb6242616539084c248"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/auth/auth.spec.tsx": {
     "mtime": 1797342054206.5452,
     "hash": "08746384d0b61c3850846f6d27a781a7"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/checkout/CheckoutPage.tsx": {
-    "mtime": 1797419128352.1138,
-    "hash": "bf13902c0432532708c5a4ecfbfffb95"
+    "mtime": 1797420817305.687,
+    "hash": "c42aa9928bacd6f6e796adc443d32a8e"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/checkout/checkout.spec.tsx": {
     "mtime": 1796730751327.0898,
     "hash": "19892978ace97f91716f7b4274c7bdcf"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/events/EventDetailPage.tsx": {
-    "mtime": 1797419167545.8599,
-    "hash": "e2736afeaecd74117bbf679a1afb00ee"
+    "mtime": 1797454454130.1343,
+    "hash": "4bf94ccb4c7f39aa8b9e0cc5036d4185"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/events/EventsPage.tsx": {
-    "mtime": 1796730751329.8875,
-    "hash": "6b497f02af86c13d67535fd956dc0bb2"
+    "mtime": 1797454406747.764,
+    "hash": "839bfcbe3dc5a0396df949dfcdd059e1"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/events/events.spec.tsx": {
     "mtime": 1796627677744.9565,
     "hash": "978e39bf5eec8acfa8cc3b6f89d711a0"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/events/eventsApi.ts": {
-    "mtime": 1797419220700.9756,
-    "hash": "a0edd6f07d7e86e2e0be4c55419bbab8"
+    "mtime": 1797454406091.9502,
+    "hash": "f7c48832ef2b75a44b1be2167e6fa36e"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/gate/GateScannerPage.tsx": {
-    "mtime": 1797419168534.0537,
-    "hash": "96649461913c0379b01700900b39af07"
+    "mtime": 1797420817809.313,
+    "hash": "ddc89d95439c4f9439604032f74dfa2d"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/marketing/AboutPage.tsx": {
     "mtime": 1796730751331.4236,
@@ -772,8 +772,8 @@
     "hash": "814df61c7484ce1583ffd93cfd2644cf"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/marketing/HomePage.tsx": {
-    "mtime": 1796730751334.9827,
-    "hash": "a8862746966bdb3daaa2ca5da4080e91"
+    "mtime": 1797454407442.5945,
+    "hash": "c1da34cc3508702654373e424682073f"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/marketing/PartnerLandingPage.tsx": {
     "mtime": 1796730751334.9827,
@@ -796,8 +796,8 @@
     "hash": "eabd71c1f607fb800f88773452c2a0ea"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-account/GateStaffPage.tsx": {
-    "mtime": 1797419209914.3801,
-    "hash": "9e89fed8dbc74f64a6e54151e95324a1"
+    "mtime": 1797420817942.619,
+    "hash": "de1a61db77a6b9feaa4d91524979c335"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-account/OrganizerOnboardingPage.tsx": {
     "mtime": 1797342054355.0308,
@@ -808,24 +808,24 @@
     "hash": "521657aab2784ebb5c18c42ef73cc193"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-builder/VenueBuilderCanvas.tsx": {
-    "mtime": 1797419127754.2732,
-    "hash": "733f274e8b6efa39452e9a1683a070a7"
+    "mtime": 1797449389758.0793,
+    "hash": "289d4b5fce66ef3e6938edddabe5129a"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-builder/VenueBuilderPage.tsx": {
-    "mtime": 1797419208738.0867,
-    "hash": "04ba4bf625c2ea3a7a8716381a8ad0f4"
+    "mtime": 1797449390289.649,
+    "hash": "319eb68353195e255d9d409e74dbe19a"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-builder/builder.spec.ts": {
-    "mtime": 1796730751342.7925,
-    "hash": "cef8a618a1782791085e16fd59a6f4e1"
+    "mtime": 1797449759473.0813,
+    "hash": "8b71354c7c1f547760d198f578a19cd4"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-builder/builderStore.ts": {
-    "mtime": 1797342054636.99,
-    "hash": "1d0bb6279687832fe22dc42a2fab78e2"
+    "mtime": 1797449364564.2146,
+    "hash": "68c514dc8ac60aa6801f27405d96c130"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-events/OrganizerEventsPage.tsx": {
-    "mtime": 1797419209183.9119,
-    "hash": "ec3738b6f1f0f94a8f929436022d2439"
+    "mtime": 1797454454545.4905,
+    "hash": "5c030bf612e8ac3cb21d829c6f6b6ac3"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/organizer-events/organizer-events.spec.tsx": {
     "mtime": 1796730751344.168,
@@ -836,20 +836,20 @@
     "hash": "6593382eee6279184e8cec87ea631285"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/resale/ResaleMarketplacePage.tsx": {
-    "mtime": 1797419169129.7014,
-    "hash": "4c4077c571e42b8f638e44fc4c5b4321"
+    "mtime": 1797449339001.705,
+    "hash": "8e0a15ff299fa2827b1f8db5354dbff5"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/resale/resale.spec.tsx": {
     "mtime": 1797418949627.1438,
     "hash": "54c5b62cc8470511c5cf96d0e59e40c0"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/search/SearchBar.tsx": {
-    "mtime": 1797419211667.01,
-    "hash": "a466ba36d04ab287a1ea20bf5683ab3e"
+    "mtime": 1797420818943.754,
+    "hash": "b31a3726462fc99e1e933fdb58473e59"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/search/SearchPage.tsx": {
-    "mtime": 1796730751345.979,
-    "hash": "86d0dc650f4e6cba645c937ed4b5bbf7"
+    "mtime": 1797454453732.4805,
+    "hash": "6dad854c3a21d07cf7e878a8d877799b"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/search/search.spec.tsx": {
     "mtime": 1796730751349.1287,
@@ -860,16 +860,16 @@
     "hash": "fd2cfbbee24268ccadf902f1efc01890"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/seat-map/SeatMapCanvas.tsx": {
-    "mtime": 1797419127194.0713,
-    "hash": "db263b3154f5f6b50931bd157d8cd927"
+    "mtime": 1797449402256.7495,
+    "hash": "cc168c1bbac76237eb206b0c60690c06"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/seat-map/seat-map.spec.ts": {
     "mtime": 1796730751350.6992,
     "hash": "0e372676b347caa0481dc46051d87723"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/seat-map/seatMapReducer.ts": {
-    "mtime": 1797419062766.5132,
-    "hash": "2aa7cc6b99214e483353ffd5f664c99a"
+    "mtime": 1797420819115.5662,
+    "hash": "8ffe6e396c168e818e066b1f64ea5efc"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/features/wallet/DynamicQrCard.tsx": {
     "mtime": 1797342054834.9731,
@@ -887,25 +887,21 @@
     "mtime": 1797342054909.766,
     "hash": "0de3bd8cc8f2871d320e93c2baa473ba"
   },
-  "D:/Projects/UrTicketBuddy/apps/web/src/layouts/AdminLayout.tsx": {
-    "mtime": 1797342054923.831,
-    "hash": "9fa097d1a12b8148e91ff78e43e4580f"
-  },
   "D:/Projects/UrTicketBuddy/apps/web/src/layouts/CustomerLayout.tsx": {
-    "mtime": 1797259771121.1008,
-    "hash": "1f90a782539e40987656e4759cb06cbd"
+    "mtime": 1797449318615.029,
+    "hash": "51f4c007d1bb1853f2541c6f3f2ad553"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/layouts/GateLayout.tsx": {
-    "mtime": 1797419210816.0085,
-    "hash": "8a22906d99780afa4ece3133dbfdd7b7"
+    "mtime": 1797420819385.3118,
+    "hash": "ff19859e98c92a7ad97cfb50416e4de2"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/layouts/OrganizerLayout.tsx": {
-    "mtime": 1797419210366.0737,
-    "hash": "4e38f586b81aa901805fc6ff68f8c29f"
+    "mtime": 1797454329932.2478,
+    "hash": "a120abfad2332f1d146493056c506796"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/layouts/PublicLayout.tsx": {
-    "mtime": 1797419211267.2375,
-    "hash": "18ef09a2df73189b93cb442cb4f0de94"
+    "mtime": 1797420819535.2202,
+    "hash": "443eea231bf6a5dc981dc9266339e4ab"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/lib/api.spec.ts": {
     "mtime": 1796626431481.4106,
@@ -920,8 +916,8 @@
     "hash": "5bd186851b09bcf7821d6e7ad20382be"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/lib/endpoints.ts": {
-    "mtime": 1797419060807.6755,
-    "hash": "1a99851193333838e6a93eb76cc8d1d9"
+    "mtime": 1797449319888.2937,
+    "hash": "5980f7451f04474d5e0455a4894c013f"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/lib/env.ts": {
     "mtime": 1797419061158.7976,
@@ -948,8 +944,8 @@
     "hash": "228540e38861b4cbdfc7d4df68234e80"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/mocks/handlers.ts": {
-    "mtime": 1797419169645.4602,
-    "hash": "3be4520f0750157cb2f2b1f432ebdb19"
+    "mtime": 1797449389165.7698,
+    "hash": "9c1dd72dc6bc49301bb72ee0cb674e94"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/mocks/server.ts": {
     "mtime": 1796626431487.1194,
@@ -959,17 +955,13 @@
     "mtime": 1796730751362.3752,
     "hash": "875123479912df8637bfbb6cf51f608d"
   },
-  "D:/Projects/UrTicketBuddy/apps/web/src/pages/ShellPlaceholderPage.tsx": {
-    "mtime": 1796730751362.3752,
-    "hash": "a28be9f9ce4d9954bb331ced6ade8d54"
-  },
   "D:/Projects/UrTicketBuddy/apps/web/src/routes/admin.routes.tsx": {
     "mtime": 1797342055098.4836,
     "hash": "2d3f2df7c523f4222cbf2b03fb3e23d1"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/routes/customer.routes.tsx": {
-    "mtime": 1796730751363.895,
-    "hash": "74ca8f7490921e128c7295dcf7e4cd99"
+    "mtime": 1797449319459.1245,
+    "hash": "6e3ed77df341526f5bb9f606bdefd6df"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/routes/gate.routes.tsx": {
     "mtime": 1796730751363.895,
@@ -984,8 +976,8 @@
     "hash": "eabdea1c25b1d810d5473c4fd40956c2"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/routes/public.routes.tsx": {
-    "mtime": 1796730751366.67,
-    "hash": "07058f82ebbb640682e75c294bd5838e"
+    "mtime": 1797449319025.6973,
+    "hash": "a51f05116287bd2927b01f83d0c94c6e"
   },
   "D:/Projects/UrTicketBuddy/apps/web/src/routes/routes.spec.tsx": {
     "mtime": 1797342055133.333,
@@ -1048,8 +1040,8 @@
     "hash": "bada5581ba2e56152cb7f2f8d3312d28"
   },
   "D:/Projects/UrTicketBuddy/apps/worker/src/main.ts": {
-    "mtime": 1796663074046.3186,
-    "hash": "7b86c3c8678dd6b7239c067ec374e081"
+    "mtime": 1797420819909.6704,
+    "hash": "1d3466dd8c411d887881641388da43b2"
   },
   "D:/Projects/UrTicketBuddy/apps/worker/src/modules/expiry/expiry.module.ts": {
     "mtime": 1795357171344.7898,
@@ -1064,8 +1056,8 @@
     "hash": "91ca3079a2cfa7cc397a71a06205ba78"
   },
   "D:/Projects/UrTicketBuddy/apps/worker/src/processors/hold-expiry.processor.ts": {
-    "mtime": 1795875648818.2659,
-    "hash": "202281bd62b0380d1bdcdd80b5b85eb3"
+    "mtime": 1797420396306.975,
+    "hash": "0d119013fc26c8dcbb835384efe8d3fc"
   },
   "D:/Projects/UrTicketBuddy/apps/worker/src/processors/search-index.processor.ts": {
     "mtime": 1795876226263.4363,
@@ -1156,12 +1148,12 @@
     "hash": "7f0ca393521e6e5782e3a8a37128161d"
   },
   "D:/Projects/UrTicketBuddy/packages/config/src/env.ts": {
-    "mtime": 1796663074515.45,
-    "hash": "d441601b2ceb94d9fe2585c311a8ed4f"
+    "mtime": 1797420820068.214,
+    "hash": "3a578484f46fc72f7414c21b0354196f"
   },
   "D:/Projects/UrTicketBuddy/packages/config/src/index.spec.ts": {
-    "mtime": 1796663074545.662,
-    "hash": "d27bc225cb37ccac59dc5954596cf536"
+    "mtime": 1797420476388.711,
+    "hash": "42abd413a1df777586ba3bed5f31177d"
   },
   "D:/Projects/UrTicketBuddy/packages/config/src/index.ts": {
     "mtime": 1794766423492.4937,
@@ -1228,12 +1220,12 @@
     "hash": "de8ccd212ceb035f9ef60edfb4e67e7b"
   },
   "D:/Projects/UrTicketBuddy/packages/contracts/src/search.ts": {
-    "mtime": 1795876226278.5857,
-    "hash": "5b62e365c381aeb152601ad5bd5ed492"
+    "mtime": 1797454347742.8306,
+    "hash": "0df28b2518bb9cee6ad53943195528d7"
   },
   "D:/Projects/UrTicketBuddy/packages/contracts/src/seats.ts": {
-    "mtime": 1795876226279.5847,
-    "hash": "5ab8383de5f5e8ac48ae3242da9089d2"
+    "mtime": 1797420820173.1453,
+    "hash": "134d5528fea66646a74ac1642da9032a"
   },
   "D:/Projects/UrTicketBuddy/packages/contracts/src/sockets.ts": {
     "mtime": 1795875649195.3623,
@@ -1244,8 +1236,8 @@
     "hash": "45e3e9240eb82de71b967440f2900c72"
   },
   "D:/Projects/UrTicketBuddy/packages/contracts/src/venue.ts": {
-    "mtime": 1795875649262.835,
-    "hash": "6d2efd42c148365f69af2a67ed172f62"
+    "mtime": 1797454347190.046,
+    "hash": "24dfb96073c524011cb3448d51550d7d"
   },
   "D:/Projects/UrTicketBuddy/packages/db/jest.config.ts": {
     "mtime": 1794766423505.8506,
@@ -1380,8 +1372,8 @@
     "hash": "d7004d6df93efbeaf499a491bd6ae13a"
   },
   "D:/Projects/UrTicketBuddy/packages/db/src/seed-dev.ts": {
-    "mtime": 1797351538515.575,
-    "hash": "40e3f1fb70ce5b8959f5ed9ab83ef675"
+    "mtime": 1797449304648.3352,
+    "hash": "ffbc40b9cc67f75fffbb874d343a206d"
   },
   "D:/Projects/UrTicketBuddy/packages/redis-scripts/jest.config.ts": {
     "mtime": 1794766423510.7217,
@@ -1628,8 +1620,8 @@
     "hash": "55371b44829f9bcc0cf55d5fd6769f3f"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/admin-portal.assets.ts": {
-    "mtime": 1797353416475.701,
-    "hash": "4ea24f77620e497ee689b46303d29417"
+    "mtime": 1797454329323.2854,
+    "hash": "9ab06144c5616f06ee2969bcb227255b"
   },
   "D:/Projects/UrTicketBuddy/apps/api/src/modules/admin/admin-portal.middleware.ts": {
     "mtime": 1797351762109.3442,

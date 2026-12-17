@@ -157,6 +157,7 @@ export const EventsQuerySchema = z
     q: z.string().optional(),
     from: z.string().optional(),
     to: z.string().optional(),
+    includeExpired: z.coerce.boolean().optional(),
   })
   .strict();
 export type EventsQuery = z.infer<typeof EventsQuerySchema>;
@@ -165,9 +166,12 @@ export const UpdateEventRequestSchema = z
   .object({
     name: z.string().min(1).max(255).optional(),
     startTime: z.string().optional(),
-    status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED"]).optional(),
+    status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED", "EXPIRED"]).optional(),
     venueId: z.guid().optional(),
     ticketTiers: z.array(TicketTierInputSchema).optional(),
+    imageUrl: z.string().max(2048).nullable().optional(),
+    category: z.string().max(100).optional(),
+    description: z.string().max(2000).optional(),
   })
   .strict();
 export type UpdateEventRequest = z.infer<typeof UpdateEventRequestSchema>;

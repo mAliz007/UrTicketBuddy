@@ -162,6 +162,7 @@ export function EventsPage() {
                       title={ev.title}
                       category={ev.category}
                       subtitle={ev.city}
+                      imageUrl={ev.imageUrl}
                       seed={ev.id}
                     />
 

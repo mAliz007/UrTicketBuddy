@@ -4,17 +4,21 @@ import type Konva from "konva";
 import { SeatState, type SeatNode } from "@urticketbuddy/contracts";
 import { useUiStore } from "@/stores/uiStore";
 
+export interface SeatStageBlock {
+  id?: string;
+  label?: string;
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+}
+
 export interface SeatMapCanvasProps {
   seats: SeatNode[];
   statuses: Record<string, SeatState>;
   myHeldSeatIds: string[];
-  stage?: {
-    label?: string;
-    x: number;
-    y: number;
-    width?: number;
-    height?: number;
-  };
+  stage?: SeatStageBlock;
+  stages?: SeatStageBlock[];
   onSeatClick: (seat: SeatNode) => void;
 }
 
@@ -47,6 +51,7 @@ export function SeatMapCanvas({
   statuses,
   myHeldSeatIds,
   stage,
+  stages,
   onSeatClick,
 }: SeatMapCanvasProps) {
   const theme = useUiStore((s) => s.theme);
@@ -146,11 +151,11 @@ export function SeatMapCanvas({
     }
   };
 
-  const stageW = stage?.width ?? 300;
-  const stageH = stage?.height ?? 38;
-  const stageRectX = stage ? stage.x - stageW / 2 : 220;
-  const stageRectY = stage ? stage.y - stageH / 2 : 20;
-  const stageLabel = stage?.label ?? "STAGE";
+  const resolvedStages: SeatStageBlock[] = Array.isArray(stages)
+    ? stages
+    : stage
+      ? [stage]
+      : [{ label: "STAGE", x: 370, y: 39, width: 300, height: 38 }];
 
   return (
     <div
@@ -209,28 +214,38 @@ export function SeatMapCanvas({
         onDragEnd={(e) => setPosition({ x: e.target.x(), y: e.target.y() })}
       >
         <Layer>
-          <Rect
-            x={stageRectX}
-            y={stageRectY}
-            width={stageW}
-            height={stageH}
-            cornerRadius={2}
-            fill="#17150F"
-            stroke="#3A362E"
-            strokeWidth={1.5}
-          />
-          <Text
-            x={stageRectX}
-            y={stageRectY + Math.max(8, stageH / 2 - 6)}
-            width={stageW}
-            align="center"
-            text={stageLabel}
-            fill="#F3EFE6"
-            fontSize={12}
-            fontFamily="JetBrains Mono, monospace"
-            fontStyle="bold"
-            letterSpacing={4}
-          />
+          {resolvedStages.map((st, idx) => {
+            const w = st.width ?? 300;
+            const h = st.height ?? 38;
+            const rectX = st.x - w / 2;
+            const rectY = st.y - h / 2;
+            return (
+              <React.Fragment key={st.id ?? `stage-${idx}`}>
+                <Rect
+                  x={rectX}
+                  y={rectY}
+                  width={w}
+                  height={h}
+                  cornerRadius={2}
+                  fill="#17150F"
+                  stroke="#3A362E"
+                  strokeWidth={1.5}
+                />
+                <Text
+                  x={rectX}
+                  y={rectY + Math.max(8, h / 2 - 6)}
+                  width={w}
+                  align="center"
+                  text={st.label ?? "STAGE"}
+                  fill="#F3EFE6"
+                  fontSize={12}
+                  fontFamily="JetBrains Mono, monospace"
+                  fontStyle="bold"
+                  letterSpacing={4}
+                />
+              </React.Fragment>
+            );
+          })}
 
           {!showDetailedSeats ? (
             sectionAggregates.map((agg) => (

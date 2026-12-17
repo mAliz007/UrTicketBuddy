@@ -207,7 +207,9 @@ export class OrdersService {
           if (tierRepo && typeof tierRepo.find === "function") {
             const found = await tierRepo.find({ where: { eventId } });
             if (Array.isArray(found)) {
-              eventTiers = found;
+              eventTiers = found.filter((t): t is TicketTier =>
+                Boolean(t && typeof t.priceMinor === "number"),
+              );
             }
           }
         } catch {
@@ -217,7 +219,9 @@ export class OrdersService {
 
       const tierById = new Map(eventTiers.map((t) => [t.id, t.priceMinor]));
       const tierByName = new Map(
-        eventTiers.map((t) => [t.name.toLowerCase(), t.priceMinor]),
+        eventTiers
+          .filter((t) => typeof t.name === "string" && t.name.length > 0)
+          .map((t) => [t.name.toLowerCase(), t.priceMinor]),
       );
       const fallbackTierPrice =
         eventTiers.length > 0

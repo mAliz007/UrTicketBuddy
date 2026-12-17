@@ -277,7 +277,16 @@ export function ResaleMarketplacePage() {
                           purchaseMutation.isPending &&
                           purchaseMutation.variables === item.id
                         }
-                        onClick={() => purchaseMutation.mutate(item.id)}
+                        onClick={() => {
+                          if (!user) {
+                            setBanner({
+                              tone: "error",
+                              text: "Please sign in with a customer account to purchase a resale ticket.",
+                            });
+                            return;
+                          }
+                          purchaseMutation.mutate(item.id);
+                        }}
                       >
                         Buy Resale Ticket
                       </Button>

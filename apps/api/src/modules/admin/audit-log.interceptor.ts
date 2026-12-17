@@ -9,6 +9,64 @@ import { Observable } from "rxjs";
 import { tap } from "rxjs/operators";
 import { AuditService } from "./audit.service";
 
+interface BusinessAuditMapping {
+  action: string;
+  entityType: string;
+  summary: string;
+}
+
+function mapRouteToBusinessActivity(
+  method: string,
+  routePath: string,
+): BusinessAuditMapping | null {
+  const normalized = routePath.toLowerCase();
+
+  if (normalized.includes("/organizer/applications")) {
+    return {
+      action: "PARTNER_APPLICATION_SUBMITTED",
+      entityType: "OrganizerApplication",
+      summary: "Submitted an organizer partner application.",
+    };
+  }
+  if (normalized.includes("/organizer/gate-staff")) {
+    if (method === "POST") {
+      return {
+        action: "GATE_STAFF_CREATED",
+        entityType: "GateStaff",
+        summary: "Provisioned a new gate staff scanner account.",
+      };
+    }
+    return {
+      action: "GATE_STAFF_UPDATED",
+      entityType: "GateStaff",
+      summary: "Updated gate staff scanner account status.",
+    };
+  }
+  if (normalized.includes("/resale/listings")) {
+    if (normalized.includes("/purchase")) {
+      return {
+        action: "RESALE_LISTING_PURCHASED",
+        entityType: "ResaleListing",
+        summary: "Purchased a ticket on the resale marketplace.",
+      };
+    }
+    if (method === "POST") {
+      return {
+        action: "RESALE_LISTING_CREATED",
+        entityType: "ResaleListing",
+        summary: "Listed a ticket on the resale marketplace.",
+      };
+    }
+    return {
+      action: "RESALE_LISTING_UPDATED",
+      entityType: "ResaleListing",
+      summary: "Withdrew or updated a resale listing.",
+    };
+  }
+
+  return null;
+}
+
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
   constructor(@Optional() private readonly auditService?: AuditService) {}
@@ -18,9 +76,14 @@ export class AuditLogInterceptor implements NestInterceptor {
     const req = http.getRequest();
     const method = req?.method;
 
-    // Automatically audit mutating HTTP operations (POST, PUT, PATCH, DELETE)
     const isMutation = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
     if (!isMutation || !this.auditService) {
+      return next.handle();
+    }
+
+    const fullPath = `${req.baseUrl || ""}${req.route?.path || req.path || req.url || ""}`;
+    const mapped = mapRouteToBusinessActivity(method, fullPath);
+    if (!mapped) {
       return next.handle();
     }
 
@@ -37,10 +100,10 @@ export class AuditLogInterceptor implements NestInterceptor {
       req.ip ||
       null;
 
-    const action = `${method} ${req.route?.path || req.path || req.url}`;
-    const entityType = req.baseUrl || "API";
     const entityId =
       req.params?.id ||
+      req.params?.listingId ||
+      req.params?.staffId ||
       req.params?.orderId ||
       req.params?.ticketId ||
       req.params?.userId ||
@@ -54,10 +117,10 @@ export class AuditLogInterceptor implements NestInterceptor {
             ?.recordLog({
               actorId: String(actorId),
               actorRole: String(actorRole),
-              action,
-              entityType: String(entityType),
+              action: mapped.action,
+              entityType: mapped.entityType,
               entityId: String(entityId),
-              summary: `Mutation completed successfully with status ${http.getResponse()?.statusCode || 200}`,
+              summary: mapped.summary,
               ipAddress: typeof ipAddress === "string" ? ipAddress : null,
               afterState:
                 responseBody && typeof responseBody === "object"

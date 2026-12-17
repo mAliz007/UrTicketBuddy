@@ -73,13 +73,19 @@ describe("AccountPage (UTB-25)", () => {
     );
 
     expect(await screen.findByText(/view tickets/i)).toBeInTheDocument();
-    const lastNameInput = screen.getByLabelText(/last name/i);
+    expect(screen.queryByLabelText(/last name/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /edit profile/i }));
+
+    const lastNameInput = await screen.findByLabelText(/last name/i);
     await user.clear(lastNameInput);
     await user.type(lastNameInput, "Malik");
     await user.click(screen.getByRole("button", { name: /save profile/i }));
 
     expect(
       await screen.findByText(/profile updated successfully/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /edit profile/i }),
     ).toBeInTheDocument();
   });
 });

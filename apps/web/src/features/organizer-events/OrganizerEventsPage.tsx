@@ -9,6 +9,7 @@ import {
 import { ApiError, api } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
 import { API_ENDPOINTS } from "@/lib/endpoints";
+import { env } from "@/lib/env";
 import {
   formatLocalDateTime,
   formatMoney,
@@ -33,6 +34,7 @@ export interface OrganizerEventRecord {
   startTime: string;
   venueId: string;
   venueName?: string;
+  imageUrl?: string | null;
   availableSeats?: number;
   totalSeats?: number;
 }
@@ -49,7 +51,55 @@ const STATUS_FILTERS = [
   { value: "DRAFT", label: "Draft" },
   { value: "PUBLISHED", label: "Published" },
   { value: "CANCELLED", label: "Cancelled" },
+  { value: "EXPIRED", label: "Expired" },
 ];
+
+const ALLOWED_BANNER_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+async function uploadBannerFile(file: File): Promise<string> {
+  if (!ALLOWED_BANNER_TYPES.has(file.type)) {
+    throw new Error("Please select a PNG, JPG, or WebP image.");
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Banner image must be 10MB or smaller.");
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9_.-]/g, "_") || "banner.png";
+  const presigned = await api.post<{
+    uploadUrl: string;
+    fileKey: string;
+    cdnUrl: string;
+  }>(API_ENDPOINTS.media.uploadUrl, {
+    filename: safeName,
+    mimeType: file.type,
+    fileSize: file.size,
+    purpose: "EVENT_BANNER",
+  });
+
+  const apiBase = env.VITE_API_BASE_URL.replace(/\/+$/, "");
+  let targetUploadUrl = presigned.uploadUrl;
+  let publicImageUrl = presigned.cdnUrl;
+
+  if (presigned.uploadUrl.includes("/api/v1/media/upload/")) {
+    const parsedUrl = new URL(presigned.uploadUrl);
+    targetUploadUrl = `${apiBase}/media/upload/${presigned.fileKey}${parsedUrl.search}`;
+    publicImageUrl = `${apiBase}/media/${presigned.fileKey}`;
+  }
+
+  const putRes = await fetch(targetUploadUrl, {
+    method: "PUT",
+    headers: {
+      "Content-Type": file.type,
+    },
+    body: file,
+  });
+
+  if (!putRes.ok) {
+    throw new Error(`Image upload failed (${putRes.status})`);
+  }
+
+  return publicImageUrl;
+}
 
 const DEFAULT_PLACEHOLDER_VENUE_ID = "00000000-0000-4000-8000-000000000099";
 
@@ -75,9 +125,18 @@ export function OrganizerEventsPage() {
   const [startTime, setStartTime] = useState("");
   const [tierName, setTierName] = useState("General Admission");
   const [tierPrice, setTierPrice] = useState("5000.00");
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [publishTarget, setPublishTarget] =
     useState<OrganizerEventRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<OrganizerEventRecord | null>(
+    null,
+  );
+  const [imageEditTarget, setImageEditTarget] =
+    useState<OrganizerEventRecord | null>(null);
+  const [editImageUrl, setEditImageUrl] = useState("");
+  const [editUploadingImage, setEditUploadingImage] = useState(false);
   const [actionBanner, setActionBanner] = useState<{
     tone: "ok" | "error";
     text: string;
@@ -136,6 +195,10 @@ export function OrganizerEventsPage() {
       if (!startTime) {
         throw new Error("Event start date and time are required");
       }
+      const parsedStartMs = new Date(startTime).getTime();
+      if (!Number.isFinite(parsedStartMs) || parsedStartMs <= Date.now()) {
+        throw new Error("Event start date and time must be in the future");
+      }
       const parsedPriceMinor = parseMajorToMinor(tierPrice);
       if (parsedPriceMinor === null) {
         throw new Error(
@@ -156,6 +219,7 @@ export function OrganizerEventsPage() {
         name: name.trim(),
         venueId,
         startTime: new Date(startTime).toISOString(),
+        ...(imageUrl.trim() ? { imageUrl: imageUrl.trim() } : {}),
         ticketTiers: [tierCheck.data],
       });
     },
@@ -164,6 +228,7 @@ export function OrganizerEventsPage() {
       setFormOpen(false);
       setName("");
       setStartTime("");
+      setImageUrl("");
       setActionBanner({ tone: "ok", text: "Draft event created." });
       void qc.invalidateQueries({ queryKey: queryKeys.events.all });
     },
@@ -215,6 +280,41 @@ export function OrganizerEventsPage() {
       setActionBanner({
         tone: "error",
         text: err instanceof Error ? err.message : "Cancel failed",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (eventId: string) =>
+      api.delete(API_ENDPOINTS.events.delete(eventId)),
+    onSuccess: () => {
+      setDeleteTarget(null);
+      setActionBanner({ tone: "ok", text: "Event deleted." });
+      void qc.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+    onError: (err) => {
+      setDeleteTarget(null);
+      setActionBanner({
+        tone: "error",
+        text: err instanceof Error ? err.message : "Delete failed",
+      });
+    },
+  });
+
+  const updateImageMutation = useMutation({
+    mutationFn: ({ eventId, nextUrl }: { eventId: string; nextUrl: string }) =>
+      api.patch(API_ENDPOINTS.events.update(eventId), {
+        imageUrl: nextUrl.trim() || null,
+      }),
+    onSuccess: () => {
+      setImageEditTarget(null);
+      setActionBanner({ tone: "ok", text: "Event banner image updated." });
+      void qc.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+    onError: (err) => {
+      setActionBanner({
+        tone: "error",
+        text: err instanceof Error ? err.message : "Failed to update image",
       });
     },
   });
@@ -317,6 +417,72 @@ export function OrganizerEventsPage() {
                   value={tierPrice}
                   onChange={(e) => setTierPrice(e.target.value)}
                 />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <div className="flex flex-wrap items-end gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label="Event Banner Image URL (optional)"
+                      placeholder="https://... or upload an image"
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                    />
+                  </div>
+                  <label
+                    className={buttonClasses(
+                      "secondary",
+                      "md",
+                      "cursor-pointer whitespace-nowrap",
+                    )}
+                  >
+                    {uploadingImage ? "Uploading..." : "Upload Image"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      disabled={uploadingImage}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadingImage(true);
+                        setFormError(null);
+                        void uploadBannerFile(file)
+                          .then((url) => setImageUrl(url))
+                          .catch((err) =>
+                            setFormError(
+                              err instanceof Error
+                                ? err.message
+                                : "Image upload failed",
+                            ),
+                          )
+                          .finally(() => {
+                            setUploadingImage(false);
+                            e.target.value = "";
+                          });
+                      }}
+                    />
+                  </label>
+                </div>
+                {imageUrl.trim() && (
+                  <div className="flex items-center gap-3 rounded border border-border bg-surface p-2">
+                    <img
+                      src={imageUrl}
+                      alt="Event banner preview"
+                      className="h-12 w-20 rounded-sm object-cover"
+                    />
+                    <span className="min-w-0 flex-1 truncate font-mono text-xs text-content-muted">
+                      {imageUrl}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setImageUrl("")}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
             <p className="font-mono text-xs text-content-muted tabular">
@@ -422,6 +588,16 @@ export function OrganizerEventsPage() {
                   >
                     Analytics
                   </Link>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setImageEditTarget(ev);
+                      setEditImageUrl(ev.imageUrl ?? "");
+                    }}
+                  >
+                    {ev.imageUrl ? "Change Image" : "Add Image"}
+                  </Button>
                   {ev.status === "DRAFT" && (
                     <Button size="sm" onClick={() => setPublishTarget(ev)}>
                       Publish
@@ -436,6 +612,14 @@ export function OrganizerEventsPage() {
                       Cancel Event
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setDeleteTarget(ev)}
+                    className="text-red-600 hover:text-red-700 dark:text-red-400"
+                  >
+                    Delete
+                  </Button>
                 </div>
               </article>
             ))}
@@ -499,6 +683,125 @@ export function OrganizerEventsPage() {
           >
             Confirm Publish
           </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete event permanently?"
+      >
+        <p className="text-sm leading-relaxed text-content-muted">
+          Deleting{" "}
+          <strong className="text-content">
+            {deleteTarget?.name || deleteTarget?.title}
+          </strong>{" "}
+          removes it and its unused seats from the catalog. Events that already
+          have sold tickets cannot be deleted (cancel them instead).
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setDeleteTarget(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            loading={deleteMutation.isPending}
+            onClick={() =>
+              deleteTarget && deleteMutation.mutate(deleteTarget.id)
+            }
+          >
+            Confirm Delete
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(imageEditTarget)}
+        onClose={() => setImageEditTarget(null)}
+        title="Update event banner image"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <Input
+                label="Banner Image URL"
+                placeholder="https://... or upload below"
+                value={editImageUrl}
+                onChange={(e) => setEditImageUrl(e.target.value)}
+              />
+            </div>
+            <label
+              className={buttonClasses(
+                "secondary",
+                "md",
+                "cursor-pointer whitespace-nowrap",
+              )}
+            >
+              {editUploadingImage ? "Uploading..." : "Upload File"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={editUploadingImage}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setEditUploadingImage(true);
+                  void uploadBannerFile(file)
+                    .then((url) => setEditImageUrl(url))
+                    .catch((err) =>
+                      setActionBanner({
+                        tone: "error",
+                        text:
+                          err instanceof Error
+                            ? err.message
+                            : "Image upload failed",
+                      }),
+                    )
+                    .finally(() => {
+                      setEditUploadingImage(false);
+                      e.target.value = "";
+                    });
+                }}
+              />
+            </label>
+          </div>
+          {editImageUrl.trim() && (
+            <img
+              src={editImageUrl}
+              alt="Event banner preview"
+              className="h-32 w-full rounded border border-border object-cover"
+            />
+          )}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setImageEditTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              loading={updateImageMutation.isPending}
+              onClick={() =>
+                imageEditTarget &&
+                updateImageMutation.mutate({
+                  eventId: imageEditTarget.id,
+                  nextUrl: editImageUrl,
+                })
+              }
+            >
+              Save Image
+            </Button>
+          </div>
         </div>
       </Modal>
     </div>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/format";
 
 export type PosterTheme = "synth" | "tech" | "gala" | "sports" | "comedy";
@@ -9,6 +9,7 @@ export interface EventPosterProps {
   subtitle?: string;
   badgeText?: string;
   seed?: string;
+  imageUrl?: string | null;
   compact?: boolean;
   sheen?: boolean;
   className?: string;
@@ -94,10 +95,17 @@ export function EventPoster({
   subtitle,
   badgeText,
   seed,
+  imageUrl,
   compact = false,
   sheen = false,
   className,
 }: EventPosterProps) {
+  const [imgBroken, setImgBroken] = useState(false);
+  useEffect(() => {
+    setImgBroken(false);
+  }, [imageUrl]);
+
+  const showPhoto = Boolean(imageUrl && !imgBroken);
   const theme = resolvePosterTheme(category, seed ?? title);
   const surface = THEME_SURFACE[theme];
   const [line1, line2] = getShortPosterLines(title);
@@ -112,8 +120,26 @@ export function EventPoster({
         className,
       )}
     >
-      {/* Pure CSS geometric print pattern per category */}
-      {theme === "synth" && (
+      {showPhoto && (
+        <>
+          <img
+            src={imageUrl!}
+            alt={title}
+            loading="lazy"
+            onError={() => setImgBroken(true)}
+            className="absolute inset-0 -z-10 h-full w-full object-cover"
+          />
+          {!compact && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/25 to-black/20"
+            />
+          )}
+        </>
+      )}
+
+      {/* Pure CSS geometric print pattern per category (fallback when no uploaded image) */}
+      {!showPhoto && theme === "synth" && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-1/4 -top-1/3 -z-10 aspect-square w-[140%] opacity-90"
@@ -123,7 +149,7 @@ export function EventPoster({
           }}
         />
       )}
-      {theme === "tech" && (
+      {!showPhoto && theme === "tech" && (
         <>
           <div
             aria-hidden="true"
@@ -139,7 +165,7 @@ export function EventPoster({
           />
         </>
       )}
-      {theme === "gala" && (
+      {!showPhoto && theme === "gala" && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 opacity-35"
@@ -152,7 +178,7 @@ export function EventPoster({
           }}
         />
       )}
-      {theme === "sports" && (
+      {!showPhoto && theme === "sports" && (
         <>
           <div
             aria-hidden="true"
@@ -168,7 +194,7 @@ export function EventPoster({
           />
         </>
       )}
-      {theme === "comedy" && (
+      {!showPhoto && theme === "comedy" && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 opacity-25"
@@ -197,17 +223,19 @@ export function EventPoster({
             )}
           </div>
 
-          <p
-            aria-hidden="true"
-            className={cn(
-              "display-xl absolute bottom-4 left-5 text-[38px] leading-[0.86] sm:text-[42px]",
-              theme === "gala" && "italic",
-            )}
-          >
-            {line1}
-            <br />
-            {line2}
-          </p>
+          {!showPhoto && (
+            <p
+              aria-hidden="true"
+              className={cn(
+                "display-xl absolute bottom-4 left-5 text-[38px] leading-[0.86] sm:text-[42px]",
+                theme === "gala" && "italic",
+              )}
+            >
+              {line1}
+              <br />
+              {line2}
+            </p>
+          )}
 
           {subtitle && (
             <p

@@ -587,7 +587,7 @@ export class AdminService {
       this.userRepository.count(),
       this.userRepository.count({ where: { isSuspended: true } }),
       this.userRepository.count({ where: { role: UserRole.ORGANIZER } }),
-      appRepo.count({ where: { status: "PENDING" } }),
+      appRepo.count({ where: { status: "PENDING" } }).catch(() => 0),
       eventRepo.count(),
       eventRepo.count({ where: { status: "PUBLISHED" } }),
       this.orderRepository.count(),
@@ -651,28 +651,40 @@ export class AdminService {
       params.page,
       params.pageSize,
     );
-    const appRepo = this.dataSource.getRepository(OrganizerApplication);
-    const qb = appRepo
-      .createQueryBuilder("app")
-      .leftJoinAndSelect("app.user", "user");
 
     const statusFilter = (params.status ?? "").trim().toUpperCase();
-    if (
-      statusFilter &&
-      ["PENDING", "APPROVED", "REJECTED"].includes(statusFilter)
-    ) {
-      qb.where("app.status = :status", { status: statusFilter });
+    const validStatus =
+      statusFilter && ["PENDING", "APPROVED", "REJECTED"].includes(statusFilter)
+        ? statusFilter
+        : undefined;
+
+    let allRows: OrganizerApplication[] = [];
+    try {
+      const appRepo = this.dataSource.getRepository(OrganizerApplication);
+      allRows = await appRepo.find({
+        ...(validStatus ? { where: { status: validStatus } } : {}),
+        relations: ["user"],
+        order: { createdAt: "DESC" },
+      });
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (code === "42P01" || msg.includes("organizer_applications")) {
+        return { items: [], page, pageSize, total: 0 };
+      }
+      throw err;
     }
 
-    const [rows, total] = await qb
-      .orderBy(
-        "CASE WHEN app.status = 'PENDING' THEN 0 WHEN app.status = 'REJECTED' THEN 1 ELSE 2 END",
-        "ASC",
-      )
-      .addOrderBy("app.createdAt", "DESC")
-      .skip(skip)
-      .take(pageSize)
-      .getManyAndCount();
+    const rankOf = (s?: string) =>
+      s === "PENDING" ? 0 : s === "REJECTED" ? 1 : 2;
+    const sorted = [...allRows].sort((a, b) => {
+      const rDiff = rankOf(a.status) - rankOf(b.status);
+      if (rDiff !== 0) return rDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    const total = sorted.length;
+    const rows = sorted.slice(skip, skip + pageSize);
 
     const items = rows.map((app) => ({
       id: app.id,

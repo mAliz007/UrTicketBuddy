@@ -16,7 +16,6 @@ const DEV_TENANT_ID = "10000000-0000-4000-8000-000000000001";
 const DEV_VENUE_ID = "20000000-0000-4000-8000-000000000001";
 const DEV_LAYOUT_MONGO_ID = "676000000000000000000001";
 const DEV_EVENT_1_ID = "30000000-0000-4000-8000-000000000001";
-const DEV_EVENT_2_ID = "30000000-0000-4000-8000-000000000002";
 
 const ARGON2_MEMORY_MIB = 19456;
 const ARGON2_PASSES = 2;
@@ -232,28 +231,31 @@ async function seedDev() {
   const tierRepo = AppDataSource.getRepository(TicketTier);
   const seatRepo = AppDataSource.getRepository(EventSeat);
 
-  const sampleEvents = [
-    {
-      id: DEV_EVENT_1_ID,
-      name: "Midnight Symphony Live",
-      startTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      status: "PUBLISHED",
-      tiers: [
-        { name: "VIP Floor", priceMinor: 15000, currency: "PKR", capacity: 36 },
-        { name: "Standard", priceMinor: 7500, currency: "PKR", capacity: 36 },
-      ],
-    },
-    {
-      id: DEV_EVENT_2_ID,
-      name: "Champions T20 Night Clash",
-      startTime: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-      status: "PUBLISHED",
-      tiers: [
-        { name: "Pavilion", priceMinor: 12000, currency: "PKR", capacity: 36 },
-        { name: "General", priceMinor: 5000, currency: "PKR", capacity: 36 },
-      ],
-    },
-  ];
+  const sampleEvents =
+    process.env.SEED_DEMO_EVENT === "false"
+      ? []
+      : [
+          {
+            id: DEV_EVENT_1_ID,
+            name: "Midnight Symphony Live (Demo Seed)",
+            startTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            status: "PUBLISHED",
+            tiers: [
+              {
+                name: "VIP Floor",
+                priceMinor: 15000,
+                currency: "PKR",
+                capacity: 36,
+              },
+              {
+                name: "Standard",
+                priceMinor: 7500,
+                currency: "PKR",
+                capacity: 36,
+              },
+            ],
+          },
+        ];
 
   for (const evDef of sampleEvents) {
     let ev = await eventRepo.findOne({ where: { id: evDef.id } });
@@ -328,7 +330,7 @@ async function seedDev() {
     );
   }
   console.info(
-    `Venue:     ${venue.name} (${venue.id}) | Events: ${DEV_EVENT_1_ID}, ${DEV_EVENT_2_ID} (72 seats each)\n`,
+    `Venue:     ${venue.name} (${venue.id}) | Demo seed events: ${sampleEvents.length} (${DEV_EVENT_1_ID})\n`,
   );
 
   await AppDataSource.destroy();

@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   Query,
@@ -76,5 +77,12 @@ export class EventsController {
     @CurrentUser() user?: EventActor,
   ) {
     return this.eventsService.generateSeats(id, user);
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
+  async deleteEvent(@Param("id") id: string, @CurrentUser() user?: EventActor) {
+    return this.eventsService.deleteEvent(id, user);
   }
 }

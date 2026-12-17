@@ -500,11 +500,19 @@ body {
   flex-direction: column;
   gap: 18px;
   border-right: 1px solid var(--ink-line);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  align-self: flex-start;
 }
 
 @media (max-width: 900px) {
   .sidebar {
     width: 100%;
+    position: static;
+    height: auto;
+    overflow-y: visible;
   }
 }
 
@@ -1098,6 +1106,12 @@ export const ADMIN_PORTAL_JS = `(function () {
     var a = String(rawAction || "");
     if (a === "ORGANIZER_APPROVED") return "Partner Approved";
     if (a === "ORGANIZER_REJECTED") return "Partner Declined";
+    if (a === "PARTNER_APPLICATION_SUBMITTED") return "Partner Request Submitted";
+    if (a === "GATE_STAFF_CREATED") return "Gate Staff Added";
+    if (a === "GATE_STAFF_UPDATED") return "Gate Staff Updated";
+    if (a === "RESALE_LISTING_CREATED") return "Resale Ticket Listed";
+    if (a === "RESALE_LISTING_PURCHASED") return "Resale Ticket Purchased";
+    if (a === "RESALE_LISTING_UPDATED") return "Resale Listing Updated";
     if (a === "ORDER_FLAGGED") return "Order Flagged";
     if (a === "TICKET_REVOKED") return "Ticket Cancelled";
     if (a === "USER_SUSPENDED") return "Account Suspended";
@@ -1812,7 +1826,10 @@ export const ADMIN_PORTAL_JS = `(function () {
       });
 
       var data = await apiCall("/admin/audit-logs?" + qs.toString());
-      var items = (data && data.items) || [];
+      var rawItems = (data && data.items) || [];
+      var items = rawItems.filter(function (entry) {
+        return !/^(GET|POST|PUT|PATCH|DELETE)\\s+\\//i.test(String(entry.action || ""));
+      });
       var total = (data && data.total) || 0;
       pages.audit.totalPages = Math.max(1, Math.ceil(total / ((data && data.pageSize) || 15)));
 

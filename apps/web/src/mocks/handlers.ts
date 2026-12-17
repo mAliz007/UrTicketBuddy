@@ -211,4 +211,11 @@ export const handlers = [
       entryVelocityPerMinute: 0,
     });
   }),
+
+  http.delete(apiUrl("/events/:eventId"), ({ params }) => {
+    return HttpResponse.json({
+      deleted: true,
+      id: String(params.eventId ?? ""),
+    });
+  }),
 ];

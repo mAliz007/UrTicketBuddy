@@ -12,6 +12,7 @@ export interface PublicEventItem {
   category: string;
   startsAt: string;
   venueName: string;
+  imageUrl?: string;
   minPrice?: number;
 }
 
@@ -25,6 +26,7 @@ export interface RawBackendEvent {
   startTime?: string;
   startsAt?: string;
   venueName?: string;
+  imageUrl?: string | null;
   venue?: {
     name?: string;
     city?: string;
@@ -75,6 +77,7 @@ export function normalizeEventItem(raw: RawBackendEvent): PublicEventItem {
     category: raw.category ?? "Live Event",
     startsAt: raw.startsAt ?? raw.startTime ?? new Date().toISOString(),
     venueName: raw.venueName ?? raw.venue?.name ?? "Venue TBA",
+    imageUrl: raw.imageUrl || undefined,
     minPrice: computedMinPrice,
   };
 }
@@ -99,6 +102,8 @@ export async function fetchPublicEvents(
   }
   if (filters.from) {
     params.set("from", new Date(filters.from).toISOString());
+  } else {
+    params.set("from", new Date().toISOString());
   }
   if (filters.to) {
     params.set("to", new Date(filters.to).toISOString());

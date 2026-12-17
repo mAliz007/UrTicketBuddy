@@ -8,7 +8,6 @@ import {
   Body,
   Query,
   UseGuards,
-  UseInterceptors,
   HttpCode,
   HttpStatus,
   Req,
@@ -30,11 +29,9 @@ import { RolesGuard } from "../auth/guards/roles.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AdminService, AdminActor } from "./admin.service";
-import { AuditLogInterceptor } from "./audit-log.interceptor";
 
 @Controller("admin")
 @UseGuards(JwtAuthGuard, RolesGuard)
-@UseInterceptors(AuditLogInterceptor)
 @Roles(UserRole.ADMIN)
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}

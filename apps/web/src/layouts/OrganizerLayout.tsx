@@ -57,7 +57,7 @@ export function OrganizerLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-content md:flex-row">
-      <aside className="flex w-full shrink-0 flex-col border-b border-border-strong bg-surface-elevated p-4 md:w-60 md:border-b-0 md:border-r">
+      <aside className="flex w-full shrink-0 flex-col border-b border-border-strong bg-surface-elevated p-4 md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:border-b-0 md:border-r">
         <div className="flex items-center justify-between gap-2">
           <Link
             to="/"
