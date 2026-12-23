@@ -1,7 +1,9 @@
 import React from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ArrowUpRight, Lock, Moon, Sun } from "lucide-react";
+import { ArrowUpRight, Lock, LogOut, Moon, Sun } from "lucide-react";
 import { UserRole } from "@urticketbuddy/contracts";
+import { api } from "@/lib/api";
+import { API_ENDPOINTS } from "@/lib/endpoints";
 import { useAuthStore } from "@/stores/authStore";
 import { useUiStore } from "@/stores/uiStore";
 import { Badge, Button, Logo } from "@/components/ui";
@@ -32,7 +34,20 @@ const ORGANIZER_NAV = [
 export function OrganizerLayout() {
   const { theme, toggleTheme } = useUiStore();
   const user = useAuthStore((s) => s.user);
+  const clearSession = useAuthStore((s) => s.clearSession);
   const { pathname } = useLocation();
+
+  const handleSignOut = async () => {
+    try {
+      await api.post(API_ENDPOINTS.auth.logout, undefined, {
+        skipAuthRefresh: true,
+      });
+    } catch {
+      // Clear local session even if server logout fails.
+    } finally {
+      clearSession();
+    }
+  };
 
   const isStudioApproved =
     !user || user.role === UserRole.ORGANIZER || user.role === UserRole.ADMIN;
@@ -42,7 +57,7 @@ export function OrganizerLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-content md:flex-row">
-      <aside className="flex w-full shrink-0 flex-col border-b border-border-strong bg-surface-elevated p-4 md:w-60 md:border-b-0 md:border-r">
+      <aside className="flex w-full shrink-0 flex-col border-b border-border-strong bg-surface-elevated p-4 md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:border-b-0 md:border-r">
         <div className="flex items-center justify-between gap-2">
           <Link
             to="/"
@@ -102,27 +117,46 @@ export function OrganizerLayout() {
           })}
         </nav>
 
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-4 md:mt-auto">
-          <Link
-            to="/"
-            className="focus-ring inline-flex items-center gap-1 font-mono text-xs uppercase tracking-label text-content-muted hover:text-content"
-          >
-            <span>Public Site</span>
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            className="w-8 px-0"
-          >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            )}
-          </Button>
+        <div className="mt-4 space-y-3 border-t border-border pt-4 md:mt-auto">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              to="/"
+              className="focus-ring inline-flex items-center gap-1 font-mono text-xs uppercase tracking-label text-content-muted hover:text-content"
+            >
+              <span>Public Site</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              className="w-8 px-0"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+          {user && (
+            <div className="flex items-center justify-between gap-2 rounded border border-border bg-surface px-2.5 py-2">
+              <span className="truncate font-mono text-[11px] text-content-muted">
+                {user.email}
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleSignOut()}
+                aria-label="Sign out"
+                className="h-7 px-2 text-xs"
+              >
+                <LogOut className="h-3 w-3" aria-hidden="true" />
+                <span>Sign out</span>
+              </Button>
+            </div>
+          )}
         </div>
       </aside>
 

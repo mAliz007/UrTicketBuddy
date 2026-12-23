@@ -427,6 +427,60 @@ export class AuthService {
     return this.sanitizeUser(saved);
   }
 
+  async listGateStaff(actor: AuthUser) {
+    const tenantId = actor.organizerTenantId || actor.id;
+    const where =
+      actor.role === UserRole.ADMIN
+        ? { role: UserRole.GATE_STAFF }
+        : { role: UserRole.GATE_STAFF, organizerTenantId: tenantId };
+
+    const staffList = await this.userRepository.find({
+      where,
+      order: { createdAt: "DESC" },
+    });
+
+    return {
+      items: staffList.map((u) => ({
+        ...this.sanitizeUser(u),
+        isActive: !u.isSuspended,
+      })),
+    };
+  }
+
+  async setGateStaffActive(
+    actor: AuthUser,
+    staffId: string,
+    isActive: boolean,
+  ) {
+    const staff = await this.userRepository.findOne({ where: { id: staffId } });
+    if (!staff || staff.role !== UserRole.GATE_STAFF) {
+      throw new NotFoundException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Gate staff member ${staffId} not found`,
+      });
+    }
+
+    const actorTenantId = actor.organizerTenantId || actor.id;
+    if (
+      actor.role !== UserRole.ADMIN &&
+      staff.organizerTenantId !== actorTenantId
+    ) {
+      throw new ForbiddenException({
+        code: ErrorCode.FORBIDDEN,
+        message:
+          "Cross-tenant access forbidden: gate staff belongs to another organizer",
+      });
+    }
+
+    staff.isSuspended = !isActive;
+    const saved = await this.userRepository.save(staff);
+
+    return {
+      ...this.sanitizeUser(saved),
+      isActive: !saved.isSuspended,
+    };
+  }
+
   async updateProfile(
     userId: string,
     data: UpdateProfileRequest,

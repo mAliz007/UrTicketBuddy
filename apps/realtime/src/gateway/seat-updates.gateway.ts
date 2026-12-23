@@ -13,6 +13,7 @@ import { loadEnv } from "@urticketbuddy/config";
 import Redis from "ioredis";
 import { Server, Socket } from "socket.io";
 import { REALTIME_REDIS_SUBSCRIBER } from "./gateway.tokens";
+import { SOCKET_CORS_OPTIONS } from "../cors.config";
 
 export interface JoinEventPayload {
   eventId: string;
@@ -81,9 +82,7 @@ export function signSocketJwt(
 }
 
 @WebSocketGateway({
-  cors: {
-    origin: "*",
-  },
+  cors: SOCKET_CORS_OPTIONS,
 })
 export class SeatUpdatesGateway
   implements OnGatewayInit, OnModuleInit, OnModuleDestroy

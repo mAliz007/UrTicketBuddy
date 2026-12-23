@@ -1,12 +1,17 @@
 import { GlobalHttpExceptionFilter } from "./http-exception.filter";
 import { ArgumentsHost, HttpStatus, BadRequestException } from "@nestjs/common";
+import type { Request, Response } from "express";
 import { ThrottlerException } from "@nestjs/throttler";
 import { ErrorCode } from "@urticketbuddy/contracts";
 
 describe("GlobalHttpExceptionFilter", () => {
   let filter: GlobalHttpExceptionFilter;
-  let mockResponse: any;
-  let mockRequest: any;
+  let mockResponse: {
+    status: jest.Mock;
+    json: jest.Mock;
+    setHeader: jest.Mock;
+  };
+  let mockRequest: { headers: Record<string, string> };
   let mockHost: ArgumentsHost;
 
   beforeEach(() => {
@@ -23,8 +28,9 @@ describe("GlobalHttpExceptionFilter", () => {
     };
     mockHost = {
       switchToHttp: () => ({
-        getResponse: () => mockResponse,
-        getRequest: () => mockRequest,
+        getResponse: () => mockResponse as unknown as Response,
+        getRequest: () => mockRequest as unknown as Request,
+        getNext: <T = unknown>() => undefined as T,
       }),
     } as unknown as ArgumentsHost;
   });

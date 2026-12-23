@@ -343,6 +343,65 @@ describe("OrdersService", () => {
         expect.stringContaining(`"state":"SOLD"`),
       );
     });
+
+    it("should scope idempotency cache keys per userId and reject in-flight duplicate requests", async () => {
+      const cachedOrder = {
+        id: "ord-cached-1",
+        userId,
+        eventId,
+        status: "COMPLETED",
+      };
+      mockRedisClient.get.mockImplementation(async (key: string) => {
+        if (key === `idempotency:checkout:${userId}:key-1`) {
+          return JSON.stringify(cachedOrder);
+        }
+        return null;
+      });
+
+      const hit = await service.checkout(userId, {
+        eventId,
+        seatIds: [seatId1],
+        paymentMethodToken: "tok_visa",
+        idempotencyKey: "key-1",
+      });
+      expect(hit).toEqual(cachedOrder);
+      expect(mockRedisScripts.getSnapshot).not.toHaveBeenCalled();
+
+      // Another user reusing "key-1" must NOT receive the first user's order
+      mockRedisScripts.getSnapshot.mockResolvedValue({ holds: {} });
+      await expect(
+        service.checkout("other-user", {
+          eventId,
+          seatIds: [seatId1],
+          paymentMethodToken: "tok_visa",
+          idempotencyKey: "key-1",
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockRedisClient.get).toHaveBeenCalledWith(
+        "idempotency:checkout:other-user:key-1",
+      );
+
+      // In-flight lock conflict returns ConflictException
+      const redisWithSet = mockRedisClient as unknown as {
+        set?: jest.Mock;
+        del?: jest.Mock;
+      };
+      redisWithSet.set = jest.fn().mockResolvedValueOnce(null);
+      redisWithSet.del = jest.fn().mockResolvedValue(1);
+      try {
+        await expect(
+          service.checkout("other-user", {
+            eventId,
+            seatIds: [seatId1],
+            paymentMethodToken: "tok_visa",
+            idempotencyKey: "key-inflight",
+          }),
+        ).rejects.toThrow(ConflictException);
+      } finally {
+        delete redisWithSet.set;
+        delete redisWithSet.del;
+      }
+    });
   });
 
   describe("getOrderById", () => {

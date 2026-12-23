@@ -13,7 +13,7 @@ export function cn(
  */
 export function formatMoney(
   amountMinor: number,
-  currency = "USD",
+  currency = "PKR",
   locale = "en-US",
 ): string {
   const safeMinor = Number.isFinite(amountMinor) ? Math.trunc(amountMinor) : 0;

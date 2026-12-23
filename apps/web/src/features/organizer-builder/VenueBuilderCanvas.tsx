@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Stage,
   Layer,
@@ -17,11 +17,13 @@ import type { BuilderDocument } from "./builderStore";
 export interface VenueBuilderCanvasProps {
   doc: BuilderDocument;
   seats: SeatNode[];
+  selectedStageId?: string | null;
   selectedSectionId: string | null;
   selectedSeatIds: Set<string>;
+  onSelectStage?: (stageId: string) => void;
   onSelectSection: (sectionId: string) => void;
   onToggleSeat: (seatId: string) => void;
-  onMoveStage?: (pos: Point) => void;
+  onMoveStage?: (stageId: string, pos: Point) => void;
   onMoveSection?: (sectionId: string, pos: Point) => void;
   onMoveSeat?: (seatId: string, pos: Point) => void;
   onMoveObstruction?: (obsId: string, dx: number, dy: number) => void;
@@ -30,8 +32,10 @@ export interface VenueBuilderCanvasProps {
 export function VenueBuilderCanvas({
   doc,
   seats,
+  selectedStageId,
   selectedSectionId,
   selectedSeatIds,
+  onSelectStage,
   onSelectSection,
   onToggleSeat,
   onMoveStage,
@@ -43,8 +47,23 @@ export function VenueBuilderCanvas({
   const isDark = theme === "dark";
   const sectionStroke = isDark ? "#F1ECE1" : "#17150F";
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [stageWidth, setStageWidth] = useState(820);
   const [scale, setScale] = useState(0.85);
   const [position, setPosition] = useState({ x: 20, y: 20 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const updateWidth = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      if (w > 0) setStageWidth(w);
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const tierColors = useMemo(() => {
     const map = new Map<string, string>();
@@ -56,10 +75,24 @@ export function VenueBuilderCanvas({
 
   const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault();
+    const stageRef = e.target.getStage();
+    const pointer = stageRef?.getPointerPosition();
     const factor = e.evt.deltaY < 0 ? 1.1 : 0.9;
-    setScale((prev) =>
-      Math.min(2.5, Math.max(0.25, Number((prev * factor).toFixed(2)))),
+    const nextScale = Math.min(
+      2.5,
+      Math.max(0.25, Number((scale * factor).toFixed(2))),
     );
+    if (pointer) {
+      const pointTo = {
+        x: (pointer.x - position.x) / scale,
+        y: (pointer.y - position.y) / scale,
+      };
+      setPosition({
+        x: pointer.x - pointTo.x * nextScale,
+        y: pointer.y - pointTo.y * nextScale,
+      });
+    }
+    setScale(nextScale);
   };
 
   const selectedSeatsList = useMemo(() => {
@@ -67,7 +100,9 @@ export function VenueBuilderCanvas({
     return seats.filter((s) => selectedSeatIds.has(s.id));
   }, [seats, selectedSeatIds]);
 
-  const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleStageSelect = (
+    e: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
+  ) => {
     const stage = e.target.getStage();
     if (!stage || e.target !== stage) return;
     const pointer = stage.getPointerPosition();
@@ -87,7 +122,10 @@ export function VenueBuilderCanvas({
   };
 
   return (
-    <div className="dot-grid relative overflow-hidden rounded-md border border-border-strong bg-surface">
+    <div
+      ref={containerRef}
+      className="dot-grid relative w-full overflow-hidden rounded-md border border-border-strong bg-surface"
+    >
       <div className="flex h-7 items-center justify-between border-b border-border bg-surface-elevated px-3 font-mono text-[11px]">
         <span className="text-content-muted">
           Editing:{" "}
@@ -126,7 +164,7 @@ export function VenueBuilderCanvas({
       </div>
 
       <Stage
-        width={820}
+        width={stageWidth}
         height={540}
         scaleX={scale}
         scaleY={scale}
@@ -134,7 +172,8 @@ export function VenueBuilderCanvas({
         y={position.y}
         draggable
         onWheel={handleWheel}
-        onClick={handleStageClick}
+        onClick={handleStageSelect}
+        onTap={handleStageSelect}
         onDragEnd={(e) => {
           if (e.target === e.target.getStage()) {
             setPosition({ x: e.target.x(), y: e.target.y() });
@@ -142,42 +181,59 @@ export function VenueBuilderCanvas({
         }}
       >
         <Layer>
-          {/* Draggable Stage focal block */}
-          <Group
-            x={doc.stage.x}
-            y={doc.stage.y}
-            draggable={Boolean(onMoveStage)}
-            onDragEnd={(e) => {
-              e.cancelBubble = true;
-              onMoveStage?.({
-                x: Math.round(e.target.x()),
-                y: Math.round(e.target.y()),
-              });
-            }}
-          >
-            <Rect
-              x={-140}
-              y={-22}
-              width={280}
-              height={44}
-              cornerRadius={2}
-              fill="#17150F"
-              stroke="#FF4F14"
-              strokeWidth={1.5}
-            />
-            <Text
-              x={-140}
-              y={-6}
-              width={280}
-              align="center"
-              text="STAGE FOCAL POINT"
-              fill="#F3EFE6"
-              fontSize={12}
-              fontFamily="JetBrains Mono, monospace"
-              fontStyle="bold"
-              letterSpacing={2}
-            />
-          </Group>
+          {/* Draggable & Resizable Stage focal blocks */}
+          {doc.stages.map((st) => {
+            const isStageSelected = selectedStageId === st.id;
+            const halfW = st.width / 2;
+            const halfH = st.height / 2;
+            return (
+              <Group
+                key={st.id}
+                x={st.x}
+                y={st.y}
+                draggable={Boolean(onMoveStage)}
+                onClick={(e) => {
+                  e.cancelBubble = true;
+                  onSelectStage?.(st.id);
+                }}
+                onTap={(e) => {
+                  e.cancelBubble = true;
+                  onSelectStage?.(st.id);
+                }}
+                onDragStart={() => onSelectStage?.(st.id)}
+                onDragEnd={(e) => {
+                  e.cancelBubble = true;
+                  onMoveStage?.(st.id, {
+                    x: Math.round(e.target.x()),
+                    y: Math.round(e.target.y()),
+                  });
+                }}
+              >
+                <Rect
+                  x={-halfW}
+                  y={-halfH}
+                  width={st.width}
+                  height={st.height}
+                  cornerRadius={2}
+                  fill="#17150F"
+                  stroke={isStageSelected ? "#FF4F14" : "#6A6458"}
+                  strokeWidth={isStageSelected ? 2.5 : 1.5}
+                />
+                <Text
+                  x={-halfW}
+                  y={-6}
+                  width={st.width}
+                  align="center"
+                  text={st.label || "STAGE"}
+                  fill="#F3EFE6"
+                  fontSize={12}
+                  fontFamily="JetBrains Mono, monospace"
+                  fontStyle="bold"
+                  letterSpacing={2}
+                />
+              </Group>
+            );
+          })}
 
           {/* Table cluster outlines */}
           {doc.sections
@@ -243,26 +299,49 @@ export function VenueBuilderCanvas({
 
           {/* Draggable Section Anchor Handles */}
           {doc.sections.map((section) => {
-            const anchor =
+            const baseAnchor =
               section.type === "grid" ? section.origin : section.center;
+            let handlePos: Point;
+            if (section.type === "grid") {
+              handlePos = { x: baseAnchor.x, y: baseAnchor.y - 26 };
+            } else if (section.type === "table") {
+              handlePos = {
+                x: baseAnchor.x,
+                y: baseAnchor.y - section.tableRadius - 24,
+              };
+            } else {
+              const midRad =
+                (((section.thetaStart + section.thetaEnd) / 2) * Math.PI) / 180;
+              const rHandle = Math.max(24, section.rInner - 26);
+              handlePos = {
+                x: Math.round(baseAnchor.x + Math.cos(midRad) * rHandle),
+                y: Math.round(baseAnchor.y + Math.sin(midRad) * rHandle),
+              };
+            }
             const isActive = section.id === selectedSectionId;
             const label = section.name ?? section.id;
             return (
               <Group
                 key={`handle-${section.id}`}
-                x={anchor.x}
-                y={anchor.y - 26}
+                x={handlePos.x}
+                y={handlePos.y}
                 draggable={Boolean(onMoveSection)}
                 onClick={(e) => {
+                  e.cancelBubble = true;
+                  onSelectSection(section.id);
+                }}
+                onTap={(e) => {
                   e.cancelBubble = true;
                   onSelectSection(section.id);
                 }}
                 onDragStart={() => onSelectSection(section.id)}
                 onDragEnd={(e) => {
                   e.cancelBubble = true;
+                  const dx = Math.round(e.target.x() - handlePos.x);
+                  const dy = Math.round(e.target.y() - handlePos.y);
                   onMoveSection?.(section.id, {
-                    x: Math.round(e.target.x()),
-                    y: Math.round(e.target.y() + 26),
+                    x: Math.round(baseAnchor.x + dx),
+                    y: Math.round(baseAnchor.y + dy),
                   });
                 }}
               >
@@ -301,6 +380,10 @@ export function VenueBuilderCanvas({
               strokeWidth={2}
               draggable={Boolean(onMoveSeat)}
               onClick={(e) => {
+                e.cancelBubble = true;
+                onToggleSeat(seat.id);
+              }}
+              onTap={(e) => {
                 e.cancelBubble = true;
                 onToggleSeat(seat.id);
               }}

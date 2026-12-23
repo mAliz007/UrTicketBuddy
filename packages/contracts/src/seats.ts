@@ -4,8 +4,8 @@ export const HoldRequestSchema = z
   .object({
     eventId: z.guid(),
     seatIds: z.array(z.string().min(1)).min(1),
-    ttlSeconds: z.number().int().positive().optional(),
-    maxPerUser: z.number().int().positive().optional(),
+    ttlSeconds: z.number().int().min(1).max(600).optional(),
+    maxPerUser: z.number().int().min(1).max(6).optional(),
   })
   .strict();
 
@@ -26,8 +26,8 @@ export const EventSeatsHoldBodySchema = z
   .object({
     eventId: z.guid().optional(),
     seatIds: z.array(z.string().min(1)).min(1),
-    ttlSeconds: z.number().int().positive().optional(),
-    maxPerUser: z.number().int().positive().optional(),
+    ttlSeconds: z.number().int().min(1).max(600).optional(),
+    maxPerUser: z.number().int().min(1).max(6).optional(),
   })
   .strict();
 

@@ -318,9 +318,20 @@ export class ResaleService {
         .faceValueMinor;
       const ticketFace = item.ticket?.faceValueMinor;
       const resolvedFace = existingFace ?? ticketFace;
-      return resolvedFace !== undefined
-        ? { ...item, faceValueMinor: resolvedFace }
-        : item;
+      const sanitizedTicket = item.ticket
+        ? {
+            id: item.ticket.id,
+            eventId: item.ticket.eventId,
+            eventSeatId: item.ticket.eventSeatId,
+            status: item.ticket.status,
+            faceValueMinor: item.ticket.faceValueMinor,
+          }
+        : undefined;
+      return {
+        ...item,
+        ...(sanitizedTicket !== undefined ? { ticket: sanitizedTicket } : {}),
+        ...(resolvedFace !== undefined ? { faceValueMinor: resolvedFace } : {}),
+      };
     });
 
     return {

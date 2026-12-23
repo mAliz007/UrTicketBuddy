@@ -7,6 +7,7 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  BadRequestException,
   UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
@@ -40,10 +41,21 @@ export class OrdersController {
       });
     }
 
+    if (
+      idempotencyKeyHeader !== undefined &&
+      idempotencyKeyHeader.trim().length === 0
+    ) {
+      throw new BadRequestException({
+        code: ErrorCode.VALIDATION_ERROR,
+        message: "Idempotency-Key header cannot be empty",
+      });
+    }
+
     const payload: CheckoutDto = {
       ...checkoutDto,
       idempotencyKey:
-        checkoutDto.idempotencyKey || idempotencyKeyHeader || undefined,
+        (checkoutDto.idempotencyKey || idempotencyKeyHeader)?.trim() ||
+        undefined,
     };
     return this.ordersService.checkout(user.id, payload);
   }

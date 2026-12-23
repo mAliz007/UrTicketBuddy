@@ -1,8 +1,27 @@
 import React from "react";
 import { Link, Outlet } from "react-router-dom";
-import { Logo } from "@/components/ui";
+import { LogOut } from "lucide-react";
+import { api } from "@/lib/api";
+import { API_ENDPOINTS } from "@/lib/endpoints";
+import { useAuthStore } from "@/stores/authStore";
+import { Button, Logo } from "@/components/ui";
 
 export function GateLayout() {
+  const user = useAuthStore((s) => s.user);
+  const clearSession = useAuthStore((s) => s.clearSession);
+
+  const handleSignOut = async () => {
+    try {
+      await api.post(API_ENDPOINTS.auth.logout, undefined, {
+        skipAuthRefresh: true,
+      });
+    } catch {
+      // Clear local session even if server logout fails.
+    } finally {
+      clearSession();
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-surface text-content">
       <header className="border-b border-ink-line bg-ink px-4 py-3 text-paper">
@@ -25,6 +44,18 @@ export function GateLayout() {
               />
               Live
             </span>
+            {user && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleSignOut()}
+                aria-label="Sign out"
+                className="h-7 px-2 text-xs"
+              >
+                <LogOut className="h-3 w-3" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign out</span>
+              </Button>
+            )}
             <Link
               to="/"
               className="focus-ring rounded border border-ink-line px-2.5 py-1 font-mono text-xs uppercase tracking-label text-paper-dim hover:border-paper hover:text-paper"

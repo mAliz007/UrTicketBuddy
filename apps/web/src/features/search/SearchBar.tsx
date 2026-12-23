@@ -25,6 +25,7 @@ export function SearchBar({
 }: SearchBarProps) {
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
@@ -36,6 +37,28 @@ export function SearchBar({
   useEffect(() => {
     setActiveIndex(-1);
   }, [debouncedQuery, suggestions.length]);
+
+  useEffect(() => {
+    const handleSlashShortcut = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", handleSlashShortcut);
+    return () => window.removeEventListener("keydown", handleSlashShortcut);
+  }, []);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -97,6 +120,7 @@ export function SearchBar({
           aria-hidden="true"
         />
         <input
+          ref={inputRef}
           type="search"
           role="combobox"
           aria-label="Search events"

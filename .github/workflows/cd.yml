@@ -205,15 +205,31 @@ jobs:
             fi
 
             # Ensure production secrets and settings are non-default
+            set +x
             PROD_RAND_SECRET=$(openssl rand -hex 32)
+            PROD_JWT_SECRET=$(openssl rand -hex 32)
+            PROD_JWT_REFRESH_SECRET=$(openssl rand -hex 32)
             if grep -q "dev-master-ticket-secret-32-chars-long-key" .env; then
               echo "==> [OCI CD] Replacing dev MASTER_TICKET_SECRET with unique production secret..."
               sed -i "s/MASTER_TICKET_SECRET=dev-master-ticket-secret-32-chars-long-key/MASTER_TICKET_SECRET=${PROD_RAND_SECRET}/" .env
-            fi
-
-            if ! grep -q "^MASTER_TICKET_SECRET=" .env; then
+            elif ! grep -q "^MASTER_TICKET_SECRET=" .env; then
               echo "MASTER_TICKET_SECRET=${PROD_RAND_SECRET}" >> .env
             fi
+
+            if grep -q "^JWT_SECRET=development-jwt-secret-min-16-characters$" .env; then
+              echo "==> [OCI CD] Replacing dev JWT_SECRET with unique production secret..."
+              sed -i "s/^JWT_SECRET=development-jwt-secret-min-16-characters$/JWT_SECRET=${PROD_JWT_SECRET}/" .env
+            elif ! grep -q "^JWT_SECRET=" .env; then
+              echo "JWT_SECRET=${PROD_JWT_SECRET}" >> .env
+            fi
+
+            if grep -q "^JWT_REFRESH_SECRET=development-jwt-refresh-secret-min-16$" .env; then
+              echo "==> [OCI CD] Replacing dev JWT_REFRESH_SECRET with unique production secret..."
+              sed -i "s/^JWT_REFRESH_SECRET=development-jwt-refresh-secret-min-16$/JWT_REFRESH_SECRET=${PROD_JWT_REFRESH_SECRET}/" .env
+            elif ! grep -q "^JWT_REFRESH_SECRET=" .env; then
+              echo "JWT_REFRESH_SECRET=${PROD_JWT_REFRESH_SECRET}" >> .env
+            fi
+            set -x
 
             sed -i 's/^NODE_ENV=development/NODE_ENV=production/' .env
 
@@ -306,10 +322,12 @@ jobs:
                 -e SEED_DEV_PASSWORD="${{ secrets.SEED_DEV_PASSWORD }}" \
                 migration pnpm --filter @urticketbuddy/db db:seed
               set -x
-              sudo docker compose -f docker-compose.prod.yml exec -T worker node dist/scripts/search-reindex.js || true
             else
               echo "✓ Demo accounts already present — skipping one-time seed."
             fi
+
+            echo "==> [OCI CD] Refreshing Elasticsearch event index..."
+            sudo docker compose -f docker-compose.prod.yml exec -T worker node dist/scripts/search-reindex.js || true
 
             echo "==> [OCI CD] Executing post-deploy health check pings..."
             API_HEALTHY=0

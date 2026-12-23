@@ -256,6 +256,7 @@ export function HomePage() {
                       title={event.title}
                       category={event.category}
                       subtitle={event.city}
+                      imageUrl={event.imageUrl}
                       seed={event.id}
                     />
 

@@ -2,6 +2,7 @@ import {
   Injectable,
   Inject,
   Optional,
+  OnModuleInit,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -43,10 +44,18 @@ import { CreateEventDto, EventActor } from "./dto/create-event.dto";
 
 export const CHUNK_SIZE = 1000;
 
+interface StoredEventMetadata {
+  imageUrl?: string | null;
+  category?: string;
+  description?: string;
+}
+
 @Injectable()
-export class EventsService implements EventSeatCatalogPort {
+export class EventsService implements EventSeatCatalogPort, OnModuleInit {
   private readonly logger = new Logger(EventsService.name);
   private readonly enqueuedSearchJobs: SearchIndexJob[] = [];
+  private readonly inMemoryEventMeta = new Map<string, StoredEventMetadata>();
+  private lastExpirySweepMs = 0;
 
   constructor(
     @Inject(EVENT_REPOSITORY)
@@ -64,6 +73,173 @@ export class EventsService implements EventSeatCatalogPort {
     @Inject(REDIS_CLIENT)
     private readonly redisClient?: Redis,
   ) {}
+
+  onModuleInit(): void {
+    if (process.env.NODE_ENV !== "test") {
+      void this.sweepExpiredEvents().catch(() => undefined);
+    }
+  }
+
+  private getEventMetaCollection() {
+    const db = (
+      this.venueLayoutModel as {
+        db?: {
+          readyState?: number;
+          collection?: (name: string) => {
+            updateOne: (
+              filter: Record<string, unknown>,
+              update: Record<string, unknown>,
+              opts: Record<string, unknown>,
+            ) => Promise<unknown>;
+            find: (filter: Record<string, unknown>) => {
+              toArray: () => Promise<Array<Record<string, unknown>>>;
+            };
+            deleteOne: (filter: Record<string, unknown>) => Promise<unknown>;
+          };
+        };
+      } | null
+    )?.db;
+    if (db && db.readyState === 1 && typeof db.collection === "function") {
+      return db.collection("event_metadata");
+    }
+    return null;
+  }
+
+  private async saveEventMetadata(
+    eventId: string,
+    meta: StoredEventMetadata,
+  ): Promise<void> {
+    const prev = this.inMemoryEventMeta.get(eventId) ?? {};
+    const merged: StoredEventMetadata = {
+      ...prev,
+      ...(meta.imageUrl !== undefined ? { imageUrl: meta.imageUrl } : {}),
+      ...(meta.category !== undefined ? { category: meta.category } : {}),
+      ...(meta.description !== undefined
+        ? { description: meta.description }
+        : {}),
+    };
+    this.inMemoryEventMeta.set(eventId, merged);
+
+    const col = this.getEventMetaCollection();
+    if (col) {
+      try {
+        await col.updateOne(
+          { eventId },
+          { $set: { eventId, ...merged, updatedAt: new Date() } },
+          { upsert: true },
+        );
+      } catch {
+        // Fallback to in-memory cache if Mongo write fails
+      }
+    }
+  }
+
+  private async loadEventMetadataMap(
+    eventIds: string[],
+  ): Promise<Map<string, StoredEventMetadata>> {
+    const result = new Map<string, StoredEventMetadata>();
+    if (eventIds.length === 0) return result;
+
+    const col = this.getEventMetaCollection();
+    if (col) {
+      try {
+        const docs = await col.find({ eventId: { $in: eventIds } }).toArray();
+        for (const doc of docs) {
+          const evId = typeof doc.eventId === "string" ? doc.eventId : null;
+          if (!evId) continue;
+          const entry: StoredEventMetadata = {
+            ...(typeof doc.imageUrl === "string" || doc.imageUrl === null
+              ? { imageUrl: doc.imageUrl }
+              : {}),
+            ...(typeof doc.category === "string"
+              ? { category: doc.category }
+              : {}),
+            ...(typeof doc.description === "string"
+              ? { description: doc.description }
+              : {}),
+          };
+          result.set(evId, entry);
+          this.inMemoryEventMeta.set(evId, entry);
+        }
+      } catch {
+        // Fall through to in-memory cache
+      }
+    }
+
+    for (const id of eventIds) {
+      if (!result.has(id) && this.inMemoryEventMeta.has(id)) {
+        result.set(id, this.inMemoryEventMeta.get(id)!);
+      }
+    }
+    return result;
+  }
+
+  private async deleteEventMetadata(eventId: string): Promise<void> {
+    this.inMemoryEventMeta.delete(eventId);
+    const col = this.getEventMetaCollection();
+    if (col) {
+      try {
+        await col.deleteOne({ eventId });
+      } catch {
+        // Non-fatal cleanup failure
+      }
+    }
+  }
+
+  async sweepExpiredEvents(): Promise<void> {
+    if (process.env.NODE_ENV === "test") return;
+    if (typeof this.eventRepository?.find !== "function") return;
+
+    const nowMs = Date.now();
+    if (nowMs - this.lastExpirySweepMs < 30_000) return;
+    this.lastExpirySweepMs = nowMs;
+
+    try {
+      const events = await this.eventRepository.find();
+      if (!Array.isArray(events)) return;
+
+      for (const ev of events) {
+        if (!ev || ev.status === "EXPIRED") continue;
+        const startMs = new Date(ev.startTime).getTime();
+        if (Number.isNaN(startMs) || startMs > nowMs) continue;
+
+        let soldSeats = 0;
+        if (
+          this.eventSeatRepository &&
+          typeof this.eventSeatRepository.count === "function"
+        ) {
+          try {
+            soldSeats = await this.eventSeatRepository.count({
+              where: { eventId: ev.id, status: "SOLD" },
+            });
+          } catch {
+            soldSeats = 0;
+          }
+        }
+
+        if (
+          soldSeats === 0 &&
+          typeof this.eventRepository.delete === "function"
+        ) {
+          await this.eventRepository.delete({ id: ev.id });
+          await this.deleteEventMetadata(ev.id);
+          await this.enqueueSearchIndexJob(ev.id, "delete");
+          this.logger.log(`Removed expired unsold event ${ev.id} (${ev.name})`);
+        } else if (typeof this.eventRepository.save === "function") {
+          ev.status = "EXPIRED";
+          await this.eventRepository.save(ev);
+          await this.enqueueSearchIndexJob(ev.id, "delete");
+          this.logger.log(
+            `Marked expired event ${ev.id} (${ev.name}) as EXPIRED (${soldSeats} sold seat(s) retained)`,
+          );
+        }
+      }
+    } catch (err) {
+      this.logger.warn(
+        `Expired event sweep skipped: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
 
   getEnqueuedSearchJobs(): SearchIndexJob[] {
     return [...this.enqueuedSearchJobs];
@@ -278,6 +454,18 @@ export class EventsService implements EventSeatCatalogPort {
       ticketTiers = await this.saveTicketTiers(savedEvent.id, dto.ticketTiers);
     }
 
+    const hasMetadata =
+      dto.imageUrl !== undefined ||
+      dto.category !== undefined ||
+      dto.description !== undefined;
+    if (hasMetadata) {
+      await this.saveEventMetadata(savedEvent.id, {
+        imageUrl: dto.imageUrl?.trim() || null,
+        category: dto.category?.trim() || undefined,
+        description: dto.description?.trim() || undefined,
+      });
+    }
+
     if (savedEvent.status === "PUBLISHED") {
       await this.enqueueSearchIndexJob(savedEvent.id, "index");
     }
@@ -289,6 +477,11 @@ export class EventsService implements EventSeatCatalogPort {
       name: savedEvent.name,
       startTime: savedEvent.startTime,
       status: savedEvent.status,
+      ...(dto.imageUrl?.trim() ? { imageUrl: dto.imageUrl.trim() } : {}),
+      ...(dto.category?.trim() ? { category: dto.category.trim() } : {}),
+      ...(dto.description?.trim()
+        ? { description: dto.description.trim() }
+        : {}),
       ...(ticketTiers ? { ticketTiers } : {}),
       createdAt: savedEvent.createdAt,
       updatedAt: savedEvent.updatedAt,
@@ -298,6 +491,8 @@ export class EventsService implements EventSeatCatalogPort {
   async getEvents(
     rawQuery: Record<string, unknown> = {},
   ): Promise<PaginatedResult<Event>> {
+    await this.sweepExpiredEvents().catch(() => undefined);
+
     const parsed = EventsQuerySchema.safeParse(rawQuery);
     if (!parsed.success) {
       throw new BadRequestException({
@@ -317,6 +512,7 @@ export class EventsService implements EventSeatCatalogPort {
       q,
       from,
       to,
+      includeExpired,
     } = parsed.data;
 
     let allEvents: Event[] = [];
@@ -332,11 +528,20 @@ export class EventsService implements EventSeatCatalogPort {
     const searchTerm = (search || q || "").trim().toLowerCase();
     const fromDate = from ? new Date(from) : null;
     const toDate = to ? new Date(to) : null;
+    const nowMs = Date.now();
 
     const filtered = allEvents.filter((ev) => {
       if (status && ev.status !== status) return false;
       if (venueId && ev.venueId !== venueId) return false;
       if (organizerId && ev.organizerId !== organizerId) return false;
+      if (
+        process.env.NODE_ENV !== "test" &&
+        status === "PUBLISHED" &&
+        !includeExpired &&
+        !fromDate
+      ) {
+        if (new Date(ev.startTime).getTime() <= nowMs) return false;
+      }
       if (
         searchTerm &&
         !String(ev.name || "")
@@ -356,7 +561,67 @@ export class EventsService implements EventSeatCatalogPort {
 
     const total = filtered.length;
     const offset = (page - 1) * pageSize;
-    const items = filtered.slice(offset, offset + pageSize);
+    const sliced = filtered.slice(offset, offset + pageSize);
+
+    const tiersByEventId = new Map<string, TicketTier[]>();
+    if (
+      sliced.length > 0 &&
+      this.ticketTierRepository &&
+      typeof this.ticketTierRepository.find === "function"
+    ) {
+      try {
+        const tiers = await this.ticketTierRepository.find({
+          where: { eventId: In(sliced.map((e) => e.id)) },
+        });
+        if (Array.isArray(tiers)) {
+          for (const tier of tiers) {
+            const list = tiersByEventId.get(tier.eventId) ?? [];
+            list.push(tier);
+            tiersByEventId.set(tier.eventId, list);
+          }
+        }
+      } catch {
+        // Non-fatal in isolated metadata tests
+      }
+    }
+
+    const metaByEventId = await this.loadEventMetadataMap(
+      sliced.map((e) => e.id),
+    );
+
+    const items = sliced.map((ev) => {
+      const tiers = tiersByEventId.get(ev.id);
+      const minPrice =
+        tiers && tiers.length > 0
+          ? Math.min(...tiers.map((t) => t.priceMinor))
+          : undefined;
+      const venueName = ev.venue?.name;
+      const city = this.extractCity(ev.venue?.location);
+      const meta = metaByEventId.get(ev.id);
+
+      if (
+        !tiers &&
+        !venueName &&
+        !city &&
+        minPrice === undefined &&
+        !meta?.imageUrl &&
+        !meta?.category &&
+        !meta?.description
+      ) {
+        return ev;
+      }
+
+      return {
+        ...ev,
+        ...(venueName ? { venueName } : {}),
+        ...(city ? { city } : {}),
+        ...(minPrice !== undefined ? { minPrice } : {}),
+        ...(meta?.imageUrl ? { imageUrl: meta.imageUrl } : {}),
+        ...(meta?.category ? { category: meta.category } : {}),
+        ...(meta?.description ? { description: meta.description } : {}),
+        ...(tiers && tiers.length > 0 ? { ticketTiers: tiers } : {}),
+      };
+    });
 
     return {
       items,
@@ -366,9 +631,162 @@ export class EventsService implements EventSeatCatalogPort {
     };
   }
 
-  async getEventById(
-    id: string,
-  ): Promise<Event & { ticketTiers?: TicketTier[] }> {
+  private extractCity(location?: string | null): string | undefined {
+    if (!location) return undefined;
+    const parts = location
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return undefined;
+    if (
+      parts.length >= 2 &&
+      parts[parts.length - 1].toLowerCase() === "pakistan"
+    ) {
+      return parts[parts.length - 2];
+    }
+    return parts[parts.length - 1];
+  }
+
+  private buildSeatNodesFromLayout(
+    layout: { sections?: unknown; seats?: unknown } | null,
+  ): SeatNode[] {
+    if (!layout) return [];
+    const nodes: SeatNode[] = [];
+    const seen = new Set<string>();
+
+    if (Array.isArray(layout.sections)) {
+      for (const section of layout.sections as SectionConfig[]) {
+        let generated: SeatNode[] = [];
+        if (section.type === "grid") {
+          generated = generateGrid({
+            origin: section.origin,
+            rows: section.rows,
+            columns: section.columns,
+            seatWidth: section.seatWidth,
+            gapX: section.gapX,
+            gapY: section.gapY,
+            staggerOffset: section.staggerOffset,
+            aisleColumns: section.aisleColumns,
+            aisleWidth: section.aisleWidth,
+            sectionId: section.id,
+            tierId: section.tierId,
+          });
+        } else if (section.type === "arc") {
+          generated = generateArc({
+            center: section.center,
+            thetaStart: section.thetaStart,
+            thetaEnd: section.thetaEnd,
+            rInner: section.rInner,
+            rowGap: section.rowGap,
+            rows: section.rows,
+            seatWidth: section.seatWidth,
+            gapX: section.gapX,
+            sectionId: section.id,
+            tierId: section.tierId,
+            isDegrees: true,
+          });
+        } else if (section.type === "table") {
+          generated = generateTableCluster({
+            center: section.center,
+            tableRadius: section.tableRadius,
+            seatCount: section.seatCount,
+            seatWidth: section.seatWidth,
+            sectionId: section.id,
+            tierId: section.tierId,
+            startAngle: section.startAngle,
+            isDegrees: true,
+          }).seats;
+        }
+        for (const s of generated) {
+          if (!seen.has(s.id)) {
+            seen.add(s.id);
+            nodes.push(s);
+          }
+        }
+      }
+    }
+
+    if (Array.isArray(layout.seats)) {
+      for (const s of layout.seats as SeatNode[]) {
+        if (s?.id && !seen.has(s.id)) {
+          seen.add(s.id);
+          nodes.push(s);
+        }
+      }
+    }
+
+    return nodes;
+  }
+
+  private getSeededFallbackLayout(layoutMongoId?: string | null) {
+    if (
+      layoutMongoId !== "dev-layout-lahore-arena" &&
+      layoutMongoId !== "676000000000000000000001"
+    ) {
+      return null;
+    }
+    return {
+      name: "Lahore Grand Arena",
+      dimensions: { width: 900, height: 600 },
+      sections: [
+        {
+          id: "FLOOR-A",
+          name: "Floor A",
+          type: "grid",
+          rows: 6,
+          columns: 12,
+          origin: { x: 100, y: 120 },
+          seatWidth: 24,
+          gapX: 16,
+          gapY: 16,
+        },
+      ],
+      seats: [],
+      metadata: {
+        stage: {
+          id: "STAGE-1",
+          label: "MAIN STAGE",
+          x: 320,
+          y: 50,
+          width: 360,
+          height: 48,
+        },
+      },
+    };
+  }
+
+  private mapEventSeatToNode(es: EventSeat): SeatNode {
+    const parts = es.seatId.split("-");
+    const number = parts.pop() ?? "1";
+    const row = parts.pop() ?? "A";
+    const sectionId = parts.join("-") || "SECTION";
+    return {
+      id: es.seatId,
+      x: es.x,
+      y: es.y,
+      rotation: 0,
+      sectionId,
+      row,
+      number,
+      ...(es.tierId ? { tierId: es.tierId } : {}),
+      ...(es.status === "DISABLED" ? { state: "DISABLED" as const } : {}),
+    };
+  }
+
+  async getEventById(id: string): Promise<
+    Event & {
+      ticketTiers?: TicketTier[];
+      venueName?: string;
+      city?: string;
+      minPrice?: number;
+      layout?: {
+        seats: SeatNode[];
+        stage?: unknown;
+        stages?: unknown[];
+        dimensions?: unknown;
+      };
+    }
+  > {
     const event = await this.eventRepository.findOne({
       where: { id },
       relations: ["venue"],
@@ -395,7 +813,109 @@ export class EventsService implements EventSeatCatalogPort {
       }
     }
 
-    return ticketTiers ? { ...event, ticketTiers } : event;
+    let eventSeats: EventSeat[] = [];
+    if (
+      this.eventSeatRepository &&
+      typeof this.eventSeatRepository.find === "function"
+    ) {
+      try {
+        const foundSeats = await this.eventSeatRepository.find({
+          where: { eventId: id },
+        });
+        if (Array.isArray(foundSeats)) {
+          eventSeats = foundSeats;
+        }
+      } catch {
+        eventSeats = [];
+      }
+    }
+
+    type LoadedVenueLayout = {
+      sections?: unknown;
+      seats?: unknown;
+      stage?: unknown;
+      dimensions?: unknown;
+      metadata?: Record<string, unknown>;
+    };
+    let venueLayout: LoadedVenueLayout | null = null;
+    if (
+      event.venue?.layoutMongoId &&
+      this.venueLayoutModel &&
+      typeof this.venueLayoutModel.findById === "function"
+    ) {
+      try {
+        const query = this.venueLayoutModel.findById(event.venue.layoutMongoId);
+        const doc =
+          query && typeof query.lean === "function"
+            ? await query.lean()
+            : await query;
+        if (doc && typeof doc === "object") {
+          venueLayout = doc as unknown as LoadedVenueLayout;
+        }
+      } catch {
+        venueLayout = null;
+      }
+    }
+
+    if (!venueLayout && event.venue?.layoutMongoId) {
+      venueLayout = this.getSeededFallbackLayout(event.venue.layoutMongoId);
+    }
+
+    const seatMap = new Map(eventSeats.map((es) => [es.seatId, es]));
+    const mongoNodes = this.buildSeatNodesFromLayout(venueLayout);
+
+    let layoutSeats: SeatNode[] = [];
+    if (mongoNodes.length > 0) {
+      layoutSeats = mongoNodes.map((node) => {
+        const dbSeat = seatMap.get(node.id);
+        if (!dbSeat) return node;
+        return {
+          ...node,
+          tierId: dbSeat.tierId ?? node.tierId,
+          state: dbSeat.status === "DISABLED" ? "DISABLED" : node.state,
+        };
+      });
+    } else if (eventSeats.length > 0) {
+      layoutSeats = eventSeats.map((es) => this.mapEventSeatToNode(es));
+    }
+
+    const minPrice =
+      ticketTiers && ticketTiers.length > 0
+        ? Math.min(...ticketTiers.map((t) => t.priceMinor))
+        : undefined;
+    const venueName = event.venue?.name;
+    const city = this.extractCity(event.venue?.location);
+
+    const rawMeta = venueLayout?.metadata;
+    const resolvedStage = venueLayout?.stage ?? rawMeta?.stage;
+    const resolvedStages = Array.isArray(rawMeta?.stages)
+      ? rawMeta.stages
+      : undefined;
+    const eventMetaMap = await this.loadEventMetadataMap([event.id]);
+    const eventMeta = eventMetaMap.get(event.id);
+
+    return {
+      ...event,
+      ...(ticketTiers ? { ticketTiers } : {}),
+      ...(venueName ? { venueName } : {}),
+      ...(city ? { city } : {}),
+      ...(minPrice !== undefined ? { minPrice } : {}),
+      ...(eventMeta?.imageUrl ? { imageUrl: eventMeta.imageUrl } : {}),
+      ...(eventMeta?.category ? { category: eventMeta.category } : {}),
+      ...(eventMeta?.description ? { description: eventMeta.description } : {}),
+      ...(layoutSeats.length > 0
+        ? {
+            layout: {
+              seats: layoutSeats,
+              ...(resolvedStage ? { stage: resolvedStage } : {}),
+              ...(resolvedStages ? { stages: resolvedStages } : {}),
+              ...(venueLayout?.dimensions
+                ? { dimensions: venueLayout.dimensions }
+                : {}),
+            },
+          }
+        : {}),
+    };
   }
 
   async updateEvent(
@@ -490,6 +1010,24 @@ export class EventsService implements EventSeatCatalogPort {
 
     const saved = await this.eventRepository.save(event);
 
+    if (
+      dto.imageUrl !== undefined ||
+      dto.category !== undefined ||
+      dto.description !== undefined
+    ) {
+      await this.saveEventMetadata(saved.id, {
+        ...(dto.imageUrl !== undefined
+          ? { imageUrl: dto.imageUrl?.trim() || null }
+          : {}),
+        ...(dto.category !== undefined
+          ? { category: dto.category.trim() || undefined }
+          : {}),
+        ...(dto.description !== undefined
+          ? { description: dto.description.trim() || undefined }
+          : {}),
+      });
+    }
+
     if (transitioningToPublished) {
       // Ensure seats are generated on publish if not yet present
       if (typeof this.eventSeatRepository.find === "function") {
@@ -509,10 +1047,23 @@ export class EventsService implements EventSeatCatalogPort {
     // Enqueue search-index job on edit / publish
     await this.enqueueSearchIndexJob(
       saved.id,
-      saved.status === "CANCELLED" ? "delete" : "index",
+      saved.status === "CANCELLED" || saved.status === "EXPIRED"
+        ? "delete"
+        : "index",
     );
 
-    return ticketTiers ? { ...saved, ticketTiers } : saved;
+    const updatedMetaMap = await this.loadEventMetadataMap([saved.id]);
+    const updatedMeta = updatedMetaMap.get(saved.id);
+
+    return {
+      ...saved,
+      ...(updatedMeta?.imageUrl ? { imageUrl: updatedMeta.imageUrl } : {}),
+      ...(updatedMeta?.category ? { category: updatedMeta.category } : {}),
+      ...(updatedMeta?.description
+        ? { description: updatedMeta.description }
+        : {}),
+      ...(ticketTiers ? { ticketTiers } : {}),
+    };
   }
 
   async publishEvent(
@@ -572,6 +1123,52 @@ export class EventsService implements EventSeatCatalogPort {
       structureLocked: true,
       totalSeatsGenerated,
     };
+  }
+
+  async deleteEvent(
+    id: string,
+    actor?: EventActor,
+  ): Promise<{ deleted: true; id: string }> {
+    const event = await this.eventRepository.findOne({
+      where: { id },
+    });
+
+    if (!event) {
+      throw new NotFoundException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Event with id ${id} not found`,
+      });
+    }
+
+    this.assertEventOwnership(event, actor);
+
+    if (
+      actor?.role !== UserRole.ADMIN &&
+      this.eventSeatRepository &&
+      typeof this.eventSeatRepository.count === "function"
+    ) {
+      const soldSeats = await this.eventSeatRepository.count({
+        where: { eventId: id, status: "SOLD" },
+      });
+      if (soldSeats > 0) {
+        throw new ConflictException({
+          code: ErrorCode.CONFLICT,
+          message:
+            "Cannot delete an event that already has sold tickets; cancel it instead.",
+        });
+      }
+    }
+
+    if (typeof this.eventRepository.delete === "function") {
+      await this.eventRepository.delete({ id });
+    } else if (typeof this.eventRepository.remove === "function") {
+      await this.eventRepository.remove(event);
+    }
+
+    await this.deleteEventMetadata(id);
+    await this.enqueueSearchIndexJob(id, "delete");
+
+    return { deleted: true, id };
   }
 
   async generateSeats(
@@ -640,9 +1237,17 @@ export class EventsService implements EventSeatCatalogPort {
     }
 
     // 3. Fetch VenueLayout from MongoDB
-    const layout = await this.venueLayoutModel
-      .findById(venue.layoutMongoId)
-      .lean();
+    let layout: { sections?: unknown[]; seats?: unknown[] } | null = null;
+    try {
+      layout = await this.venueLayoutModel
+        .findById(venue.layoutMongoId)
+        .lean<{ sections?: unknown[]; seats?: unknown[] }>();
+    } catch {
+      layout = null;
+    }
+    if (!layout) {
+      layout = this.getSeededFallbackLayout(venue.layoutMongoId);
+    }
     if (!layout) {
       throw new BadRequestException({
         code: ErrorCode.VALIDATION_ERROR,

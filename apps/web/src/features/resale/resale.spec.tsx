@@ -72,7 +72,7 @@ describe("Resale UI (UTB-15 web)", () => {
     expect(submittedPrice).toBe(cap);
   });
 
-  it("converts whole-number major price input (8000 -> 800000 minor units = $8,000.00)", async () => {
+  it("converts whole-number major price input (8000 -> 800000 minor units = PKR 8,000.00)", async () => {
     const user = userEvent.setup();
     const ticket = {
       id: "00000000-0000-4000-8000-000000000334",
@@ -82,7 +82,7 @@ describe("Resale UI (UTB-15 web)", () => {
       ownerId: "u-1",
       status: TicketStatus.ISSUED,
       seedVersion: 1,
-      faceValueMinor: 800000, // $8,000.00
+      faceValueMinor: 800000, // PKR 8,000.00
       createdAt: new Date("2026-12-07T00:00:00.000Z"),
       updatedAt: new Date("2026-12-07T00:00:00.000Z"),
     };
@@ -106,7 +106,7 @@ describe("Resale UI (UTB-15 web)", () => {
     await user.clear(input);
     await user.type(input, "8000");
     expect(
-      screen.getByText(/Will be listed at \$8,000\.00/i),
+      screen.getByText(/Will be listed at PKR\s*8,000\.00/i),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /publish listing/i }));

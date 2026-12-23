@@ -242,4 +242,46 @@ describe("SeatUpdatesGateway (WebSocket + JWT Auth + Multi-Replica Redis Pub/Sub
       clientOnReplica1.disconnect();
     }
   });
+
+  it("echoes requesting origin with credentials: true on Socket.io polling and allows credentialed polling connections", async () => {
+    const origin = "http://localhost:5173";
+    const res = await fetch(
+      `http://127.0.0.1:${port1}/socket.io/?EIO=4&transport=polling`,
+      {
+        headers: { Origin: origin },
+      },
+    );
+    expect(res.ok).toBe(true);
+    expect(res.headers.get("access-control-allow-origin")).toBe(origin);
+    expect(res.headers.get("access-control-allow-credentials")).toBe("true");
+
+    const client: Socket = io(`http://127.0.0.1:${port1}`, {
+      transports: ["polling", "websocket"],
+      withCredentials: true,
+      extraHeaders: { Origin: origin },
+      forceNew: true,
+      auth: { token: validToken },
+    });
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        client.once("connect", () => resolve());
+        client.once("connect_error", reject);
+      });
+
+      const joined = await new Promise<unknown>((resolve) => {
+        client.once("room:joined", (payload) => resolve(payload));
+        client.emit("room:join", {
+          eventId: "11111111-1111-4111-8111-111111111111",
+        });
+      });
+
+      expect(joined).toEqual({
+        room: "event:11111111-1111-4111-8111-111111111111",
+        eventId: "11111111-1111-4111-8111-111111111111",
+      });
+    } finally {
+      client.disconnect();
+    }
+  });
 });

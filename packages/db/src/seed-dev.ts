@@ -1,4 +1,6 @@
 import * as crypto from "crypto";
+import mongoose from "mongoose";
+import { loadEnv } from "@urticketbuddy/config";
 import { SeatState, UserRole } from "@urticketbuddy/contracts";
 import {
   AppDataSource,
@@ -12,8 +14,8 @@ import {
 
 const DEV_TENANT_ID = "10000000-0000-4000-8000-000000000001";
 const DEV_VENUE_ID = "20000000-0000-4000-8000-000000000001";
+const DEV_LAYOUT_MONGO_ID = "676000000000000000000001";
 const DEV_EVENT_1_ID = "30000000-0000-4000-8000-000000000001";
-const DEV_EVENT_2_ID = "30000000-0000-4000-8000-000000000002";
 
 const ARGON2_MEMORY_MIB = 19456;
 const ARGON2_PASSES = 2;
@@ -152,7 +154,7 @@ async function seedDev() {
     );
   }
 
-  // 3. Seed Dev Venue
+  // 3. Seed Dev Venue + Mongo VenueLayout
   const venueRepo = AppDataSource.getRepository(Venue);
   let venue = await venueRepo.findOne({ where: { id: DEV_VENUE_ID } });
   if (!venue) {
@@ -162,9 +164,66 @@ async function seedDev() {
         organizerId: DEV_TENANT_ID,
         name: "Lahore Grand Arena",
         location: "Gulberg, Lahore",
-        layoutMongoId: "dev-layout-lahore-arena",
+        layoutMongoId: DEV_LAYOUT_MONGO_ID,
       }),
     );
+  } else if (venue.layoutMongoId === "dev-layout-lahore-arena") {
+    venue.layoutMongoId = DEV_LAYOUT_MONGO_ID;
+    venue = await venueRepo.save(venue);
+  }
+
+  const targetLayoutId = venue.layoutMongoId;
+  if (mongoose.Types.ObjectId.isValid(targetLayoutId)) {
+    const mongoUri = process.env.MONGO_URI || loadEnv().MONGO_URI;
+    try {
+      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 3000 });
+      const now = new Date();
+      await mongoose.connection.collection("venue_layouts").updateOne(
+        { _id: new mongoose.Types.ObjectId(targetLayoutId) },
+        {
+          $setOnInsert: {
+            name: "Lahore Grand Arena",
+            schemaVersion: 1,
+            version: 1,
+            previousLayoutId: null,
+            dimensions: { width: 900, height: 600 },
+            sections: [
+              {
+                id: "FLOOR-A",
+                name: "Floor A",
+                type: "grid",
+                rows: 6,
+                columns: 12,
+                origin: { x: 100, y: 120 },
+                seatWidth: 24,
+                gapX: 16,
+                gapY: 16,
+              },
+            ],
+            seats: [],
+            metadata: {
+              stage: {
+                x: 250,
+                y: 24,
+                width: 400,
+                height: 52,
+                label: "MAIN STAGE",
+              },
+            },
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+        { upsert: true },
+      );
+    } catch (mongoErr) {
+      console.warn(
+        "Skipping Mongo venue_layouts seed (MongoDB unavailable):",
+        mongoErr instanceof Error ? mongoErr.message : String(mongoErr),
+      );
+    } finally {
+      await mongoose.disconnect().catch(() => undefined);
+    }
   }
 
   // 4. Seed Published Events + Tiers + Seats
@@ -172,28 +231,31 @@ async function seedDev() {
   const tierRepo = AppDataSource.getRepository(TicketTier);
   const seatRepo = AppDataSource.getRepository(EventSeat);
 
-  const sampleEvents = [
-    {
-      id: DEV_EVENT_1_ID,
-      name: "Midnight Symphony Live",
-      startTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      status: "PUBLISHED",
-      tiers: [
-        { name: "VIP Floor", priceMinor: 15000, currency: "PKR", capacity: 36 },
-        { name: "Standard", priceMinor: 7500, currency: "PKR", capacity: 36 },
-      ],
-    },
-    {
-      id: DEV_EVENT_2_ID,
-      name: "Champions T20 Night Clash",
-      startTime: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-      status: "PUBLISHED",
-      tiers: [
-        { name: "Pavilion", priceMinor: 12000, currency: "PKR", capacity: 36 },
-        { name: "General", priceMinor: 5000, currency: "PKR", capacity: 36 },
-      ],
-    },
-  ];
+  const sampleEvents =
+    process.env.SEED_DEMO_EVENT === "false"
+      ? []
+      : [
+          {
+            id: DEV_EVENT_1_ID,
+            name: "Midnight Symphony Live (Demo Seed)",
+            startTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            status: "PUBLISHED",
+            tiers: [
+              {
+                name: "VIP Floor",
+                priceMinor: 15000,
+                currency: "PKR",
+                capacity: 36,
+              },
+              {
+                name: "Standard",
+                priceMinor: 7500,
+                currency: "PKR",
+                capacity: 36,
+              },
+            ],
+          },
+        ];
 
   for (const evDef of sampleEvents) {
     let ev = await eventRepo.findOne({ where: { id: evDef.id } });
@@ -268,7 +330,7 @@ async function seedDev() {
     );
   }
   console.info(
-    `Venue:     ${venue.name} (${venue.id}) | Events: ${DEV_EVENT_1_ID}, ${DEV_EVENT_2_ID} (72 seats each)\n`,
+    `Venue:     ${venue.name} (${venue.id}) | Demo seed events: ${sampleEvents.length} (${DEV_EVENT_1_ID})\n`,
   );
 
   await AppDataSource.destroy();

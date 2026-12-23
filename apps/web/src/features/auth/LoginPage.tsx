@@ -120,30 +120,35 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-border" />
-            <span className="font-mono text-[11px] uppercase tracking-label text-content-muted">
-              or
-            </span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
+          {env.VITE_GOOGLE_OAUTH_ENABLED && (
+            <>
+              <div className="my-6 flex items-center gap-3">
+                <div className="h-px flex-1 bg-border" />
+                <span className="font-mono text-[11px] uppercase tracking-label text-content-muted">
+                  or
+                </span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
 
-          <a
-            href={googleAuthUrl}
-            className={buttonClasses(
-              "secondary",
-              "lg",
-              "w-full border-border bg-surface hover:border-content hover:bg-surface-muted hover:text-content",
-            )}
-          >
-            <GoogleIcon />
-            <span>Continue with Google</span>
-          </a>
+              <a
+                href={googleAuthUrl}
+                className={buttonClasses(
+                  "secondary",
+                  "lg",
+                  "w-full border-border bg-surface hover:border-content hover:bg-surface-muted hover:text-content",
+                )}
+              >
+                <GoogleIcon />
+                <span>Continue with Google</span>
+              </a>
+            </>
+          )}
 
           <p className="mt-6 text-center text-sm text-content-muted">
             New to UrTicketBuddy?{" "}
             <Link
               to="/register"
+              state={location.state}
               className="link-draw font-semibold text-accent"
             >
               Create an account

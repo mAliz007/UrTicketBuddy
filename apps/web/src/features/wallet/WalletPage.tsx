@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ResaleListingStatus,
   TicketListResponseSchema,
   TicketStatus,
+  UserRole,
   type TicketResponse,
 } from "@urticketbuddy/contracts";
 import { api } from "@/lib/api";
+import { useAuthStore } from "@/stores/authStore";
 import { API_ENDPOINTS } from "@/lib/endpoints";
-import { formatMoney } from "@/lib/format";
+import { formatLocalDateTime, formatMoney } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
 import {
   Badge,
@@ -33,11 +35,23 @@ export interface WalletPageProps {
 }
 
 export function WalletPage({ onOpenResale }: WalletPageProps) {
+  const qc = useQueryClient();
+  const user = useAuthStore((s) => s.user);
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
   const [resaleTicket, setResaleTicket] = useState<TicketResponse | null>(null);
+  const [rotateStatus, setRotateStatus] = useState<string | null>(null);
   const [justListedIds, setJustListedIds] = useState<Set<string>>(
     () => new Set(),
   );
+
+  const rotateKeyMutation = useMutation({
+    mutationFn: (ticketId: string) =>
+      api.patch(API_ENDPOINTS.tickets.rotateKey(ticketId)),
+    onSuccess: () => {
+      setRotateStatus("Ticket QR cryptographic seed rotated.");
+      void qc.invalidateQueries({ queryKey: queryKeys.tickets.all });
+    },
+  });
 
   const { data, isLoading, isError, refetch } = useQuery<TicketResponse[]>({
     queryKey: queryKeys.tickets.myList(),
@@ -94,6 +108,15 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
         </Link>
       </header>
 
+      {rotateStatus && (
+        <div
+          role="status"
+          className="rounded-md border border-l-4 border-border border-l-emerald-500 bg-surface-elevated px-4 py-3 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+        >
+          {rotateStatus}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="grid gap-6 sm:grid-cols-2">
           <Skeleton className="h-72 w-full rounded-md" />
@@ -149,8 +172,13 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
                   style={{ "--notch-y": "144px" } as React.CSSProperties}
                 >
                   <EventPoster
-                    title={`PASS ${ticket.id.slice(0, 4)}`}
-                    category="Admit One"
+                    title={ticket.eventName ?? `PASS ${ticket.id.slice(0, 4)}`}
+                    category={ticket.venueName ?? "Admit One"}
+                    subtitle={
+                      ticket.eventStartTime
+                        ? formatLocalDateTime(ticket.eventStartTime)
+                        : undefined
+                    }
                     badgeText={
                       isListedForResale
                         ? "Listed"
@@ -165,11 +193,20 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
 
                   <div className="space-y-4 p-5">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <p className="label-mono">Ticket Reference</p>
-                        <p className="mt-0.5 font-mono text-sm font-bold text-content">
-                          #{ticket.id.slice(0, 8).toUpperCase()}
+                        <p className="mt-0.5 truncate font-display text-sm font-extrabold text-content">
+                          {ticket.eventName ??
+                            `#${ticket.id.slice(0, 8).toUpperCase()}`}
                         </p>
+                        {ticket.venueName && (
+                          <p className="mt-0.5 truncate text-xs text-content-muted">
+                            {ticket.venueName}
+                            {ticket.eventStartTime
+                              ? ` · ${formatLocalDateTime(ticket.eventStartTime)}`
+                              : ""}
+                          </p>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         {isListedForResale && (
@@ -193,13 +230,16 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
                       <div>
                         <p className="label-mono">Face Value</p>
                         <p className="mt-0.5 font-mono text-sm font-bold text-content tabular">
-                          {formatMoney(ticket.faceValueMinor)}
+                          {formatMoney(
+                            ticket.faceValueMinor,
+                            ticket.currency ?? "PKR",
+                          )}
                         </p>
                       </div>
                       <div>
                         <p className="label-mono">Seat / Entry</p>
                         <p className="mt-0.5 truncate font-mono text-sm font-bold text-content">
-                          {ticket.eventSeatId || "GENERAL"}
+                          {ticket.seatLabel || ticket.eventSeatId || "GENERAL"}
                         </p>
                       </div>
                     </div>
@@ -249,6 +289,19 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
                           }
                         >
                           List for Resale
+                        </Button>
+                      )}
+                      {isIssued && user?.role === UserRole.ADMIN && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          loading={
+                            rotateKeyMutation.isPending &&
+                            rotateKeyMutation.variables === ticket.id
+                          }
+                          onClick={() => rotateKeyMutation.mutate(ticket.id)}
+                        >
+                          Rotate QR Key
                         </Button>
                       )}
                     </div>

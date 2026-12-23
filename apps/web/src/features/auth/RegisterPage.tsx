@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { RegisterRequestSchema } from "@urticketbuddy/contracts";
 import { Button, Input, buttonClasses } from "@/components/ui";
 import { ApiError } from "@/lib/api";
@@ -8,9 +8,16 @@ import { API_ENDPOINTS } from "@/lib/endpoints";
 import { env } from "@/lib/env";
 import { GoogleIcon } from "./GoogleIcon";
 
+interface LocationState {
+  from?: { pathname?: string };
+}
+
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo =
+    (location.state as LocationState | null)?.from?.pathname ?? "/";
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -53,7 +60,7 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register(parsed.data);
-      navigate("/", { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setFormError(err.message);
@@ -138,29 +145,37 @@ export function RegisterPage() {
             </Button>
           </form>
 
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-border" />
-            <span className="font-mono text-[11px] uppercase tracking-label text-content-muted">
-              or
-            </span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
+          {env.VITE_GOOGLE_OAUTH_ENABLED && (
+            <>
+              <div className="my-6 flex items-center gap-3">
+                <div className="h-px flex-1 bg-border" />
+                <span className="font-mono text-[11px] uppercase tracking-label text-content-muted">
+                  or
+                </span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
 
-          <a
-            href={googleAuthUrl}
-            className={buttonClasses(
-              "secondary",
-              "lg",
-              "w-full border-border bg-surface hover:border-content hover:bg-surface-muted hover:text-content",
-            )}
-          >
-            <GoogleIcon />
-            <span>Continue with Google</span>
-          </a>
+              <a
+                href={googleAuthUrl}
+                className={buttonClasses(
+                  "secondary",
+                  "lg",
+                  "w-full border-border bg-surface hover:border-content hover:bg-surface-muted hover:text-content",
+                )}
+              >
+                <GoogleIcon />
+                <span>Continue with Google</span>
+              </a>
+            </>
+          )}
 
           <p className="mt-6 text-center text-sm text-content-muted">
             Already have an account?{" "}
-            <Link to="/login" className="link-draw font-semibold text-accent">
+            <Link
+              to="/login"
+              state={location.state}
+              className="link-draw font-semibold text-accent"
+            >
               Sign in
             </Link>
           </p>

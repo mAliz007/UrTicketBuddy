@@ -49,7 +49,7 @@ export class MediaService {
       const issue = parseResult.error.issues[0];
       if (
         issue?.path?.includes("mimeType") ||
-        !ALLOWED_MEDIA_MIME_TYPES.includes(dto.mimeType as any)
+        !(ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(dto.mimeType)
       ) {
         throw new BadRequestException({
           code: ErrorCode.INVALID_FILE_TYPE,
@@ -254,7 +254,11 @@ export class MediaService {
     // If a specific MIME type was supplied, it must strictly match the signed token
     if (mimeType) {
       const normalizedMime = mimeType.split(";")[0].trim().toLowerCase();
-      if (!ALLOWED_MEDIA_MIME_TYPES.includes(normalizedMime as any)) {
+      if (
+        !(ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(
+          normalizedMime,
+        )
+      ) {
         return false;
       }
       const expected = this.generateLocalToken(

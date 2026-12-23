@@ -73,7 +73,7 @@ describe("MediaService", () => {
       await expect(
         service.generateUploadUrl({
           filename: "malicious.exe",
-          mimeType: "application/x-msdownload" as any,
+          mimeType: "application/x-msdownload" as unknown as "image/png",
           fileSize: 1024,
           purpose: MediaPurpose.ATTACHMENT,
         }),

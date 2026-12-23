@@ -71,6 +71,33 @@ export class AuditService {
     const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 20));
     const skip = (page - 1) * pageSize;
 
+    if (
+      !query.action &&
+      typeof this.auditLogRepository.createQueryBuilder === "function"
+    ) {
+      const qb = this.auditLogRepository
+        .createQueryBuilder("log")
+        .where("log.action NOT LIKE 'POST /%'")
+        .andWhere("log.action NOT LIKE 'PUT /%'")
+        .andWhere("log.action NOT LIKE 'PATCH /%'")
+        .andWhere("log.action NOT LIKE 'DELETE /%'")
+        .andWhere("log.action NOT LIKE 'GET /%'");
+      if (query.actorId) {
+        qb.andWhere("log.actorId = :actorId", { actorId: query.actorId });
+      }
+      if (query.entityType) {
+        qb.andWhere("log.entityType = :entityType", {
+          entityType: query.entityType,
+        });
+      }
+      const [items, total] = await qb
+        .orderBy("log.createdAt", "DESC")
+        .skip(skip)
+        .take(pageSize)
+        .getManyAndCount();
+      return { items, page, pageSize, total };
+    }
+
     const where: FindOptionsWhere<AuditLog> = {};
     if (query.actorId) {
       where.actorId = query.actorId;

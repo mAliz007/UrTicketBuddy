@@ -48,6 +48,11 @@ export const TicketResponseSchema = z.object({
   status: z.nativeEnum(TicketStatus),
   seedVersion: z.number().int(),
   faceValueMinor: z.number().int(),
+  eventName: z.string().optional(),
+  venueName: z.string().optional(),
+  eventStartTime: z.union([z.string(), z.date()]).optional(),
+  seatLabel: z.string().optional(),
+  currency: z.string().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 });

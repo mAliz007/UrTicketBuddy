@@ -140,12 +140,16 @@ export interface ActiveHoldCart {
   eventTitle: string;
   seatIds: string[];
   unitPriceMinor: number;
+  seatPricesMinor?: Record<string, number>;
+  currency: string;
   expiresAt: number | null;
   setCart: (cart: {
     eventId: string;
     eventTitle: string;
     seatIds: string[];
     unitPriceMinor: number;
+    seatPricesMinor?: Record<string, number>;
+    currency?: string;
     expiresAt: number | null;
   }) => void;
   clearCart: () => void;
@@ -156,14 +160,22 @@ export const useSeatHoldCartStore = create<ActiveHoldCart>((set) => ({
   eventTitle: "",
   seatIds: [],
   unitPriceMinor: 5000,
+  seatPricesMinor: undefined,
+  currency: "PKR",
   expiresAt: null,
-  setCart: (cart) => set(cart),
+  setCart: (cart) =>
+    set({
+      ...cart,
+      currency: cart.currency ?? "PKR",
+    }),
   clearCart: () =>
     set({
       eventId: null,
       eventTitle: "",
       seatIds: [],
       unitPriceMinor: 5000,
+      seatPricesMinor: undefined,
+      currency: "PKR",
       expiresAt: null,
     }),
 }));

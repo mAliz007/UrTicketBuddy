@@ -18,12 +18,16 @@ import { Ticket } from "@urticketbuddy/db";
 
 describe("GateService", () => {
   let service: GateService;
-  let mockTicketRepo: any;
-  let mockGateScanRepo: any;
-  let mockEventRepo: any;
-  let mockRedisClient: any;
-  let mockBloomService: any;
-  let mockTicketsService: any;
+  let mockTicketRepo: { findOne: jest.Mock; update: jest.Mock };
+  let mockGateScanRepo: {
+    create: jest.Mock;
+    save: jest.Mock;
+    count: jest.Mock;
+  };
+  let mockEventRepo: { findOne: jest.Mock };
+  let mockRedisClient: { set: jest.Mock; del: jest.Mock; exists: jest.Mock };
+  let mockBloomService: { mightExist: jest.Mock };
+  let mockTicketsService: { verifyToken: jest.Mock };
 
   const eventId = "11111111-1111-1111-1111-111111111111";
   const otherEventId = "99999999-9999-9999-9999-999999999999";
@@ -40,9 +44,9 @@ describe("GateService", () => {
     faceValueMinor: 100000,
     createdAt: new Date(),
     updatedAt: new Date(),
-    event: null as any,
-    eventSeat: null as any,
-    order: null as any,
+    event: null as unknown as Ticket["event"],
+    eventSeat: null as unknown as Ticket["eventSeat"],
+    order: null as unknown as Ticket["order"],
   };
 
   const validWindow = Math.floor(Date.now() / 1000 / 30);
@@ -52,22 +56,24 @@ describe("GateService", () => {
 
   beforeEach(async () => {
     mockTicketRepo = {
-      findOne: jest.fn(async ({ where }: any) => {
+      findOne: jest.fn(async ({ where }: { where: { id: string } }) => {
         if (where.id === sampleTicket.id) {
           return { ...sampleTicket };
         }
         return null;
       }),
-      update: jest.fn(async ({ id, status }: any) => {
-        if (id === sampleTicket.id && status === TicketStatus.ISSUED) {
-          return { affected: 1 };
-        }
-        return { affected: 0 };
-      }),
+      update: jest.fn(
+        async ({ id, status }: { id: string; status: TicketStatus }) => {
+          if (id === sampleTicket.id && status === TicketStatus.ISSUED) {
+            return { affected: 1 };
+          }
+          return { affected: 0 };
+        },
+      ),
     };
 
     mockEventRepo = {
-      findOne: jest.fn(async ({ where }: any) => {
+      findOne: jest.fn(async ({ where }: { where: { id: string } }) => {
         if (where.id === eventId || where.id === otherEventId) {
           return {
             id: where.id,
@@ -80,12 +86,12 @@ describe("GateService", () => {
     };
 
     mockGateScanRepo = {
-      create: jest.fn((dto: any) => ({
+      create: jest.fn((dto: Record<string, unknown>) => ({
         id: "scan-uuid-123",
         scannedAt: new Date(),
         ...dto,
       })),
-      save: jest.fn(async (entity: any) => entity),
+      save: jest.fn(async (entity: Record<string, unknown>) => entity),
       count: jest.fn(async () => 10),
     };
 

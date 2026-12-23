@@ -71,6 +71,7 @@ export const SearchEventItemSchema = z.object({
   status: z.string(),
   venueId: z.string().uuid(),
   venueName: z.string().optional(),
+  imageUrl: z.string().optional(),
   location: EventSearchGeoPointSchema.nullable().optional(),
   minPrice: z.number().nonnegative(),
   maxPrice: z.number().nonnegative(),

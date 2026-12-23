@@ -39,7 +39,7 @@ export const envSchema = z
     POSTGRES_PASSWORD: z.string().default("postgres"),
     POSTGRES_DB: z.string().default("urticketbuddy"),
     POSTGRES_DIRECT_PORT: z.coerce.number().default(5432),
-    POSTGRES_SSL: z.coerce.boolean().default(false),
+    POSTGRES_SSL: parseBooleanEnv(false),
 
     // MongoDB
     MONGO_URI: z.string().default("mongodb://localhost:27017/urticketbuddy"),
@@ -85,7 +85,7 @@ export const envSchema = z
     S3_ENDPOINT: z.string().optional(),
     S3_ACCESS_KEY_ID: z.string().optional(),
     S3_SECRET_ACCESS_KEY: z.string().optional(),
-    S3_FORCE_PATH_STYLE: z.coerce.boolean().default(true),
+    S3_FORCE_PATH_STYLE: parseBooleanEnv(true),
     CDN_BASE_URL: z.string().default("http://localhost:3000/media"),
 
     // CORS Allowed Origins (comma-separated origins)
@@ -118,6 +118,34 @@ export const envSchema = z
       message:
         "Production deployment must set a unique, non-default MASTER_TICKET_SECRET in environment",
       path: ["MASTER_TICKET_SECRET"],
+    },
+  )
+  .refine(
+    (data) => {
+      if (data.NODE_ENV === "production") {
+        return data.JWT_SECRET !== "development-jwt-secret-min-16-characters";
+      }
+      return true;
+    },
+    {
+      message:
+        "Production deployment must set a unique, non-default JWT_SECRET in environment",
+      path: ["JWT_SECRET"],
+    },
+  )
+  .refine(
+    (data) => {
+      if (data.NODE_ENV === "production") {
+        return (
+          data.JWT_REFRESH_SECRET !== "development-jwt-refresh-secret-min-16"
+        );
+      }
+      return true;
+    },
+    {
+      message:
+        "Production deployment must set a unique, non-default JWT_REFRESH_SECRET in environment",
+      path: ["JWT_REFRESH_SECRET"],
     },
   );
 

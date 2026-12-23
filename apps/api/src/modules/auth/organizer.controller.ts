@@ -1,8 +1,11 @@
 import {
   Controller,
   Get,
+  Patch,
   Post,
+  Param,
   Body,
+  ParseUUIDPipe,
   UseGuards,
   UseInterceptors,
   HttpCode,
@@ -54,6 +57,12 @@ export class OrganizerController {
   }
 
   @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
+  @Get("gate-staff")
+  async listGateStaff(@CurrentUser() user: AuthUser) {
+    return this.authService.listGateStaff(user);
+  }
+
+  @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
   @Post("gate-staff")
   @HttpCode(HttpStatus.CREATED)
   async createGateStaff(
@@ -61,5 +70,19 @@ export class OrganizerController {
     @Body() body: CreateGateStaffRequest,
   ) {
     return this.authService.createGateStaff(user, body);
+  }
+
+  @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
+  @Patch("gate-staff/:staffId")
+  async updateGateStaffStatus(
+    @Param("staffId", new ParseUUIDPipe()) staffId: string,
+    @CurrentUser() user: AuthUser,
+    @Body() body: { isActive?: boolean },
+  ) {
+    return this.authService.setGateStaffActive(
+      user,
+      staffId,
+      Boolean(body?.isActive),
+    );
   }
 }

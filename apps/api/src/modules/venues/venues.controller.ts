@@ -45,6 +45,12 @@ export class VenuesController {
     return this.venuesService.updateVenueLayout(id, body, user);
   }
 
+  @Get()
+  @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
+  async listVenues(@CurrentUser() user?: VenueActor) {
+    return this.venuesService.listVenues(user);
+  }
+
   @Public()
   @Get(":id")
   async getVenueById(@Param("id") id: string) {

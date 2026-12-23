@@ -157,12 +157,29 @@ export class SearchService {
     }
   }
 
+  private extractCity(location?: string | null): string {
+    if (!location) return "";
+    const parts = location
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return "";
+    if (
+      parts.length >= 2 &&
+      parts[parts.length - 1].toLowerCase() === "pakistan"
+    ) {
+      return parts[parts.length - 2];
+    }
+    return parts[parts.length - 1];
+  }
+
   private async searchEventsFromPostgres(
     query: SearchEventsQuery,
   ): Promise<SearchEventsResponse> {
     const qb = this.eventRepository
       .createQueryBuilder("event")
       .leftJoinAndSelect("event.venue", "venue")
+      .leftJoinAndSelect("event.ticketTiers", "ticketTiers")
       .where("event.status = :status", { status: "PUBLISHED" });
 
     if (query.q) {
@@ -173,8 +190,8 @@ export class SearchService {
     }
 
     if (query.city) {
-      qb.andWhere("LOWER(venue.location) = LOWER(:city)", {
-        city: query.city,
+      qb.andWhere("LOWER(venue.location) LIKE :city", {
+        city: `%${query.city.toLowerCase()}%`,
       });
     }
 
@@ -200,23 +217,39 @@ export class SearchService {
 
     const [events, total] = await qb.getManyAndCount();
 
-    const items: SearchEventItem[] = events.map((event) => ({
-      id: event.id,
-      title: event.name,
-      description: "",
-      city: event.venue?.location ?? "",
-      category: "general",
-      startsAt:
-        event.startTime instanceof Date
-          ? event.startTime.toISOString()
-          : new Date(event.startTime).toISOString(),
-      status: event.status,
-      venueId: event.venueId,
-      venueName: event.venue?.name,
-      location: null,
-      minPrice: 0,
-      maxPrice: 0,
-    }));
+    const items: SearchEventItem[] = events.map((event) => {
+      const prices = Array.isArray(event.ticketTiers)
+        ? event.ticketTiers
+            .map((t) => t.priceMinor)
+            .filter((p) => typeof p === "number" && Number.isFinite(p))
+        : [];
+      const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
+      const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
+
+      return {
+        id: event.id,
+        title: event.name,
+        description: "",
+        city: this.extractCity(event.venue?.location),
+        category: "Live Event",
+        startsAt:
+          event.startTime instanceof Date
+            ? event.startTime.toISOString()
+            : new Date(event.startTime).toISOString(),
+        status: event.status,
+        venueId: event.venueId,
+        venueName: event.venue?.name,
+        location: null,
+        minPrice,
+        maxPrice,
+      };
+    });
+
+    if (query.sort === "price_asc") {
+      items.sort((a, b) => a.minPrice - b.minPrice);
+    } else if (query.sort === "price_desc") {
+      items.sort((a, b) => b.maxPrice - a.maxPrice);
+    }
 
     return {
       items,

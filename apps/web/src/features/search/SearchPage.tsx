@@ -58,6 +58,7 @@ export function SearchPage() {
     Math.max(1, Number(searchParams.get("page") ?? "1") || 1),
   );
   const [appliedQuery, setAppliedQuery] = useState(searchParams.get("q") ?? "");
+  const [defaultUpcomingFrom] = useState(() => new Date().toISOString());
 
   const lat = parseOptionalNumber(latInput);
   const lng = parseOptionalNumber(lngInput);
@@ -108,7 +109,7 @@ export function SearchPage() {
       q: appliedQuery,
       city,
       category,
-      from: from || undefined,
+      from: from || defaultUpcomingFrom,
       to: to || undefined,
       lat: geoIncomplete ? undefined : lat,
       lng: geoIncomplete ? undefined : lng,
@@ -369,6 +370,7 @@ export function SearchPage() {
                       title={ev.title}
                       category={ev.category}
                       subtitle={ev.city}
+                      imageUrl={(ev as { imageUrl?: string }).imageUrl}
                       seed={ev.id}
                     />
 

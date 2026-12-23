@@ -53,8 +53,9 @@ describe("AdminService (Unit Tests)", () => {
   };
 
   const mockDataSource = {
-    transaction: jest.fn(async (cb: (mgr: any) => Promise<any>) =>
-      cb(mockTransactionManager),
+    transaction: jest.fn(
+      async (cb: (mgr: typeof mockTransactionManager) => Promise<unknown>) =>
+        cb(mockTransactionManager),
     ),
   };
 

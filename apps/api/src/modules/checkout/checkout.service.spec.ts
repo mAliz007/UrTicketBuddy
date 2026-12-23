@@ -14,6 +14,7 @@ describe("CheckoutService", () => {
   };
   const mockRedisScripts = {
     holdSeats: jest.fn(),
+    releaseSeats: jest.fn(),
   };
 
   const eventId = "11111111-1111-4111-8111-111111111111";
@@ -99,5 +100,20 @@ describe("CheckoutService", () => {
       >;
       expect(response.code).toBe(ErrorCode.SEAT_ALREADY_HELD);
     }
+  });
+
+  it("throws 409 Conflict from releaseSeats when success is false without ok: false", async () => {
+    mockRedisScripts.releaseSeats.mockResolvedValue({
+      success: false,
+      code: ErrorCode.SEAT_NOT_HELD_BY_YOU,
+      failedSeats: ["sec1-A-1"],
+    });
+
+    await expect(
+      service.releaseSeats(userId, eventId, ["sec1-A-1"]),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+    });
+    expect(mockRedis.publish).not.toHaveBeenCalled();
   });
 });

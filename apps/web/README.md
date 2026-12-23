@@ -46,7 +46,7 @@ The web application is containerized using a two-stage Alpine Dockerfile ([`apps
 
 - `src/features/<feature>`: Feature modules (see [`src/features/README.md`](src/features/README.md), including [`auth`](src/features/auth/README.md), [`marketing`](src/features/marketing/README.md), [`events`](src/features/events/README.md), [`search`](src/features/search/README.md))
 - `src/components/ui`: Accessible design-system component kit (`Button`, `Input`, `Select`, `Modal`, `Toast`, `Skeleton`, `Table`, `Badge`, `Spinner`, `ErrorBoundary`)
-- `src/layouts`: Route-group shells (`PublicLayout`, `CustomerLayout`, `OrganizerLayout`, `GateLayout`, `AdminLayout`)
+- `src/layouts`: Route-group shells (`PublicLayout`, `CustomerLayout`, `OrganizerLayout`, `GateLayout`)
 - `src/routes`: Lazy-loaded route tables per group (`public`, `customer`, `organizer`, `gate`, `admin`) + 404
 - `src/lib`: Zod-validated `env.ts`, `endpoints.ts`, `api.ts` (401 cookie-refresh retry + error envelope parser), `auth.ts`, `socket.ts`, `query.ts`, `format.ts`
 - `src/stores`: Client-only Zustand stores (see [`src/stores/README.md`](src/stores/README.md))

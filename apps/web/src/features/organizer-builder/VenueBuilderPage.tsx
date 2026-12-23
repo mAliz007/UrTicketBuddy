@@ -1,22 +1,36 @@
 import React, { lazy, Suspense, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import type { Point, SectionConfig } from "@urticketbuddy/contracts";
 import { ApiError, api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { cn, formatMoney } from "@/lib/format";
-import { Badge, Button, Input, Select, Skeleton } from "@/components/ui";
 import {
+  Badge,
+  Button,
+  Input,
+  Select,
+  Skeleton,
+  buttonClasses,
+} from "@/components/ui";
+import {
+  VENUE_TEMPLATES,
   buildVenueLayoutFromDocument,
   commitBuilderChange,
   createBuilderHistory,
   createDefaultArcSection,
   createDefaultGridSection,
+  createDefaultStage,
   createDefaultTableSection,
   exportBuilderJson,
   generateBuilderSeats,
+  getNextSectionNumber,
+  getNextStageNumber,
   importBuilderJson,
   redoBuilder,
   undoBuilder,
+  type BuilderStage,
+  type VenueTemplatePreset,
 } from "./builderStore";
 
 const VenueBuilderCanvas = lazy(() => import("./VenueBuilderCanvas"));
@@ -24,6 +38,11 @@ const VenueBuilderCanvas = lazy(() => import("./VenueBuilderCanvas"));
 export function VenueBuilderPage() {
   const [history, setHistory] = useState(() => createBuilderHistory());
   const doc = history.present;
+  const [location, setLocation] = useState("Lahore, Pakistan");
+  const [copiedVenueId, setCopiedVenueId] = useState(false);
+  const [selectedStageId, setSelectedStageId] = useState<string | null>(
+    doc.stages[0]?.id ?? null,
+  );
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     doc.sections[0]?.id ?? null,
   );
@@ -39,6 +58,8 @@ export function VenueBuilderPage() {
   );
 
   const seats = useMemo(() => generateBuilderSeats(doc), [doc]);
+  const selectedStage =
+    doc.stages.find((st) => st.id === selectedStageId) ?? null;
   const selectedSection =
     doc.sections.find((s) => s.id === selectedSectionId) ?? null;
 
@@ -69,6 +90,7 @@ export function VenueBuilderPage() {
       }
       return api.post<{ id: string }>(API_ENDPOINTS.venues.create, {
         name: doc.name,
+        location: location.trim() || "Lahore, Pakistan",
         layout,
       });
     },
@@ -93,18 +115,82 @@ export function VenueBuilderPage() {
   });
 
   const handleAddSection = (kind: "grid" | "arc" | "table") => {
-    const nextIdx = doc.sections.length + 1;
+    const prefix = kind === "grid" ? "GRID" : kind === "arc" ? "ARC" : "TBL";
+    const nextIdx = getNextSectionNumber(doc.sections, prefix);
+    const existingArcCount = doc.sections.filter(
+      (s) => s.type === "arc",
+    ).length;
     const section: SectionConfig =
       kind === "grid"
         ? createDefaultGridSection(nextIdx)
         : kind === "arc"
-          ? createDefaultArcSection(nextIdx)
+          ? createDefaultArcSection(nextIdx, existingArcCount)
           : createDefaultTableSection(nextIdx);
     updateDoc((prev) => ({
       ...prev,
       sections: [...prev.sections, section],
     }));
     setSelectedSectionId(section.id);
+  };
+
+  const handleApplyTemplate = (preset: VenueTemplatePreset) => {
+    const nextDoc = preset.create();
+    updateDoc((prev) => ({
+      ...nextDoc,
+      venueId: prev.venueId,
+    }));
+    setSelectedStageId(nextDoc.stages[0]?.id ?? null);
+    setSelectedSectionId(nextDoc.sections[0]?.id ?? null);
+    setSelectedSeatIds(new Set());
+    setSaveMessage(null);
+    setValidationDetails(null);
+  };
+
+  const handleAddStage = () => {
+    const nextIdx = getNextStageNumber(doc.stages);
+    const stage = createDefaultStage(nextIdx);
+    updateDoc((prev) => {
+      const nextStages = [...prev.stages, stage];
+      return {
+        ...prev,
+        stages: nextStages,
+        stage: nextStages[0]
+          ? { x: nextStages[0].x, y: nextStages[0].y }
+          : prev.stage,
+      };
+    });
+    setSelectedStageId(stage.id);
+  };
+
+  const updateSelectedStage = (patch: Partial<BuilderStage>) => {
+    if (!selectedStageId) return;
+    updateDoc((prev) => {
+      const nextStages = prev.stages.map((st) =>
+        st.id === selectedStageId ? { ...st, ...patch } : st,
+      );
+      return {
+        ...prev,
+        stages: nextStages,
+        stage: nextStages[0]
+          ? { x: nextStages[0].x, y: nextStages[0].y }
+          : prev.stage,
+      };
+    });
+  };
+
+  const handleDeleteStage = (stageId: string) => {
+    const nextSelected = doc.stages.find((st) => st.id !== stageId)?.id ?? null;
+    updateDoc((prev) => {
+      const remaining = prev.stages.filter((st) => st.id !== stageId);
+      return {
+        ...prev,
+        stages: remaining,
+        stage: remaining[0]
+          ? { x: remaining[0].x, y: remaining[0].y }
+          : prev.stage,
+      };
+    });
+    setSelectedStageId(nextSelected);
   };
 
   const handleAddObstruction = () => {
@@ -137,8 +223,19 @@ export function VenueBuilderPage() {
     }));
   };
 
-  const handleMoveStage = (pos: Point) => {
-    updateDoc((prev) => ({ ...prev, stage: pos }));
+  const handleMoveStage = (stageId: string, pos: Point) => {
+    updateDoc((prev) => {
+      const nextStages = prev.stages.map((st) =>
+        st.id === stageId ? { ...st, x: pos.x, y: pos.y } : st,
+      );
+      return {
+        ...prev,
+        stages: nextStages,
+        stage: nextStages[0]
+          ? { x: nextStages[0].x, y: nextStages[0].y }
+          : prev.stage,
+      };
+    });
   };
 
   const handleMoveSection = (sectionId: string, pos: Point) => {
@@ -292,6 +389,7 @@ export function VenueBuilderPage() {
     try {
       const imported = importBuilderJson(jsonBuffer);
       updateDoc(() => imported);
+      setSelectedStageId(imported.stages[0]?.id ?? null);
       setSelectedSectionId(imported.sections[0]?.id ?? null);
       setJsonError(null);
       setJsonDrawerOpen(false);
@@ -371,42 +469,108 @@ export function VenueBuilderPage() {
         </div>
       )}
 
-      {/* Generator Bar */}
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-border bg-surface-elevated p-4">
-        <div className="w-full max-w-xs">
-          <Input
-            label="Venue name"
-            value={doc.name}
-            onChange={(e) =>
-              updateDoc((prev) => ({ ...prev, name: e.target.value }))
-            }
-          />
+      {doc.venueId && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-strong bg-surface-elevated px-4 py-3 text-xs"
+        >
+          <div className="space-y-0.5">
+            <p className="label-mono">Saved Venue ID</p>
+            <p className="font-mono font-bold text-content">{doc.venueId}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (navigator?.clipboard?.writeText) {
+                  void navigator.clipboard.writeText(doc.venueId!).then(() => {
+                    setCopiedVenueId(true);
+                    window.setTimeout(() => setCopiedVenueId(false), 2000);
+                  });
+                }
+              }}
+            >
+              {copiedVenueId ? "Copied!" : "Copy Venue ID"}
+            </Button>
+            <Link
+              to={`/organizer/events?venueId=${encodeURIComponent(doc.venueId)}`}
+              className={buttonClasses("primary", "sm")}
+            >
+              Create Event at This Venue
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => handleAddSection("grid")}
-          >
-            + Grid
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => handleAddSection("arc")}
-          >
-            + Arc
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => handleAddSection("table")}
-          >
-            + Table Cluster
-          </Button>
-          <Button size="sm" variant="secondary" onClick={handleAddObstruction}>
-            + Obstruction
-          </Button>
+      )}
+
+      {/* Generator Bar */}
+      <div className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="grid w-full max-w-xl gap-3 sm:grid-cols-2">
+            <Input
+              label="Venue name"
+              value={doc.name}
+              onChange={(e) =>
+                updateDoc((prev) => ({ ...prev, name: e.target.value }))
+              }
+            />
+            <Input
+              label="City / Location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Lahore, Pakistan"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={handleAddStage}>
+              + Stage
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => handleAddSection("grid")}
+            >
+              + Grid
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => handleAddSection("arc")}
+            >
+              + Arc
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => handleAddSection("table")}
+            >
+              + Table Cluster
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleAddObstruction}
+            >
+              + Obstruction
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          <span className="label-mono mr-1">Venue Templates:</span>
+          {VENUE_TEMPLATES.map((preset) => (
+            <Button
+              key={preset.id}
+              type="button"
+              size="sm"
+              variant="ghost"
+              title={preset.description}
+              onClick={() => handleApplyTemplate(preset)}
+              className="border border-border bg-surface text-xs hover:border-content"
+            >
+              {preset.name}
+            </Button>
+          ))}
         </div>
       </div>
 
@@ -419,8 +583,10 @@ export function VenueBuilderPage() {
             <VenueBuilderCanvas
               doc={doc}
               seats={seats}
+              selectedStageId={selectedStageId}
               selectedSectionId={selectedSectionId}
               selectedSeatIds={selectedSeatIds}
+              onSelectStage={setSelectedStageId}
               onSelectSection={setSelectedSectionId}
               onToggleSeat={handleToggleSeat}
               onMoveStage={handleMoveStage}
@@ -468,6 +634,117 @@ export function VenueBuilderPage() {
               </p>
             </div>
           </div>
+
+          <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-extrabold text-content">
+                Stages ({doc.stages.length})
+              </h2>
+              <Button size="sm" variant="secondary" onClick={handleAddStage}>
+                + Stage
+              </Button>
+            </div>
+            {doc.stages.length === 0 ? (
+              <p className="text-xs text-content-muted">
+                No stages placed. Click + Stage to add one.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {doc.stages.map((st) => {
+                  const active = st.id === selectedStageId;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setSelectedStageId(st.id)}
+                      className={cn(
+                        "focus-ring rounded-sm border px-2.5 py-1 font-mono text-xs font-medium transition-colors",
+                        active
+                          ? "border-content bg-content text-surface"
+                          : "border-border bg-surface text-content hover:border-content/50",
+                      )}
+                    >
+                      {st.label || st.id}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {selectedStage && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <div className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label="Stage Label"
+                      value={selectedStage.label}
+                      onChange={(e) =>
+                        updateSelectedStage({ label: e.target.value })
+                      }
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDeleteStage(selectedStage.id)}
+                    className="text-red-600 hover:text-red-700 dark:text-red-400"
+                  >
+                    Delete
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input
+                    label="Stage Width"
+                    type="number"
+                    min={40}
+                    unit="px"
+                    value={selectedStage.width}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        width: Math.max(40, Number(e.target.value) || 40),
+                      })
+                    }
+                  />
+                  <Input
+                    label="Stage Height"
+                    type="number"
+                    min={20}
+                    unit="px"
+                    value={selectedStage.height}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        height: Math.max(20, Number(e.target.value) || 20),
+                      })
+                    }
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input
+                    label="Stage X"
+                    type="number"
+                    unit="px"
+                    value={selectedStage.x}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        x: Number(e.target.value) || 0,
+                      })
+                    }
+                  />
+                  <Input
+                    label="Stage Y"
+                    type="number"
+                    unit="px"
+                    value={selectedStage.y}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        y: Number(e.target.value) || 0,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+          </section>
 
           <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
             <h2 className="font-display text-sm font-extrabold text-content">
@@ -896,6 +1173,117 @@ export function VenueBuilderPage() {
               </ul>
             </section>
           )}
+
+          <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-extrabold text-content">
+                Stages ({doc.stages.length})
+              </h2>
+              <Button size="sm" variant="secondary" onClick={handleAddStage}>
+                + Stage
+              </Button>
+            </div>
+            {doc.stages.length === 0 ? (
+              <p className="text-xs text-content-muted">
+                No stages placed. Click + Stage to add one.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {doc.stages.map((st) => {
+                  const active = st.id === selectedStageId;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setSelectedStageId(st.id)}
+                      className={cn(
+                        "focus-ring rounded-sm border px-2.5 py-1 font-mono text-xs font-medium transition-colors",
+                        active
+                          ? "border-content bg-content text-surface"
+                          : "border-border bg-surface text-content hover:border-content/50",
+                      )}
+                    >
+                      {st.label || st.id}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {selectedStage && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <div className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label="Stage Label"
+                      value={selectedStage.label}
+                      onChange={(e) =>
+                        updateSelectedStage({ label: e.target.value })
+                      }
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDeleteStage(selectedStage.id)}
+                    className="text-red-600 hover:text-red-700 dark:text-red-400"
+                  >
+                    Delete
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input
+                    label="Stage Width"
+                    type="number"
+                    min={40}
+                    unit="px"
+                    value={selectedStage.width}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        width: Math.max(40, Number(e.target.value) || 40),
+                      })
+                    }
+                  />
+                  <Input
+                    label="Stage Height"
+                    type="number"
+                    min={20}
+                    unit="px"
+                    value={selectedStage.height}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        height: Math.max(20, Number(e.target.value) || 20),
+                      })
+                    }
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input
+                    label="Stage X"
+                    type="number"
+                    unit="px"
+                    value={selectedStage.x}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        x: Number(e.target.value) || 0,
+                      })
+                    }
+                  />
+                  <Input
+                    label="Stage Y"
+                    type="number"
+                    unit="px"
+                    value={selectedStage.y}
+                    onChange={(e) =>
+                      updateSelectedStage({
+                        y: Number(e.target.value) || 0,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+          </section>
 
           <section className="space-y-3 rounded-md border border-border bg-surface-elevated p-4">
             <div className="flex items-center justify-between">

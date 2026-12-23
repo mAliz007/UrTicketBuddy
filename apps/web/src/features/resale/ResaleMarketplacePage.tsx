@@ -9,7 +9,14 @@ import { useAuth } from "@/lib/auth";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { formatMoney } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
-import { Badge, Button, Input, Skeleton } from "@/components/ui";
+import { usePublicEvents } from "@/features/events/eventsApi";
+import { Badge, Button, Input, Select, Skeleton } from "@/components/ui";
+
+const PAYMENT_OPTIONS = [
+  { value: "tok_visa", label: "Sandbox Test Visa (Instant)" },
+  { value: "pm_card_visa", label: "Stripe Test Mode (4242)" },
+  { value: "sp_test_token", label: "Safepay Sandbox" },
+];
 
 export interface ResaleListingItem {
   id: string;
@@ -38,12 +45,21 @@ export function ResaleMarketplacePage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [eventFilter, setEventFilter] = useState("");
+  const [paymentMethodToken, setPaymentMethodToken] = useState("tok_visa");
   const [banner, setBanner] = useState<{
     tone: "ok" | "error";
     text: string;
   } | null>(null);
   // One Idempotency-Key per listing purchase attempt, reused across network retries.
   const idempotencyKeysRef = useRef<Map<string, string>>(new Map());
+  const { data: publicEvents } = usePublicEvents({ page: 1, pageSize: 50 });
+  const eventOptions = [
+    { value: "", label: "All Events" },
+    ...(publicEvents?.items ?? []).map((ev) => ({
+      value: ev.id,
+      label: ev.title,
+    })),
+  ];
 
   const getOrCreateIdempotencyKey = (listingId: string): string => {
     const existing = idempotencyKeysRef.current.get(listingId);
@@ -83,7 +99,7 @@ export function ResaleMarketplacePage() {
   const purchaseMutation = useMutation({
     mutationFn: (listingId: string) => {
       const payload = PurchaseResaleListingSchema.parse({
-        paymentMethodToken: "tok_visa",
+        paymentMethodToken,
       });
       const idempotencyKey = getOrCreateIdempotencyKey(listingId);
       return api.post(API_ENDPOINTS.resale.purchase(listingId), payload, {
@@ -134,12 +150,30 @@ export function ResaleMarketplacePage() {
         </p>
       </header>
 
-      <div className="max-w-sm">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {eventOptions.length > 1 && (
+          <Select
+            label="Quick-Filter Event"
+            value={
+              eventOptions.some((opt) => opt.value === eventFilter)
+                ? eventFilter
+                : ""
+            }
+            onChange={(e) => setEventFilter(e.target.value)}
+            options={eventOptions}
+          />
+        )}
         <Input
           label="Filter by Event ID"
           placeholder="Optional event UUID"
           value={eventFilter}
           onChange={(e) => setEventFilter(e.target.value)}
+        />
+        <Select
+          label="Payment Method"
+          value={paymentMethodToken}
+          onChange={(e) => setPaymentMethodToken(e.target.value)}
+          options={PAYMENT_OPTIONS}
         />
       </div>
 
@@ -243,7 +277,16 @@ export function ResaleMarketplacePage() {
                           purchaseMutation.isPending &&
                           purchaseMutation.variables === item.id
                         }
-                        onClick={() => purchaseMutation.mutate(item.id)}
+                        onClick={() => {
+                          if (!user) {
+                            setBanner({
+                              tone: "error",
+                              text: "Please sign in with a customer account to purchase a resale ticket.",
+                            });
+                            return;
+                          }
+                          purchaseMutation.mutate(item.id);
+                        }}
                       >
                         Buy Resale Ticket
                       </Button>
