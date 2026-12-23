@@ -8,11 +8,10 @@ import {
 import { Server, Socket } from "socket.io";
 import { Logger } from "@nestjs/common";
 import { RoomJoinPayload, RoomLeavePayload } from "@urticketbuddy/contracts";
+import { SOCKET_CORS_OPTIONS } from "../cors.config";
 
 @WebSocketGateway({
-  cors: {
-    origin: "*",
-  },
+  cors: SOCKET_CORS_OPTIONS,
 })
 export class EventsGateway {
   @WebSocketServer()
