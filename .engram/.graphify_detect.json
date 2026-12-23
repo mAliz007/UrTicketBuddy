@@ -125,6 +125,7 @@
       "apps/api/test/venues-events.e2e-spec.ts",
       "apps/realtime/jest.config.ts",
       "apps/realtime/src/app.module.ts",
+      "apps/realtime/src/cors.config.ts",
       "apps/realtime/src/gateway/gateway.module.ts",
       "apps/realtime/src/gateway/seat-updates.gateway.ts",
       "apps/realtime/src/gateways/events.gateway.ts",
@@ -416,8 +417,8 @@
     ],
     "video": []
   },
-  "total_files": 407,
-  "total_words": 223778,
+  "total_files": 408,
+  "total_words": 223971,
   "needs_graph": true,
   "warning": null,
   "skipped_sensitive": [
@@ -434,7 +435,7 @@
   "graphifyignore_patterns": 3,
   "git": {
     "source_owner": "git",
-    "source_hash": "389a8172872cee5a2aea39787d8b532c050f4efa",
+    "source_hash": "ce24b4bda468ce81c7d2f536cd80d0ed041d7b5b",
     "branches": [
       "chore/UTB-21-security-hardening",
       "chore/UTB-21-security-hardening-auth-matrix-tests",
@@ -476,9 +477,9 @@
     "source": "configured-default",
     "root": ".",
     "git_root": ".",
-    "head": "389a8172872cee5a2aea39787d8b532c050f4efa",
+    "head": "ce24b4bda468ce81c7d2f536cd80d0ed041d7b5b",
     "candidate_count": null,
-    "included_count": 407,
+    "included_count": 408,
     "excluded_untracked_count": 0,
     "excluded_ignored_count": 0,
     "excluded_sensitive_count": 9,

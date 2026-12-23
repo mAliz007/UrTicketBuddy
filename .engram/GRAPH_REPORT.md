@@ -1,27 +1,27 @@
-# Graph Report - . (2026-12-16)
+# Graph Report - . (2026-12-18)
 
 ## Corpus Check
 
-- 407 files · ~223,778 words
+- 408 files · ~223,971 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
 
-- 1588 nodes · 2771 edges · 136 communities detected
+- 1594 nodes · 2776 edges · 137 communities detected
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
-- Edge kinds: contains: 829 · references: 535 · imports_from: 404 · imports: 384 · method: 340 · calls: 198 · re_exports: 42 · implements: 34 · inherits: 5
+- Edge kinds: contains: 832 · references: 535 · imports_from: 404 · imports: 384 · method: 341 · calls: 198 · re_exports: 42 · implements: 34 · inherits: 6
 
 ## Input Scope
 
 - Requested: all
 - Resolved: all (source: configured-default)
-- Included files: 407 · Candidates: recursive
+- Included files: 408 · Candidates: recursive
 - Excluded: 0 untracked · 0 ignored · 9 sensitive · 0 missing committed
 
 ## Graph Freshness
 
-- Built from Git commit: `389a817`
+- Built from Git commit: `ce24b4b`
 - Compare this hash to `git rev-parse HEAD` before trusting freshness-sensitive graph output.
 
 ## God Nodes (most connected - your core abstractions)
@@ -44,7 +44,7 @@
 - `AdminController` --references--> `Roles` [EXTRACTED]
   apps/api/src/modules/admin/admin.controller.ts → _Bridges community 12 → community 36_
 - `AdminModule` --references--> `Module` [EXTRACTED]
-  apps/api/src/modules/admin/admin.module.ts → _Bridges community 75 → community 39_
+  apps/api/src/modules/admin/admin.module.ts → _Bridges community 76 → community 39_
 - `AdminService` --references--> `Injectable` [EXTRACTED]
   apps/api/src/modules/admin/admin.service.ts → _Bridges community 22 → community 23_
 - `AuditLogInterceptor` --references--> `Injectable` [EXTRACTED]
@@ -420,147 +420,147 @@ Nodes (2): OnModuleDestroy, SearchModule
 ### Community 73 - "Community 73"
 
 Cohesion: 0.33
-Nodes (3): Env, envSchema, optionalNonEmptyString
+Nodes (3): IoAdapter, RealtimeIoAdapter, SOCKET_CORS_OPTIONS
 
 ### Community 74 - "Community 74"
 
 Cohesion: 0.33
-Nodes (5): Badge(), BadgeProps, BadgeVariant, SEAT_CHIP, VARIANT_CLASSES
+Nodes (3): Env, envSchema, optionalNonEmptyString
 
 ### Community 75 - "Community 75"
+
+Cohesion: 0.33
+Nodes (5): Badge(), BadgeProps, BadgeVariant, SEAT_CHIP, VARIANT_CLASSES
+
+### Community 76 - "Community 76"
 
 Cohesion: 0.40
 Nodes (3): AdminModule, BloomModule, Global
 
-### Community 76 - "Community 76"
+### Community 77 - "Community 77"
 
 Cohesion: 0.50
 Nodes (4): ForbiddenPage(), ForbiddenPageProps, formatRoleLabel(), ROLE_LABELS
 
-### Community 77 - "Community 77"
+### Community 78 - "Community 78"
 
 Cohesion: 0.40
 Nodes (3): Catch, ExceptionFilter, GlobalHttpExceptionFilter
 
-### Community 78 - "Community 78"
+### Community 79 - "Community 79"
 
 Cohesion: 0.40
 Nodes (2): CheckoutModule, OnModuleDestroy
 
-### Community 79 - "Community 79"
+### Community 80 - "Community 80"
 
 Cohesion: 0.40
 Nodes (2): DatabaseModule, OnModuleDestroy
 
-### Community 80 - "Community 80"
+### Community 81 - "Community 81"
 
 Cohesion: 0.50
 Nodes (2): CanActivate, OwnershipGuard
 
-### Community 81 - "Community 81"
+### Community 82 - "Community 82"
 
 Cohesion: 0.50
 Nodes (1): HealthService
 
-### Community 82 - "Community 82"
+### Community 83 - "Community 83"
 
 Cohesion: 0.40
 Nodes (2): OnModuleDestroy, WorkerInfraModule
 
-### Community 83 - "Community 83"
+### Community 84 - "Community 84"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, Utb9InitVenuesEvents1794836850000
 
-### Community 84 - "Community 84"
+### Community 85 - "Community 85"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, Utb3InitUsers1794837000000
 
-### Community 85 - "Community 85"
+### Community 86 - "Community 86"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, Utb10InitOrders1794936850000
 
-### Community 86 - "Community 86"
+### Community 87 - "Community 87"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, Utb14InitTicketsGateScans1795036850000
 
-### Community 87 - "Community 87"
+### Community 88 - "Community 88"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, Utb15InitResaleLedger1795136850000
 
-### Community 88 - "Community 88"
+### Community 89 - "Community 89"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, Utb16InitAdminAudit1795136850000
 
-### Community 89 - "Community 89"
+### Community 90 - "Community 90"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, Utb17AddTicketUniqueSeatIdx1795236850000
 
-### Community 90 - "Community 90"
+### Community 91 - "Community 91"
 
 Cohesion: 0.40
 Nodes (2): MigrationInterface, UTB23OrganizerApplications1795436850000
 
-### Community 91 - "Community 91"
+### Community 92 - "Community 92"
 
 Cohesion: 0.40
 Nodes (3): AuthenticatedUser, ResaleController, UseInterceptors
 
-### Community 92 - "Community 92"
+### Community 93 - "Community 93"
 
 Cohesion: 0.40
 Nodes (4): Document, VenueLayoutDocument, VenueLayoutModel, VenueLayoutSchema
 
-### Community 93 - "Community 93"
+### Community 94 - "Community 94"
 
 Cohesion: 0.60
 Nodes (4): CryptoWithArgon2, hashPassword(), seedDev(), upsertUser()
 
-### Community 94 - "Community 94"
+### Community 95 - "Community 95"
 
 Cohesion: 0.40
 Nodes (4): EntryVelocityBucket, HoldStats, OrganizerAnalyticsResponse, ResaleStats
 
-### Community 95 - "Community 95"
+### Community 96 - "Community 96"
 
 Cohesion: 0.60
 Nodes (4): CryptoWithArgon2, hashPassword(), seedDev(), upsertUser()
 
-### Community 96 - "Community 96"
+### Community 97 - "Community 97"
 
 Cohesion: 0.40
 Nodes (2): JwtPayload, JwtStrategy
 
-### Community 97 - "Community 97"
+### Community 98 - "Community 98"
 
 Cohesion: 0.40
 Nodes (3): RedisThrottlerStorageService, ThrottlerStorage, ThrottlerStorageRecord
 
-### Community 98 - "Community 98"
+### Community 99 - "Community 99"
 
 Cohesion: 0.40
 Nodes (4): SIZE_CLASSES, Spinner(), SpinnerProps, SpinnerSize
 
-### Community 99 - "Community 99"
+### Community 100 - "Community 100"
 
 Cohesion: 0.40
 Nodes (1): VenuesController
 
-### Community 100 - "Community 100"
-
-Cohesion: 0.50
-Nodes (2): FAQ_ITEMS, FaqItem
-
 ### Community 101 - "Community 101"
 
 Cohesion: 0.50
-Nodes (2): EVENTS_INDEX_MAPPINGS, EVENTS_INDEX_SETTINGS
+Nodes (2): FAQ_ITEMS, FaqItem
 
 ### Community 102 - "Community 102"
 
@@ -570,57 +570,57 @@ Nodes (2): EVENTS_INDEX_MAPPINGS, EVENTS_INDEX_SETTINGS
 ### Community 103 - "Community 103"
 
 Cohesion: 0.50
-Nodes (3): ErrorCode, ErrorEnvelope, ErrorEnvelopeSchema
+Nodes (2): EVENTS_INDEX_MAPPINGS, EVENTS_INDEX_SETTINGS
 
 ### Community 104 - "Community 104"
 
 Cohesion: 0.50
-Nodes (1): ErrorBoundary
+Nodes (3): ErrorCode, ErrorEnvelope, ErrorEnvelopeSchema
 
 ### Community 105 - "Community 105"
 
 Cohesion: 0.50
-Nodes (3): SegmentedControl(), SegmentedControlProps, SegmentedOption
+Nodes (1): ErrorBoundary
 
 ### Community 106 - "Community 106"
 
 Cohesion: 0.50
+Nodes (3): SegmentedControl(), SegmentedControlProps, SegmentedOption
+
+### Community 107 - "Community 107"
+
+Cohesion: 0.50
 Nodes (3): Select, SelectOption, SelectProps
-
-### Community 108 - "Community 108"
-
-Cohesion: 0.67
-Nodes (2): CreateEventDto, EventActor
 
 ### Community 109 - "Community 109"
 
 Cohesion: 0.67
-Nodes (2): CreateVenueDto, VenueActor
+Nodes (2): CreateEventDto, EventActor
 
 ### Community 110 - "Community 110"
 
 Cohesion: 0.67
-Nodes (1): PILLARS
+Nodes (2): CreateVenueDto, VenueActor
 
 ### Community 111 - "Community 111"
 
 Cohesion: 0.67
-Nodes (1): CAPABILITIES
+Nodes (1): PILLARS
 
 ### Community 112 - "Community 112"
 
 Cohesion: 0.67
-Nodes (1): SECTIONS
+Nodes (1): CAPABILITIES
 
 ### Community 113 - "Community 113"
 
 Cohesion: 0.67
+Nodes (1): SECTIONS
+
+### Community 114 - "Community 114"
+
+Cohesion: 0.67
 Nodes (1): CLAUSES
-
-### Community 116 - "Community 116"
-
-Cohesion: 1.00
-Nodes (1): config
 
 ### Community 117 - "Community 117"
 
@@ -640,62 +640,62 @@ Nodes (1): config
 ### Community 120 - "Community 120"
 
 Cohesion: 1.00
-Nodes (1): CurrentUser
+Nodes (1): config
 
-### Community 123 - "Community 123"
+### Community 121 - "Community 121"
 
 Cohesion: 1.00
-Nodes (1): CheckoutDto
+Nodes (1): CurrentUser
 
 ### Community 124 - "Community 124"
 
 Cohesion: 1.00
-Nodes (1): GenerateUploadUrlDto
+Nodes (1): CheckoutDto
 
 ### Community 125 - "Community 125"
 
 Cohesion: 1.00
-Nodes (1): LoginDto
+Nodes (1): GenerateUploadUrlDto
 
 ### Community 126 - "Community 126"
 
 Cohesion: 1.00
-Nodes (1): RegisterDto
+Nodes (1): LoginDto
 
 ### Community 127 - "Community 127"
 
 Cohesion: 1.00
-Nodes (1): ScanTicketDto
+Nodes (1): RegisterDto
 
 ### Community 128 - "Community 128"
 
 Cohesion: 1.00
-Nodes (1): E2E_SCENARIOS
+Nodes (1): ScanTicketDto
 
 ### Community 129 - "Community 129"
 
 Cohesion: 1.00
-Nodes (1): GatewayModule
+Nodes (1): E2E_SCENARIOS
 
 ### Community 130 - "Community 130"
 
 Cohesion: 1.00
-Nodes (1): HealthModule
+Nodes (1): GatewayModule
 
 ### Community 131 - "Community 131"
 
 Cohesion: 1.00
-Nodes (1): MediaModule
+Nodes (1): HealthModule
 
 ### Community 132 - "Community 132"
 
 Cohesion: 1.00
-Nodes (1): OrdersModule
+Nodes (1): MediaModule
 
 ### Community 133 - "Community 133"
 
 Cohesion: 1.00
-Nodes (1): config
+Nodes (1): OrdersModule
 
 ### Community 134 - "Community 134"
 
@@ -705,36 +705,41 @@ Nodes (1): config
 ### Community 135 - "Community 135"
 
 Cohesion: 1.00
-Nodes (1): ResaleModule
+Nodes (1): config
 
 ### Community 136 - "Community 136"
 
 Cohesion: 1.00
-Nodes (1): adminRoutes
+Nodes (1): ResaleModule
 
-### Community 138 - "Community 138"
+### Community 137 - "Community 137"
 
 Cohesion: 1.00
-Nodes (1): AppModule
+Nodes (1): adminRoutes
 
 ### Community 139 - "Community 139"
 
 Cohesion: 1.00
-Nodes (1): TicketsModule
+Nodes (1): AppModule
 
 ### Community 140 - "Community 140"
 
 Cohesion: 1.00
+Nodes (1): TicketsModule
+
+### Community 141 - "Community 141"
+
+Cohesion: 1.00
 Nodes (1): config
 
-### Community 142 - "Community 142"
+### Community 143 - "Community 143"
 
 Cohesion: 1.00
 Nodes (1): config
 
 ## Knowledge Gaps
 
-- **409 isolated node(s):** `config`, `RedisWithBloomCommands`, `SENSITIVE_KEYS`, `SENSITIVE_FIELD_NAMES`, `OtelNestLoggerOptions` (+404 more)
+- **410 isolated node(s):** `config`, `RedisWithBloomCommands`, `SENSITIVE_KEYS`, `SENSITIVE_FIELD_NAMES`, `OtelNestLoggerOptions` (+405 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **Thin community `Community 21`** (1 nodes): `AuthService`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -758,57 +763,55 @@ Nodes (1): config
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 72`** (2 nodes): `OnModuleDestroy`, `SearchModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 78`** (2 nodes): `CheckoutModule`, `OnModuleDestroy`
+- **Thin community `Community 79`** (2 nodes): `CheckoutModule`, `OnModuleDestroy`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 79`** (2 nodes): `DatabaseModule`, `OnModuleDestroy`
+- **Thin community `Community 80`** (2 nodes): `DatabaseModule`, `OnModuleDestroy`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 80`** (2 nodes): `CanActivate`, `OwnershipGuard`
+- **Thin community `Community 81`** (2 nodes): `CanActivate`, `OwnershipGuard`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 81`** (1 nodes): `HealthService`
+- **Thin community `Community 82`** (1 nodes): `HealthService`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 82`** (2 nodes): `OnModuleDestroy`, `WorkerInfraModule`
+- **Thin community `Community 83`** (2 nodes): `OnModuleDestroy`, `WorkerInfraModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 83`** (2 nodes): `MigrationInterface`, `Utb9InitVenuesEvents1794836850000`
+- **Thin community `Community 84`** (2 nodes): `MigrationInterface`, `Utb9InitVenuesEvents1794836850000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 84`** (2 nodes): `MigrationInterface`, `Utb3InitUsers1794837000000`
+- **Thin community `Community 85`** (2 nodes): `MigrationInterface`, `Utb3InitUsers1794837000000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 85`** (2 nodes): `MigrationInterface`, `Utb10InitOrders1794936850000`
+- **Thin community `Community 86`** (2 nodes): `MigrationInterface`, `Utb10InitOrders1794936850000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 86`** (2 nodes): `MigrationInterface`, `Utb14InitTicketsGateScans1795036850000`
+- **Thin community `Community 87`** (2 nodes): `MigrationInterface`, `Utb14InitTicketsGateScans1795036850000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 87`** (2 nodes): `MigrationInterface`, `Utb15InitResaleLedger1795136850000`
+- **Thin community `Community 88`** (2 nodes): `MigrationInterface`, `Utb15InitResaleLedger1795136850000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 88`** (2 nodes): `MigrationInterface`, `Utb16InitAdminAudit1795136850000`
+- **Thin community `Community 89`** (2 nodes): `MigrationInterface`, `Utb16InitAdminAudit1795136850000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 89`** (2 nodes): `MigrationInterface`, `Utb17AddTicketUniqueSeatIdx1795236850000`
+- **Thin community `Community 90`** (2 nodes): `MigrationInterface`, `Utb17AddTicketUniqueSeatIdx1795236850000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 90`** (2 nodes): `MigrationInterface`, `UTB23OrganizerApplications1795436850000`
+- **Thin community `Community 91`** (2 nodes): `MigrationInterface`, `UTB23OrganizerApplications1795436850000`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 96`** (2 nodes): `JwtPayload`, `JwtStrategy`
+- **Thin community `Community 97`** (2 nodes): `JwtPayload`, `JwtStrategy`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 99`** (1 nodes): `VenuesController`
+- **Thin community `Community 100`** (1 nodes): `VenuesController`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 100`** (2 nodes): `FAQ_ITEMS`, `FaqItem`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 101`** (2 nodes): `EVENTS_INDEX_MAPPINGS`, `EVENTS_INDEX_SETTINGS`
+- **Thin community `Community 101`** (2 nodes): `FAQ_ITEMS`, `FaqItem`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 102`** (2 nodes): `EVENTS_INDEX_MAPPINGS`, `EVENTS_INDEX_SETTINGS`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 104`** (1 nodes): `ErrorBoundary`
+- **Thin community `Community 103`** (2 nodes): `EVENTS_INDEX_MAPPINGS`, `EVENTS_INDEX_SETTINGS`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 108`** (2 nodes): `CreateEventDto`, `EventActor`
+- **Thin community `Community 105`** (1 nodes): `ErrorBoundary`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 109`** (2 nodes): `CreateVenueDto`, `VenueActor`
+- **Thin community `Community 109`** (2 nodes): `CreateEventDto`, `EventActor`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 110`** (1 nodes): `PILLARS`
+- **Thin community `Community 110`** (2 nodes): `CreateVenueDto`, `VenueActor`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 111`** (1 nodes): `CAPABILITIES`
+- **Thin community `Community 111`** (1 nodes): `PILLARS`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 112`** (1 nodes): `SECTIONS`
+- **Thin community `Community 112`** (1 nodes): `CAPABILITIES`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 113`** (1 nodes): `CLAUSES`
+- **Thin community `Community 113`** (1 nodes): `SECTIONS`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 116`** (1 nodes): `config`
+- **Thin community `Community 114`** (1 nodes): `CLAUSES`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 117`** (1 nodes): `config`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -816,43 +819,45 @@ Nodes (1): config
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 119`** (1 nodes): `config`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 120`** (1 nodes): `CurrentUser`
+- **Thin community `Community 120`** (1 nodes): `config`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 123`** (1 nodes): `CheckoutDto`
+- **Thin community `Community 121`** (1 nodes): `CurrentUser`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 124`** (1 nodes): `GenerateUploadUrlDto`
+- **Thin community `Community 124`** (1 nodes): `CheckoutDto`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 125`** (1 nodes): `LoginDto`
+- **Thin community `Community 125`** (1 nodes): `GenerateUploadUrlDto`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 126`** (1 nodes): `RegisterDto`
+- **Thin community `Community 126`** (1 nodes): `LoginDto`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 127`** (1 nodes): `ScanTicketDto`
+- **Thin community `Community 127`** (1 nodes): `RegisterDto`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 128`** (1 nodes): `E2E_SCENARIOS`
+- **Thin community `Community 128`** (1 nodes): `ScanTicketDto`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 129`** (1 nodes): `GatewayModule`
+- **Thin community `Community 129`** (1 nodes): `E2E_SCENARIOS`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 130`** (1 nodes): `HealthModule`
+- **Thin community `Community 130`** (1 nodes): `GatewayModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 131`** (1 nodes): `MediaModule`
+- **Thin community `Community 131`** (1 nodes): `HealthModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 132`** (1 nodes): `OrdersModule`
+- **Thin community `Community 132`** (1 nodes): `MediaModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 133`** (1 nodes): `config`
+- **Thin community `Community 133`** (1 nodes): `OrdersModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 134`** (1 nodes): `config`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 135`** (1 nodes): `ResaleModule`
+- **Thin community `Community 135`** (1 nodes): `config`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 136`** (1 nodes): `adminRoutes`
+- **Thin community `Community 136`** (1 nodes): `ResaleModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 138`** (1 nodes): `AppModule`
+- **Thin community `Community 137`** (1 nodes): `adminRoutes`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 139`** (1 nodes): `TicketsModule`
+- **Thin community `Community 139`** (1 nodes): `AppModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 140`** (1 nodes): `config`
+- **Thin community `Community 140`** (1 nodes): `TicketsModule`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 142`** (1 nodes): `config`
+- **Thin community `Community 141`** (1 nodes): `config`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 143`** (1 nodes): `config`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
@@ -864,7 +869,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `SearchService` connect `Community 15` to `Community 23`, `Community 40`?**
   _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **What connects `config`, `RedisWithBloomCommands`, `SENSITIVE_KEYS` to the rest of the system?**
-  _409 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _410 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.06883116883116883 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**

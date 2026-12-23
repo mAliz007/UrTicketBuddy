@@ -4,6 +4,19 @@ All notable changes, progress milestones, and ticket deliveries for the UrTicket
 
 ---
 
+## [UTB-38] - 2026-12-23
+
+**Branch:** `fix/UTB-38-demo-ui-and-integration` | **Jira:** `KAN-41`
+
+### Deliverables
+
+- **Realtime Socket.io CORS & Worker Reliability:** Added `apps/realtime/src/cors.config.ts` (`RealtimeIoAdapter` + `SOCKET_CORS_OPTIONS` echoing allowed origins with `credentials: true`), removed duplicate root `EventsGateway` registration in `apps/realtime/src/app.module.ts`, added a credentialed polling CORS regression test, enforced `CORS_ORIGINS` on `apps/worker`, and enabled BullMQ `HoldExpiryProcessor` `autorun` outside `test`.
+- **Venue Builder, Event Lifecycle & Banner Images:** Added 5 venue templates, multi-stage sizing/positioning, separated multi-bowl arc geometry, and responsive wheel/touch canvas support across `organizer-builder` and `seat-map`; added MongoDB-backed event banner `imageUrl` upload/edit flow; added `DELETE /api/v1/events/:id` and automatic past-event expiry/cleanup sweep; reduced dev seeding to a single optional demo event (`SEED_DEMO_EVENT`) with valid 24-hex MongoDB `ObjectId` in `packages/db/src/seed-dev.ts`.
+- **Checkout, Wallet, Gate, Resale, Search & Account UX:** Updated `OrdersService.checkout` to charge tier-accurate `PKR` pricing with user-scoped Redis idempotency locks (`idempotency:checkout:<userId>:<key>`); enriched `WalletPage` ticket metadata and added admin QR key rotation; improved `GateScannerPage` camera dedupe and wired `GET|PATCH /api/v1/organizer/gate-staff`; unified the public `/resale` navbar, added view-first `AccountPage` profile editing toggle, and normalized city/price sorting in `SearchService`.
+- **Admin Portal, Domain Audit Logs & Production Hardening:** Fixed TypeORM pagination 500 on `GET /api/v1/admin/organizer-applications`, made Admin Portal and Organizer Studio sidebars sticky, filtered raw HTTP route noise out of audit logs in favor of domain action names, enforced pre-stream HMAC + 10 MB streaming caps on `MediaController`, bound internal service ports to `127.0.0.1` and wired worker Elasticsearch config in `docker-compose.prod.yml`, and added production JWT secret rotation and search reindexing in `.github/workflows/cd.yml`.
+
+---
+
 ## [UTB-DELIVERABLE-2-WEB] - 2026-12-07
 
 **Branch:** `feat/UTB-deliverable-2-frontend` | **Jira:** `KAN-13`, `KAN-15`, `KAN-23`, `KAN-27`, `KAN-28`, `KAN-29`, `KAN-31`, `KAN-38`, `KAN-39`, `KAN-40`
