@@ -5,6 +5,7 @@ import { AppModule } from "./app.module";
 import { loadEnv } from "@urticketbuddy/config";
 import { Logger } from "@nestjs/common";
 import { OtelNestLogger } from "./otel-logger";
+import { isAllowedRealtimeOrigin, RealtimeIoAdapter } from "./cors.config";
 
 async function bootstrap() {
   const env = loadEnv();
@@ -28,10 +29,7 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix("api/v1");
-  const allowedOrigins = (env.CORS_ORIGINS || "")
-    .split(",")
-    .map((s: string) => s.trim())
-    .filter(Boolean);
+  app.useWebSocketAdapter(new RealtimeIoAdapter(app));
 
   app.enableCors(
     (
@@ -41,15 +39,8 @@ async function bootstrap() {
         options: { origin: boolean; credentials: boolean },
       ) => void,
     ) => {
-      const origin = req.headers.origin;
-      const isLocalhost =
-        Boolean(origin) &&
-        env.NODE_ENV !== "production" &&
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin!);
-      const isAllowed =
-        !origin || allowedOrigins.includes(origin) || isLocalhost;
       callback(null, {
-        origin: isAllowed,
+        origin: isAllowedRealtimeOrigin(req.headers.origin),
         credentials: true,
       });
     },
