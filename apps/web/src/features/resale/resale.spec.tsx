@@ -17,8 +17,9 @@ import { API_ENDPOINTS } from "@/lib/endpoints";
 import { env } from "@/lib/env";
 import { minorToMajorInput } from "@/lib/format";
 import { server } from "@/mocks/server";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ListResaleModal } from "./ListResaleModal";
+import { ResaleCheckoutPage } from "./ResaleCheckoutPage";
 import { ResaleMarketplacePage } from "./ResaleMarketplacePage";
 import { WalletPage } from "@/features/wallet/WalletPage";
 
@@ -158,7 +159,15 @@ describe("Resale UI (UTB-15 web)", () => {
             createdAt: "2026-01-01T00:00:00.000Z",
           }}
         >
-          <ResaleMarketplacePage />
+          <MemoryRouter initialEntries={["/resale"]}>
+            <Routes>
+              <Route path="/resale" element={<ResaleMarketplacePage />} />
+              <Route
+                path="/resale/checkout/:listingId"
+                element={<ResaleCheckoutPage />}
+              />
+            </Routes>
+          </MemoryRouter>
         </AuthProvider>
       </QueryClientProvider>,
     );
@@ -166,6 +175,11 @@ describe("Resale UI (UTB-15 web)", () => {
     await user.click(
       await screen.findByRole("button", { name: /buy resale ticket/i }),
     );
+    expect(
+      await screen.findByRole("heading", { name: /resale checkout/i }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /pay pkr/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /listing no longer available/i,
     );
@@ -225,7 +239,15 @@ describe("Resale UI (UTB-15 web)", () => {
             createdAt: "2026-01-01T00:00:00.000Z",
           }}
         >
-          <ResaleMarketplacePage />
+          <MemoryRouter initialEntries={["/resale"]}>
+            <Routes>
+              <Route path="/resale" element={<ResaleMarketplacePage />} />
+              <Route
+                path="/resale/checkout/:listingId"
+                element={<ResaleCheckoutPage />}
+              />
+            </Routes>
+          </MemoryRouter>
         </AuthProvider>
       </QueryClientProvider>,
     );
@@ -234,15 +256,18 @@ describe("Resale UI (UTB-15 web)", () => {
       name: /buy resale ticket/i,
     });
     await user.click(buyBtn);
+    expect(
+      await screen.findByRole("heading", { name: /resale checkout/i }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /pay pkr/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /Temporary gateway timeout/i,
     );
 
-    await user.click(
-      screen.getByRole("button", { name: /buy resale ticket/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /pay pkr/i }));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      /Resale ticket purchased!/i,
+      /Resale Ticket Purchased!/i,
     );
     expect(seenKeys).toHaveLength(2);
     expect(seenKeys[0]).not.toBe("");

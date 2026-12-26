@@ -1,9 +1,14 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ErrorCode, LoginRequestSchema } from "@urticketbuddy/contracts";
+import {
+  ErrorCode,
+  LoginRequestSchema,
+  UserRole,
+} from "@urticketbuddy/contracts";
 import { Button, Input, buttonClasses } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useAuthStore } from "@/stores/authStore";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { env } from "@/lib/env";
 import { GoogleIcon } from "./GoogleIcon";
@@ -16,8 +21,7 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo =
-    (location.state as LocationState | null)?.from?.pathname ?? "/";
+  const fromPath = (location.state as LocationState | null)?.from?.pathname;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,7 +52,10 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login(parsed.data);
-      navigate(redirectTo, { replace: true });
+      const signedInRole = useAuthStore.getState().user?.role;
+      const target =
+        signedInRole === UserRole.ADMIN ? "/admin" : (fromPath ?? "/");
+      navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 429 || err.code === ErrorCode.TOO_MANY_REQUESTS) {

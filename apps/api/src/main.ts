@@ -11,7 +11,6 @@ import { Logger } from "@nestjs/common";
 import { GlobalHttpExceptionFilter } from "./common/filters/http-exception.filter";
 import { LogRedactionInterceptor } from "./common/interceptors/log-redaction.interceptor";
 import { OtelNestLogger } from "./common/telemetry/otel-logger";
-import { adminPortalMiddleware } from "./modules/admin/admin-portal.middleware";
 
 async function bootstrap() {
   const env = loadEnv();
@@ -68,9 +67,6 @@ async function bootstrap() {
   // Global exception filter and log redaction interceptor
   app.useGlobalFilters(new GlobalHttpExceptionFilter());
   app.useGlobalInterceptors(new LogRedactionInterceptor());
-
-  // Serve private backend Admin Console at http://localhost:3000/admin (not proxied by public Nginx)
-  app.use(adminPortalMiddleware);
 
   // Allow root /health and /media to resolve under global prefix /api/v1
   app.use((req: Request, _res: Response, next: NextFunction) => {

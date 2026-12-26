@@ -1,22 +1,14 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  PurchaseResaleListingSchema,
-  ResaleListingStatus,
-} from "@urticketbuddy/contracts";
-import { ApiError, api } from "@/lib/api";
+import { ResaleListingStatus } from "@urticketbuddy/contracts";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { formatMoney } from "@/lib/format";
 import { queryKeys } from "@/lib/query";
 import { usePublicEvents } from "@/features/events/eventsApi";
 import { Badge, Button, Input, Select, Skeleton } from "@/components/ui";
-
-const PAYMENT_OPTIONS = [
-  { value: "tok_visa", label: "Sandbox Test Visa (Instant)" },
-  { value: "pm_card_visa", label: "Stripe Test Mode (4242)" },
-  { value: "sp_test_token", label: "Safepay Sandbox" },
-];
 
 export interface ResaleListingItem {
   id: string;
@@ -31,27 +23,16 @@ export interface ResaleListingItem {
   status: ResaleListingStatus;
 }
 
-function createIdempotencyKey(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  return `idem-resale-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
 export function ResaleMarketplacePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const [eventFilter, setEventFilter] = useState("");
-  const [paymentMethodToken, setPaymentMethodToken] = useState("tok_visa");
   const [banner, setBanner] = useState<{
     tone: "ok" | "error";
     text: string;
   } | null>(null);
-  // One Idempotency-Key per listing purchase attempt, reused across network retries.
-  const idempotencyKeysRef = useRef<Map<string, string>>(new Map());
+
   const { data: publicEvents } = usePublicEvents({ page: 1, pageSize: 50 });
   const eventOptions = [
     { value: "", label: "All Events" },
@@ -61,15 +42,9 @@ export function ResaleMarketplacePage() {
     })),
   ];
 
-  const getOrCreateIdempotencyKey = (listingId: string): string => {
-    const existing = idempotencyKeysRef.current.get(listingId);
-    if (existing) {
-      return existing;
-    }
-    const next = createIdempotencyKey();
-    idempotencyKeysRef.current.set(listingId, next);
-    return next;
-  };
+  const eventTitleById = new Map(
+    (publicEvents?.items ?? []).map((ev) => [ev.id, ev.title]),
+  );
 
   const { data, isLoading } = useQuery<ResaleListingItem[]>({
     queryKey: queryKeys.resale.listings(eventFilter || undefined),
@@ -96,44 +71,6 @@ export function ResaleMarketplacePage() {
     },
   });
 
-  const purchaseMutation = useMutation({
-    mutationFn: (listingId: string) => {
-      const payload = PurchaseResaleListingSchema.parse({
-        paymentMethodToken,
-      });
-      const idempotencyKey = getOrCreateIdempotencyKey(listingId);
-      return api.post(API_ENDPOINTS.resale.purchase(listingId), payload, {
-        idempotencyKey,
-      });
-    },
-    onSuccess: (_res, listingId) => {
-      idempotencyKeysRef.current.delete(listingId);
-      setBanner({
-        tone: "ok",
-        text: "Resale ticket purchased! Old QR invalidated and transferred to your wallet.",
-      });
-      void qc.invalidateQueries({ queryKey: queryKeys.resale.all });
-      void qc.invalidateQueries({ queryKey: queryKeys.tickets.all });
-    },
-    onError: (err, listingId) => {
-      if (err instanceof ApiError && err.status === 409) {
-        idempotencyKeysRef.current.delete(listingId);
-        setBanner({
-          tone: "error",
-          text: "Listing no longer available — another buyer completed this purchase first.",
-        });
-      } else {
-        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
-          idempotencyKeysRef.current.delete(listingId);
-        }
-        setBanner({
-          tone: "error",
-          text: err instanceof Error ? err.message : "Resale purchase failed",
-        });
-      }
-    },
-  });
-
   const listings = data ?? [];
 
   return (
@@ -144,13 +81,13 @@ export function ResaleMarketplacePage() {
           Capped P2P Resale Marketplace
         </h1>
         <p className="max-w-2xl text-sm text-content-muted">
-          Verified face-value-capped resale (max 110%). Every transfer rotates
-          the ticket&apos;s cryptographic seed so seller screenshots immediately
-          expire.
+          Verified face-value-capped resale (max 110%). Every transfer goes
+          through idempotent checkout and rotates the ticket&apos;s
+          cryptographic seed so seller screenshots immediately expire.
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         {eventOptions.length > 1 && (
           <Select
             label="Quick-Filter Event"
@@ -168,12 +105,6 @@ export function ResaleMarketplacePage() {
           placeholder="Optional event UUID"
           value={eventFilter}
           onChange={(e) => setEventFilter(e.target.value)}
-        />
-        <Select
-          label="Payment Method"
-          value={paymentMethodToken}
-          onChange={(e) => setPaymentMethodToken(e.target.value)}
-          options={PAYMENT_OPTIONS}
         />
       </div>
 
@@ -222,6 +153,7 @@ export function ResaleMarketplacePage() {
               faceMinor > 0
                 ? Math.round((item.askingPriceMinor / faceMinor) * 100)
                 : null;
+            const eventTitle = eventTitleById.get(item.eventId);
             return (
               <article key={item.id} className="ticket-lift">
                 <div
@@ -237,6 +169,12 @@ export function ResaleMarketplacePage() {
                         #{item.id.slice(0, 8).toUpperCase()}
                       </span>
                     </div>
+
+                    {eventTitle && (
+                      <p className="truncate text-sm font-semibold text-content">
+                        {eventTitle}
+                      </p>
+                    )}
 
                     <div>
                       <p className="label-mono">Asking Price</p>
@@ -273,19 +211,23 @@ export function ResaleMarketplacePage() {
                       <Button
                         size="sm"
                         className="w-full"
-                        loading={
-                          purchaseMutation.isPending &&
-                          purchaseMutation.variables === item.id
-                        }
                         onClick={() => {
                           if (!user) {
-                            setBanner({
-                              tone: "error",
-                              text: "Please sign in with a customer account to purchase a resale ticket.",
+                            navigate("/login", {
+                              state: {
+                                from: {
+                                  pathname: `/resale/checkout/${item.id}`,
+                                },
+                              },
                             });
                             return;
                           }
-                          purchaseMutation.mutate(item.id);
+                          navigate(`/resale/checkout/${item.id}`, {
+                            state: {
+                              listing: item,
+                              eventTitle,
+                            },
+                          });
                         }}
                       >
                         Buy Resale Ticket

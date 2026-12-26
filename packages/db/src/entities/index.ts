@@ -13,3 +13,5 @@ export * from "./ledger-entry.entity";
 export * from "./platform-setting.entity";
 export * from "./audit-log.entity";
 export * from "./organizer-application.entity";
+export * from "./role.entity";
+export * from "./role-permission.entity";

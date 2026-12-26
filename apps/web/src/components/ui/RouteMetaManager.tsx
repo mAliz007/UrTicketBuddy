@@ -120,6 +120,14 @@ const ROUTE_META: Array<{ match: (path: string) => boolean; meta: PageMeta }> =
       },
     },
     {
+      match: (p) => p.startsWith("/resale/checkout/"),
+      meta: {
+        title: "Resale Checkout | UrTicketBuddy",
+        description:
+          "Complete payment for a verified 110% capped resale ticket with atomic ownership transfer and QR seed rotation.",
+      },
+    },
+    {
       match: (p) => p === "/wallet",
       meta: {
         title: "Ticket Wallet — Dynamic QR Passes | UrTicketBuddy",
@@ -181,6 +189,14 @@ const ROUTE_META: Array<{ match: (path: string) => boolean; meta: PageMeta }> =
         title: "Turnstile Gate Scanner | UrTicketBuddy",
         description:
           "Verify dynamic 30-second QR entry passes via camera or manual fallback with instant replay protection.",
+      },
+    },
+    {
+      match: (p) => p.startsWith("/admin"),
+      meta: {
+        title: "Admin Moderation & Audit Console | UrTicketBuddy",
+        description:
+          "Manage organizer partner applications, user accounts, fraud reviews, ticket revocations, resale fees, and immutable audit logs.",
       },
     },
   ];

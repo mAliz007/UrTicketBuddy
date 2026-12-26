@@ -135,6 +135,32 @@ describe("Auth screens and ProtectedRoute", () => {
     });
   });
 
+  it("sends ADMIN straight to Admin Moderation & Audit Console after login even when redirected from /wallet", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(apiUrl(API_ENDPOINTS.auth.login), () =>
+        HttpResponse.json({ user: adminUser, accessToken: "admin-tok" }),
+      ),
+    );
+
+    renderWithAuth("/wallet", null);
+
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "admin@urticketbuddy.local",
+    );
+    await user.type(screen.getByLabelText("Password"), "MoeezAdmin@2026!");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Admin Moderation & Audit Console" },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("redirects unauthenticated users from protected routes to /login", async () => {
     renderWithAuth("/wallet", null);
     expect(
@@ -150,18 +176,26 @@ describe("Auth screens and ProtectedRoute", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/403 Forbidden/i);
   });
 
-  it("returns 404 Page not found on /admin in the public web SPA (Admin Console lives on backend :3000/admin)", async () => {
-    const guestOldAdmin = renderWithAuth("/admin", null);
+  it("gates /admin strictly to ADMIN role (redirects guests, 403 for customers, renders console for admins)", async () => {
+    const guestAdmin = renderWithAuth("/admin", null);
     expect(
-      await screen.findByRole("heading", { name: "Page not found" }),
+      await screen.findByRole("heading", { name: "Sign in" }),
     ).toBeInTheDocument();
-    guestOldAdmin.unmount();
+    guestAdmin.unmount();
 
-    const adminOnPublicSpa = renderWithAuth("/admin", adminUser);
+    const customerAdmin = renderWithAuth("/admin", customerUser);
     expect(
-      await screen.findByRole("heading", { name: "Page not found" }),
+      await screen.findByRole("heading", { name: "Access denied" }),
     ).toBeInTheDocument();
-    adminOnPublicSpa.unmount();
+    customerAdmin.unmount();
+
+    const adminView = renderWithAuth("/admin", adminUser);
+    expect(
+      await screen.findByRole("heading", {
+        name: "Admin Moderation & Audit Console",
+      }),
+    ).toBeInTheDocument();
+    adminView.unmount();
   });
 
   it("allows CUSTOMER to visit /organizer to apply, while gating studio sub-routes with organizer onboarding CTA", async () => {

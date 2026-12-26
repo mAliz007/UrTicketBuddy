@@ -16,6 +16,8 @@ import { LedgerEntry } from "./entities/ledger-entry.entity";
 import { PlatformSetting } from "./entities/platform-setting.entity";
 import { AuditLog } from "./entities/audit-log.entity";
 import { OrganizerApplication } from "./entities/organizer-application.entity";
+import { Role } from "./entities/role.entity";
+import { RolePermission } from "./entities/role-permission.entity";
 
 const env = loadEnv();
 
@@ -50,6 +52,8 @@ export const AppDataSource = new DataSource({
     PlatformSetting,
     AuditLog,
     OrganizerApplication,
+    Role,
+    RolePermission,
     __dirname + "/entities/**/!(*.spec|*.test).{js,ts}",
   ],
   migrations: [__dirname + "/migrations/**/!(*.spec|*.test).{js,ts}"],

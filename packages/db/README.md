@@ -76,6 +76,8 @@ Example:
 - `1795136850000-UTB-16-init-admin-audit.ts`: Platform settings table (`platform_settings`), append-only audit trail (`audit_logs`) secured with PostgreSQL trigger `trg_audit_logs_immutable`, and `organizerId` column on `events`.
 - `1795236850000-UTB-17-add-ticket-unique-seat-idx.ts`: Partial unique index `uq_active_ticket_seat` on `tickets ("eventId", "eventSeatId") WHERE status IN ('ISSUED', 'CHECKED_IN')` mathematically eliminating double-booking at the relational engine level.
 - `1795336850000-UTB-23-f4-f6-tiers-venue-owner-audit-role.ts`: Creates `ticket_tiers` table with covering FK index `idx_ticket_tiers_event_id`, adds `organizerId` + `idx_venues_organizer_id` to `venues`, and provisions restricted `SELECT, INSERT`-only database role `utb_app_audit_role` on `audit_logs`.
+- `1795436850000-UTB-23-organizer-applications.ts`: Creates `organizer_applications` table with FK to `users` and covering indexes on `userId` and `status`.
+- `1795536850000-UTB-38-init-rbac-roles-permissions.ts`: Creates normalized RBAC catalog tables `roles` and `role_permissions`, seeds the 5 canonical roles (`ADMIN`, `ORGANIZER`, `GATE_STAFF`, `CUSTOMER`, `ATTENDEE`) with baseline permissions, and provisions read-only PostgreSQL role `utb_app_rbac_reader`.
 
 ### Entities
 
@@ -91,6 +93,8 @@ Example:
 - `LedgerEntry`: Balanced accounting journal recording platform commission and seller payouts on completed ticket transactions.
 - `PlatformSetting`: Dynamic key-value configuration table storing system parameters such as `commission_rate_percent` (seeding default `'10'`).
 - `AuditLog`: Immutable append-only audit log recording administrative interventions, fraud flags, revocations, and system actions.
+- `Role`: Canonical RBAC role catalog (`ADMIN`, `ORGANIZER`, `GATE_STAFF`, `CUSTOMER`, `ATTENDEE`) with unique indexed `name`.
+- `RolePermission`: Role-to-permission mapping (`roleId` FK with covering index `idx_role_permissions_role_id` and unique `(roleId, permission)` index).
 
 ---
 

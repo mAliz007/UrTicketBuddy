@@ -15,13 +15,26 @@ import { OrganizerAnalyticsPage } from "./OrganizerAnalyticsPage";
 const apiUrl = (path: string) =>
   `${env.VITE_API_BASE_URL.replace(/\/+$/, "")}${path}`;
 
+const mockOverview = {
+  users: { total: 10, organizers: 2, suspended: 1 },
+  applications: { pending: 1 },
+  events: { total: 6, published: 4 },
+  orders: { total: 6, flagged: 0, grossVolumeMinor: 120000, currency: "PKR" },
+  tickets: { issued: 9, checkedIn: 1, revoked: 0 },
+  resale: { active: 2, sold: 1 },
+  commissionRatePercent: 10,
+};
+
 describe("AdminDashboardPage & OrganizerAnalyticsPage (UTB-16 web)", () => {
-  it("requires confirmation dialog before executing destructive ticket revocation", async () => {
+  it("lists pending organizer applications and approves one with a single click", async () => {
     const user = userEvent.setup();
-    const ticketId = "00000000-0000-4000-8000-000000000555";
-    let revoked = false;
+    const applicantUserId = "00000000-0000-4000-8000-000000000777";
+    let approved = false;
 
     server.use(
+      http.get(apiUrl(API_ENDPOINTS.admin.overview), () =>
+        HttpResponse.json(mockOverview),
+      ),
       http.get(apiUrl(API_ENDPOINTS.admin.commission), () =>
         HttpResponse.json({
           key: "commission_rate_percent",
@@ -29,7 +42,73 @@ describe("AdminDashboardPage & OrganizerAnalyticsPage (UTB-16 web)", () => {
           value: "10",
         }),
       ),
-      http.get(apiUrl(API_ENDPOINTS.admin.auditLogs), () =>
+      http.get(apiUrl(API_ENDPOINTS.admin.organizerApplications), () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "00000000-0000-4000-8000-000000000888",
+              userId: applicantUserId,
+              organizationName: "Islamabad Acoustic Collective",
+              contactEmail: "bookings@isbacoustic.pk",
+              venueDescription: "500-seat rooftop amphitheater",
+              status: "PENDING",
+              rejectionReason: null,
+              createdAt: "2026-01-10T10:00:00.000Z",
+              applicant: {
+                id: applicantUserId,
+                email: "ali.raza@ticketbuddy.com",
+                firstName: "Ali",
+                lastName: "Raza",
+                role: "CUSTOMER",
+              },
+            },
+          ],
+          page: 1,
+          pageSize: 10,
+          total: 1,
+        }),
+      ),
+      http.patch(
+        apiUrl(API_ENDPOINTS.admin.approveOrganizer(applicantUserId)),
+        () => {
+          approved = true;
+          return HttpResponse.json({ success: true });
+        },
+      ),
+    );
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AdminDashboardPage />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("Islamabad Acoustic Collective"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^approve$/i }));
+    expect(await screen.findByText(/organizer approved/i)).toBeInTheDocument();
+    expect(approved).toBe(true);
+  });
+
+  it("requires confirmation dialog before executing destructive ticket revocation", async () => {
+    const user = userEvent.setup();
+    const ticketId = "00000000-0000-4000-8000-000000000555";
+    let revoked = false;
+
+    server.use(
+      http.get(apiUrl(API_ENDPOINTS.admin.overview), () =>
+        HttpResponse.json(mockOverview),
+      ),
+      http.get(apiUrl(API_ENDPOINTS.admin.commission), () =>
+        HttpResponse.json({
+          key: "commission_rate_percent",
+          commissionRatePercent: 10,
+          value: "10",
+        }),
+      ),
+      http.get(apiUrl(API_ENDPOINTS.admin.organizerApplications), () =>
         HttpResponse.json({ items: [], page: 1, pageSize: 10, total: 0 }),
       ),
       http.delete(apiUrl(API_ENDPOINTS.admin.revokeTicket(ticketId)), () => {
@@ -43,6 +122,8 @@ describe("AdminDashboardPage & OrganizerAnalyticsPage (UTB-16 web)", () => {
         <AdminDashboardPage />
       </QueryClientProvider>,
     );
+
+    await user.click(screen.getByRole("tab", { name: /fee settings/i }));
 
     await user.type(screen.getByLabelText(/ticket id/i), ticketId);
     await user.type(

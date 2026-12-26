@@ -1,6 +1,15 @@
 import React, { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { LogOut, Menu, Moon, QrCode, Sun, Ticket, X } from "lucide-react";
+import {
+  LogOut,
+  Menu,
+  Moon,
+  QrCode,
+  ShieldCheck,
+  Sun,
+  Ticket,
+  X,
+} from "lucide-react";
 import { UserRole } from "@urticketbuddy/contracts";
 import { useAuth } from "@/lib/auth";
 import { useUiStore } from "@/stores/uiStore";
@@ -85,7 +94,19 @@ export function PublicLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            {user?.role === UserRole.GATE_STAFF ? (
+            {user?.role === UserRole.ADMIN ? (
+              <Link
+                to="/admin"
+                className={buttonClasses(
+                  "ghost",
+                  "sm",
+                  "hidden sm:inline-flex",
+                )}
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Admin Console</span>
+              </Link>
+            ) : user?.role === UserRole.GATE_STAFF ? (
               <Link
                 to="/gate"
                 className={buttonClasses(
@@ -180,6 +201,9 @@ export function PublicLayout() {
           >
             {[
               ...PRIMARY_NAV,
+              ...(user?.role === UserRole.ADMIN
+                ? [{ to: "/admin", label: "Admin Console" }]
+                : []),
               { to: "/wallet", label: "Wallet" },
               { to: "/account", label: "Account & Profile" },
             ].map((item) => (

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { UserRole } from "@urticketbuddy/contracts";
 import { Badge, Spinner, buttonClasses } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { useAuthStore } from "@/stores/authStore";
 
 export function OAuthCallbackPage() {
   const { refreshSession } = useAuth();
@@ -18,7 +20,8 @@ export function OAuthCallbackPage() {
       const ok = await refreshSession();
       if (!active) return;
       if (ok) {
-        navigate("/", { replace: true });
+        const role = useAuthStore.getState().user?.role;
+        navigate(role === UserRole.ADMIN ? "/admin" : "/", { replace: true });
       } else {
         setError("Google sign-in could not be completed. Please try again.");
       }

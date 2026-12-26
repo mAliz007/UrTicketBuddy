@@ -56,13 +56,6 @@ export function AuthProvider({
   initialUser,
   initialAccessToken = null,
 }: AuthProviderProps) {
-  const user = useAuthStore((s) => s.user);
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const isLoading = useAuthStore((s) => s.isLoading);
-  const setSession = useAuthStore((s) => s.setSession);
-  const setAccessToken = useAuthStore((s) => s.setAccessToken);
-  const clearSession = useAuthStore((s) => s.clearSession);
-  const setLoading = useAuthStore((s) => s.setLoading);
   const initializedRef = useRef(false);
 
   if (!initializedRef.current && initialUser !== undefined) {
@@ -73,6 +66,14 @@ export function AuthProvider({
       isLoading: false,
     });
   }
+
+  const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const setSession = useAuthStore((s) => s.setSession);
+  const setAccessToken = useAuthStore((s) => s.setAccessToken);
+  const clearSession = useAuthStore((s) => s.clearSession);
+  const setLoading = useAuthStore((s) => s.setLoading);
 
   useEffect(() => {
     configureApiClient({
