@@ -263,16 +263,25 @@ export function usePageMeta(title?: string, description?: string): void {
 }
 
 /**
- * Automatically sets a unique SEO <title> and <meta name="description"> for every route.
+ * Automatically sets a unique SEO <title> and <meta name="description"> for every route,
+ * and scrolls the window back to the top on route navigation.
  */
 export function RouteMetaManager(): null {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
     const matched =
       ROUTE_META.find((entry) => entry.match(pathname))?.meta ?? FALLBACK_META;
     applyDocumentMeta(matched);
-  }, [pathname]);
+
+    if (typeof window !== "undefined" && !hash) {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      } catch {
+        window.scrollTo(0, 0);
+      }
+    }
+  }, [pathname, hash]);
 
   return null;
 }

@@ -6,6 +6,9 @@ import { server } from "@/mocks/server";
 import { useAuthStore } from "@/stores/authStore";
 
 beforeAll(() => {
+  if (typeof window !== "undefined") {
+    window.scrollTo = () => undefined;
+  }
   server.listen();
   queryClient.setDefaultOptions({
     queries: { retry: 0, staleTime: 0 },
