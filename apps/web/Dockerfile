@@ -24,6 +24,22 @@ RUN pnpm --filter @urticketbuddy/web... build
 
 FROM nginx:alpine AS runner
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
-RUN echo 'server { listen 80; root /usr/share/nginx/html; index index.html; location / { try_files $uri $uri/ /index.html; } }' > /etc/nginx/conf.d/default.conf
+RUN printf '%s\n' \
+  'server {' \
+  '  listen 80;' \
+  '  root /usr/share/nginx/html;' \
+  '  index index.html;' \
+  '  location /assets/ {' \
+  '    add_header Cache-Control "public, max-age=31536000, immutable";' \
+  '    try_files $uri =404;' \
+  '  }' \
+  '  location = /index.html {' \
+  '    add_header Cache-Control "no-cache, no-store, must-revalidate";' \
+  '  }' \
+  '  location / {' \
+  '    add_header Cache-Control "no-cache, no-store, must-revalidate";' \
+  '    try_files $uri $uri/ /index.html;' \
+  '  }' \
+  '}' > /etc/nginx/conf.d/default.conf
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

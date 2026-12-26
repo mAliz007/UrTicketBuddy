@@ -4,6 +4,18 @@ import App from "./App";
 import { env } from "./lib/env";
 import "./index.css";
 
+// Automatically recover once if a live deployment replaced lazy-loaded JS chunk hashes.
+if (typeof window !== "undefined") {
+  window.addEventListener("vite:preloadError", (event) => {
+    const reloadKey = "utb:chunk-reload-attempted";
+    if (!window.sessionStorage.getItem(reloadKey)) {
+      event.preventDefault();
+      window.sessionStorage.setItem(reloadKey, "1");
+      window.location.reload();
+    }
+  });
+}
+
 async function enableMocking(): Promise<void> {
   if (!env.VITE_USE_MOCKS) {
     return;
