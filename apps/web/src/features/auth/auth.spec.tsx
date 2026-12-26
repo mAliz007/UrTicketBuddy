@@ -24,6 +24,16 @@ const customerUser: AuthUser = {
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
+const organizerUser: AuthUser = {
+  id: "00000000-0000-4000-8000-000000000002",
+  email: "organizer@ticketbuddy.com",
+  firstName: "Arena",
+  lastName: "Organizer",
+  role: UserRole.ORGANIZER,
+  organizerTenantId: "10000000-0000-4000-8000-000000000001",
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+
 const adminUser: AuthUser = {
   id: "00000000-0000-4000-8000-000000000004",
   email: "admin@urticketbuddy.local",
@@ -159,6 +169,50 @@ describe("Auth screens and ProtectedRoute", () => {
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
+  });
+
+  it("sends ORGANIZER straight to Organizer Dashboard after login, redirects /wallet to /organizer, and allows /gate", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(apiUrl(API_ENDPOINTS.auth.login), () =>
+        HttpResponse.json({ user: organizerUser, accessToken: "org-tok" }),
+      ),
+    );
+
+    const loginView = renderWithAuth("/wallet", null);
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "organizer@ticketbuddy.com",
+    );
+    await user.type(screen.getByLabelText("Password"), "TicketBuddy@2026!");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Organizer Dashboard & Onboarding" },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    loginView.unmount();
+
+    const walletRedirect = renderWithAuth("/wallet", organizerUser);
+    expect(
+      await screen.findByRole("heading", {
+        name: "Organizer Dashboard & Onboarding",
+      }),
+    ).toBeInTheDocument();
+    walletRedirect.unmount();
+
+    const gateView = renderWithAuth("/gate", organizerUser);
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Turnstile Gate Scanner" },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    gateView.unmount();
   });
 
   it("redirects unauthenticated users from protected routes to /login", async () => {

@@ -69,6 +69,13 @@ export function GateScannerPage() {
     label: `${ev.title}${ev.venueName ? ` (${ev.venueName})` : ""}`,
   }));
 
+  useEffect(() => {
+    const firstId = eventsData?.items?.[0]?.id;
+    if (firstId && eventId === "00000000-0000-4000-8000-000000000101") {
+      setEventId(firstId);
+    }
+  }, [eventsData, eventId]);
+
   const scanMutation = useMutation({
     mutationFn: async (token: string) => {
       const payload = GateScanRequestSchema.parse({ token, eventId });

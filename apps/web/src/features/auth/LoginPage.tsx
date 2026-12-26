@@ -54,7 +54,13 @@ export function LoginPage() {
       await login(parsed.data);
       const signedInRole = useAuthStore.getState().user?.role;
       const target =
-        signedInRole === UserRole.ADMIN ? "/admin" : (fromPath ?? "/");
+        signedInRole === UserRole.ADMIN
+          ? "/admin"
+          : signedInRole === UserRole.ORGANIZER
+            ? "/organizer"
+            : signedInRole === UserRole.GATE_STAFF
+              ? "/gate"
+              : (fromPath ?? "/");
       navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {

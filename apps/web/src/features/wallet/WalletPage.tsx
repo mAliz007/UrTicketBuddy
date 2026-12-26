@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ResaleListingStatus,
@@ -89,6 +89,10 @@ export function WalletPage({ onOpenResale }: WalletPageProps) {
   }, [activeResaleListings]);
 
   const tickets = data ?? [];
+
+  if (user?.role === UserRole.ORGANIZER) {
+    return <Navigate to="/organizer" replace />;
+  }
 
   return (
     <div className="space-y-8">

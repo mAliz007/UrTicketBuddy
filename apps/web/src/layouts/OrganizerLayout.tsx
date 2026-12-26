@@ -29,6 +29,12 @@ const ORGANIZER_NAV = [
     exact: false,
     studioOnly: true,
   },
+  {
+    to: "/gate",
+    label: "Gate Scanner",
+    exact: false,
+    studioOnly: true,
+  },
 ] as const;
 
 export function OrganizerLayout() {

@@ -29,7 +29,7 @@ export class UTB38InitRbacRolesPermissions1795536850000 implements MigrationInte
         "permission" character varying(100) NOT NULL,
         "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
         CONSTRAINT "PK_role_permissions_id" PRIMARY KEY ("id"),
-        CONSTRAINT "FK_role_permissions_role_id" FOREIGN KEY ("roleId") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE NO ACTION
+        CONSTRAINT "FK_b4599f8b8f548d35850afa2d12c" FOREIGN KEY ("roleId") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE NO ACTION
       )
     `);
 

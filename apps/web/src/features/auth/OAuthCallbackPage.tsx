@@ -21,7 +21,15 @@ export function OAuthCallbackPage() {
       if (!active) return;
       if (ok) {
         const role = useAuthStore.getState().user?.role;
-        navigate(role === UserRole.ADMIN ? "/admin" : "/", { replace: true });
+        const target =
+          role === UserRole.ADMIN
+            ? "/admin"
+            : role === UserRole.ORGANIZER
+              ? "/organizer"
+              : role === UserRole.GATE_STAFF
+                ? "/gate"
+                : "/";
+        navigate(target, { replace: true });
       } else {
         setError("Google sign-in could not be completed. Please try again.");
       }

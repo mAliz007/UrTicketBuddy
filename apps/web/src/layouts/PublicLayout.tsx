@@ -106,6 +106,30 @@ export function PublicLayout() {
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Admin Console</span>
               </Link>
+            ) : user?.role === UserRole.ORGANIZER ? (
+              <>
+                <Link
+                  to="/organizer"
+                  className={buttonClasses(
+                    "ghost",
+                    "sm",
+                    "hidden sm:inline-flex",
+                  )}
+                >
+                  <span>Dashboard</span>
+                </Link>
+                <Link
+                  to="/gate"
+                  className={buttonClasses(
+                    "ghost",
+                    "sm",
+                    "hidden sm:inline-flex",
+                  )}
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                  <span>Gate Scanner</span>
+                </Link>
+              </>
             ) : user?.role === UserRole.GATE_STAFF ? (
               <Link
                 to="/gate"
@@ -203,8 +227,9 @@ export function PublicLayout() {
               ...PRIMARY_NAV,
               ...(user?.role === UserRole.ADMIN
                 ? [{ to: "/admin", label: "Admin Console" }]
-                : []),
-              { to: "/wallet", label: "Wallet" },
+                : user?.role === UserRole.ORGANIZER
+                  ? [{ to: "/gate", label: "Gate Scanner" }]
+                  : [{ to: "/wallet", label: "Wallet" }]),
               { to: "/account", label: "Account & Profile" },
             ].map((item) => (
               <Link

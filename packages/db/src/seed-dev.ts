@@ -166,6 +166,49 @@ async function seedDev() {
     await AppDataSource.initialize();
   }
 
+  if (process.env.SEED_RESET === "true") {
+    console.info(
+      "SEED_RESET=true — clearing old domain records before seeding...",
+    );
+    // Delete in FK-safe order; preserve append-only audit_logs and RBAC roles/role_permissions
+    const tablesToReset = [
+      "gate_scans",
+      "ledger_entries",
+      "resale_listings",
+      "tickets",
+      "order_items",
+      "orders",
+      "event_seats",
+      "ticket_tiers",
+      "events",
+      "venues",
+      "organizer_applications",
+      "refresh_tokens",
+      "users",
+    ];
+    for (const table of tablesToReset) {
+      await AppDataSource.query(`DELETE FROM "${table}"`).catch((err) => {
+        console.warn(
+          `Skipping reset of "${table}":`,
+          err instanceof Error ? err.message : String(err),
+        );
+      });
+    }
+
+    const mongoUriReset = process.env.MONGO_URI || loadEnv().MONGO_URI;
+    try {
+      await mongoose.connect(mongoUriReset, { serverSelectionTimeoutMS: 3000 });
+      await mongoose.connection.collection("venue_layouts").deleteMany({});
+    } catch (mongoErr) {
+      console.warn(
+        "Skipping Mongo venue_layouts reset (MongoDB unavailable):",
+        mongoErr instanceof Error ? mongoErr.message : String(mongoErr),
+      );
+    } finally {
+      await mongoose.disconnect().catch(() => undefined);
+    }
+  }
+
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || "MoeezAdmin@2026!";
   const defaultPassword = process.env.SEED_DEV_PASSWORD || "TicketBuddy@2026!";
 

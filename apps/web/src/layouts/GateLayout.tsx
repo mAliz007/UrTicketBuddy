@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, Outlet } from "react-router-dom";
 import { LogOut } from "lucide-react";
+import { UserRole } from "@urticketbuddy/contracts";
 import { api } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { useAuthStore } from "@/stores/authStore";
@@ -57,7 +58,13 @@ export function GateLayout() {
               </Button>
             )}
             <Link
-              to="/"
+              to={
+                user?.role === UserRole.ORGANIZER
+                  ? "/organizer"
+                  : user?.role === UserRole.ADMIN
+                    ? "/admin"
+                    : "/"
+              }
               className="focus-ring rounded border border-ink-line px-2.5 py-1 font-mono text-xs uppercase tracking-label text-paper-dim hover:border-paper hover:text-paper"
             >
               Exit
