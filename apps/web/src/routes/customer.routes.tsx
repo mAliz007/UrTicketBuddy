@@ -5,6 +5,9 @@ import { CustomerLayout } from "@/layouts/CustomerLayout";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
 const CheckoutPage = lazy(() => import("@/features/checkout/CheckoutPage"));
+const ResaleCheckoutPage = lazy(
+  () => import("@/features/resale/ResaleCheckoutPage"),
+);
 const WalletPage = lazy(() => import("@/features/wallet/WalletPage"));
 const AccountPage = lazy(() => import("@/features/account/AccountPage"));
 
@@ -34,6 +37,10 @@ export const customerRoutes: RouteObject[] = [
       {
         path: "checkout/:eventId",
         element: <CheckoutPage />,
+      },
+      {
+        path: "resale/checkout/:listingId",
+        element: <ResaleCheckoutPage />,
       },
     ],
   },

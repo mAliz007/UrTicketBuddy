@@ -68,6 +68,15 @@ export const queryKeys = {
   },
   admin: {
     all: ["admin"] as const,
+    overview: () => [...queryKeys.admin.all, "overview"] as const,
+    applications: (filters?: Record<string, unknown>) =>
+      [...queryKeys.admin.all, "applications", filters ?? {}] as const,
+    users: (filters?: Record<string, unknown>) =>
+      [...queryKeys.admin.all, "users", filters ?? {}] as const,
+    orders: (filters?: Record<string, unknown>) =>
+      [...queryKeys.admin.all, "orders", filters ?? {}] as const,
+    tickets: (filters?: Record<string, unknown>) =>
+      [...queryKeys.admin.all, "tickets", filters ?? {}] as const,
     commission: () => [...queryKeys.admin.all, "commission"] as const,
     auditLogs: (filters?: Record<string, unknown>) =>
       [...queryKeys.admin.all, "auditLogs", filters ?? {}] as const,

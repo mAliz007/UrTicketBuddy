@@ -1,8 +1,26 @@
+import React, { lazy } from "react";
 import type { RouteObject } from "react-router-dom";
+import { UserRole } from "@urticketbuddy/contracts";
+import { PublicLayout } from "@/layouts/PublicLayout";
+import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 
-/**
- * The Admin Moderation & Audit Console is served exclusively by the private NestJS
- * backend at `http://localhost:3000/admin` (bound to `127.0.0.1:3000` in production,
- * never proxied by public Nginx and omitted from the public React SPA bundle).
- */
-export const adminRoutes: RouteObject[] = [];
+const AdminDashboardPage = lazy(
+  () => import("@/features/admin/AdminDashboardPage"),
+);
+
+export const adminRoutes: RouteObject[] = [
+  {
+    path: "admin",
+    element: (
+      <ProtectedRoute allowedRoles={[UserRole.ADMIN]}>
+        <PublicLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        index: true,
+        element: <AdminDashboardPage />,
+      },
+    ],
+  },
+];

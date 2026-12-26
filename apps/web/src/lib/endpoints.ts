@@ -59,6 +59,11 @@ export const API_ENDPOINTS = {
     purchase: (listingId: string) => `/resale/listings/${listingId}/purchase`,
   },
   admin: {
+    overview: "/admin/overview",
+    organizerApplications: "/admin/organizer-applications",
+    users: "/admin/users",
+    orders: "/admin/orders",
+    tickets: "/admin/tickets",
     flagOrder: (orderId: string) => `/admin/orders/${orderId}/flag`,
     revokeTicket: (ticketId: string) => `/admin/tickets/${ticketId}`,
     approveOrganizer: (userId: string) => `/admin/organizers/${userId}/approve`,
